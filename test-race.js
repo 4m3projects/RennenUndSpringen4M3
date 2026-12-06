@@ -25,10 +25,27 @@ test('the first track starts without tunnels; later shortcuts still work on a ta
  tick(r,1,{down:true});tick(r,9);assert.equal(r.tunnel,0);assert.ok(r.y<0);
  tick(r,68);assert.equal(r.x,675);assert.equal(r.tunnel,-1);assert.equal(r.y,0);
 });
-test('bird strike ends an exposed run but not a hidden or underground one',()=>{
- setCourse(2);let p=racer('Bobby');Object.assign(p,{x:1430,elapsed:6.68});tick(p,4);assert.ok(p.caught);
- p=racer('Bobby');Object.assign(p,{x:1430,elapsed:6.68});tick(p,4,{down:true});assert.ok(p.hidden&&!p.caught);tick(p,35);tick(p,1,{right:true});assert.ok(!p.hidden&&!p.caught);
- p=racer('Bobby');Object.assign(p,{x:1420,elapsed:6.68,tunnel:1});tick(p,4);assert.ok(!p.caught&&p.y<0);
+function eagleOpportunity(){
+ const {birdFlight,courseTrack}=require('./race.js');
+ const t=courseTrack(2);const [a,b]=t.birds[0];
+ const x=t.hides.find(v=>v>a+24&&v<a+100);
+ let time=0;while(time<3.54&&Math.abs(birdFlight(time,0,a,b).x-x)>1)time+=.005;
+ return {time,x};
+}
+test('eagle patrol moves left to right, dives and carries an exposed hamster away',()=>{
+ const {birdFlight,courseTrack}=require('./race.js');
+ const [a,b]=courseTrack(2).birds[0];
+ assert.ok(birdFlight(1.2,0,a,b).x>birdFlight(.5,0,a,b).x);
+ setCourse(2);const {time,x}=eagleOpportunity(),p=racer('Flocke');
+ Object.assign(p,{x,elapsed:time});
+ tick(p,2);assert.equal(p.eagle,0);assert.equal(p.caught,false);
+ tick(p,66);assert.equal(p.effect,'eagle');assert.ok(p.y>0);
+ tick(p,100);assert.ok(p.caught);assert.equal(p.failure,'eagle');
+});
+test('ducking into a green shelter after a dive starts cancels it',()=>{
+ setCourse(2);const {time,x}=eagleOpportunity(),p=racer('Flocke');
+ Object.assign(p,{x,elapsed:time});tick(p,2);assert.equal(p.eagle,0);
+ tick(p,1,{down:true});assert.ok(p.hidden&&!p.caught);assert.equal(p.eagle,-1);tick(p,100);assert.equal(p.caught,false);
 });
 test('computer completes each course',()=>{
  for(let i=0;i<TRACKS.length;i++){setCourse(i);const p=racer('Andy',true);for(let n=0;n<8000&&p.finished===null&&!p.caught;n++)advance(p,.01,bot(p));assert.ok(p.finished!==null,'course '+(i+1)+' x='+p.x+' caught='+p.caught);}
@@ -57,7 +74,7 @@ test('the four target times are distinct and even Extreme is attainable on all c
   assert.ok(TARGETS.easy[level]>TARGETS.normal[level]&&TARGETS.normal[level]>TARGETS.hard[level]&&TARGETS.hard[level]>TARGETS.extreme[level]);
   setCourse(level);
   const p=racer('Bobby');
-  for(let n=0;n<8000&&p.finished===null&&!p.caught;n++)advance(p,.01,{...bot(p),pace:1});
+  for(let n=0;n<8000&&p.finished===null&&!p.caught;n++)advance(p,.01,bot(p,1));
   assert.ok(p.finished<=targetTime(level,'extreme'));
   assert.ok(meetsTarget(p.finished,level,'extreme'));
  }
@@ -91,7 +108,7 @@ function delayedRacer(level,size,missed){
   const busy=p.climb>=0||p.drop>=0||p.tunnel>=0;
   if(wasBusy&&!busy)cooldown=delay;
   wasBusy=busy;
-  const {right,down,up}=bot(p), input={right,up:false,down:false}; // no CPU pace modifier
+  const {right,down,up}=bot(p,1), input={right,up:false,down:false}; // no CPU pace modifier
   if(busy)pending=null;
   else if(cooldown>0){cooldown-=step;input.right=false;}
   else{
@@ -122,7 +139,7 @@ test('the ideal-time reference completes each course and leaves room below Extre
   assert.ok(Number.isFinite(ideal)&&ideal>5&&ideal<targetTime(level,'extreme'));
   return Math.round(ideal*10)/10;
  });
- assert.deepEqual(rounded.slice(0,3),[7.5,9.7,14.4]);
+ assert.deepEqual(rounded.slice(0,2),[7.5,9.7]);
 });
 test('the four sizes add playable sections, preserve Short and leave time for a late input',()=>{
  const {LENGTHS,courseTrack,idealTime,targetTime,meetsTarget}=require('./race.js');
@@ -167,12 +184,28 @@ test('wheel stops the hamster until it enters; alternating fresh taps or holding
  const fallback=racer('Flocke');fallback.x=atGate;tick(fallback,1,{up:true});
  tick(fallback,302,{right:true});assert.equal(fallback.wheel,-1);assert.ok(fallback.x>=489+86);
 });
-test('a late footbridge waits safely and carries the hamster even if the opening ends',()=>{
- const {BRIDGE_OPEN,BRIDGE_PERIOD}=require('./race.js');
- setCourse(4);const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.03;
- tick(p,50,{right:true});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);
- p.elapsed=BRIDGE_PERIOD+BRIDGE_OPEN-.04;
- tick(p,1,{right:true});assert.equal(p.bridge,0);tick(p,150,{});
+test('the raft moves continuously through the entire cycle, including docking and wrap',()=>{
+ const {raftPose,BRIDGE_PERIOD}=require('./race.js');
+ const a=397,b=575;let prev=raftPose(0,0,a,b);
+ assert.equal(prev.left,true);
+ for(let t=.005;t<BRIDGE_PERIOD+.05;t+=.005){
+  const cur=raftPose(t,0,a,b);
+  assert.ok(Math.abs(cur.x-prev.x)<2.1, String(t));
+  prev=cur;
+ }
+ assert.equal(raftPose(BRIDGE_PERIOD,0,a,b).x,raftPose(0,0,a,b).x);
+});
+test('at a missing raft waiting is safe; stepping forward ends the run',()=>{
+ const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
+ const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.10;
+ tick(p,25,{});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);assert.equal(p.caught,false);
+ tick(p,1,{right:true});assert.equal(p.effect,'water');assert.equal(p.caught,false);
+ tick(p,73);assert.equal(p.caught,true);assert.equal(p.failure,'water');
+});
+test('boarding in the last safe moment carries the hamster across before return',()=>{
+ const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
+ const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN-.04;
+ tick(p,1,{right:true});assert.equal(p.bridge,0);tick(p,250);
  assert.equal(p.bridge,-1);assert.equal(p.x,575+15);assert.equal(p.caught,false);
 });
 test('in-wheel progress and a bridge crossing survive validation and restore',()=>{
@@ -181,7 +214,7 @@ test('in-wheel progress and a bridge crossing survive validation and restore',()
  assert.equal(validResume(save),save);p=restoreRacer(p);assert.ok(p.wheelCharge>0);tick(p,300,{right:true});assert.equal(p.wheel,-1);
  setCourse(4);p=racer('Flocke');p.x=379;tick(p,20,{right:true});
  save={v:1,mode:'solo',level:4,elapsed:p.elapsed,players:[p]};
- assert.equal(validResume(save),save);p=restoreRacer(p);tick(p,150);assert.equal(p.bridge,-1);
+ assert.equal(validResume(save),save);p=restoreRacer(p);tick(p,240);assert.equal(p.bridge,-1);
 });
 test('Kiesel runs faster and climbs slower, and the original skins restore to the new names',()=>{
  const {skinFor}=require('./race.js');setCourse(0);

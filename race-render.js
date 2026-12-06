@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdPhase,bridgePhase,BRIDGE_OPEN,BRIDGE_PERIOD}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,raftPose}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -140,7 +140,7 @@ function wheelArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1){
 function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed){
  for(const [k,[a,b]] of (track.bridges||[]).entries()){
   if(b<x0||a>x1)continue;
-  const phase=bridgePhase(elapsed,k), ready=phase<BRIDGE_OPEN, open=phase/BRIDGE_PERIOD;
+  const pose=raftPose(elapsed,k,a,b),ready=pose.left;
   if(isTop||iso){
    poly([sc(a,-25,-2),sc(b,-25,-2),sc(b,76,-2),sc(a,76,-2)],'#438e9a','#336276');
    poly([sc(a+3,-25,0),sc(b-3,-25,0),sc(b-3,76,0),sc(a+3,76,0)],'#80c4c6');
@@ -160,8 +160,7 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
   const shared=isTop||iso,lanes=shared&&group.length===2?[0,1]:[group[0].i];
   for(const i of [...lanes].reverse()){
    const z=shared?lane(i):0,active=players[i]?.bridge===k;
-   const center=active?players[i].x-6:ready?a+6:a+(b-a)*(.52+.38*Math.sin(open*Math.PI*2));
-   const rise=active?players[i].y-4:0,w=Math.min(67,(b-a)*.45);
+   const center=pose.x,rise=0,w=Math.min(67,(b-a)*.45);
    if(isTop||iso){
     poly([sc(center-w/2,z-12,rise),sc(center+w/2,z-12,rise),sc(center+w/2,z+12,rise),sc(center-w/2,z+12,rise)],'#d39a61','#67462e');
     for(let j=1;j<5;j++){const v=center-w/2+w*j/5;line('#875a3a',1.1,t=>{t.moveTo(...sc(v,z-12,rise));t.lineTo(...sc(v,z+12,rise));});}
@@ -171,8 +170,8 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
     for(let j=1;j<5;j++)rect(x+w*scale*(j/5-.5),y-3,1,6*scale,'#985f3e');
    }
    if(!active){
-    const [sx,sy]=sc(a-15,z,isTop?38:32);oval(sx,sy,8*scale,8*scale,ready?'#3d6748':'#755933');font(Math.max(10,12*scale));
-    ctx.fillStyle='#fff9e0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ready?'→':'…',sx,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    const [sx,sy]=sc(a-15,z,isTop?38:32);oval(sx,sy,8*scale,8*scale,ready?'#3d6748':'#863a32');font(Math.max(10,12*scale));
+    ctx.fillStyle='#fff9e0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ready?'→':'×',sx,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
    }
   }
  }
@@ -231,12 +230,25 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   }
  }
  for(const [k,[a,b]] of (TRACK.birds||[]).entries()){
-  const phase=birdPhase(elapsed,k);if(phase<5.15||a>x1||b<x0)continue;
-  const [x,y]=sc((a+b)/2,20,0), half=(b-a)*scale/2;
-  oval(x,y+2,half,8*scale,phase<6.7?'#44392d65':'#3e2e23b0');
-  if(phase<6.7){font(18*scale);ctx.fillStyle='#653723';ctx.fillText('!',x-2,y-14*scale);}
-  const by=y-94*scale*(1-clamp((phase-6.0)/.7,0,1))+Math.max(0,phase-6.7)*-110*scale;
-  HamsterArt.drawBird(ctx,x,by,scale,phase,reduced.matches);
+  if(b+130<x0||a-110>x1)continue;
+  const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
+  const fly=birdFlight(elapsed,k,a,b);
+  if(!engaged&&!fly.visible)continue;
+  const z=(iso||isTop)?lane(engaged?.i??group[0].i):0;
+  let at=fly.x, height=isTop?23:104;
+  if(engaged){
+   const {p}=engaged;
+   if(p.effect==='eagle'){at=p.x+5;height=p.y+43;}
+   else{
+    const q=clamp(p.eagleTime/DIVE_TIME,0,1);
+    at=(1-q)*p.eagleFrom+q*p.eagleAim;height=height*(1-q*q)+42*q*q;
+   }
+  }
+  const [shx,shy]=sc(at,z,0);
+  oval(shx,shy+2,29*scale,5*scale,engaged?'#332431a8':'#3e2e235e');
+  if(engaged&&!engaged.p.effect){font(Math.max(12,21*scale));ctx.fillStyle='#ffeca0';ctx.fillText('!',shx-3,shy-9);}
+  const [ex,ey]=sc(at,z,height);
+  HamsterArt.drawBird(ctx,ex,ey,scale*1.25,elapsed,reduced.matches);
  }
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
@@ -256,11 +268,22 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
   const spriteSize=underground?Math.min(.57,scale*.73):clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
-  if(!p.caught&&!p.hidden){
+  if(p.effect==='water'&&!p.caught){
+   const [wx,wy]=sc(p.failedAt+14,z,0),q=clamp(p.effectTime/.65,0,1);
+   if(q<.5){
+    for(let d=-2;d<=2;d++){
+     const dx=d*q*14*scale,dy=Math.sin(q*Math.PI)*18*scale;
+     oval(wx+dx,wy-dy,2.1*scale,3.8*scale,'#c7f7ff');
+    }
+   }
+   ctx.globalAlpha=Math.max(0,1-q);ctx.beginPath();ctx.ellipse(wx,wy,(7+28*q)*scale,(2+6*q)*scale,0,0,Math.PI*2);
+   ctx.strokeStyle='#e2ffff';ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1;
+  }
+  if(!p.caught&&!p.hidden&&!(p.effect==='water'&&p.effectTime>.36)){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
    HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});
   }
-  if(group.length>1&&!p.caught&&!p.hidden){
+  if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;
    oval(px,py,8.5,8.5,colors[i]);ctx.fillStyle='#fff';font(10,800);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),px,py+.5);ctx.textAlign='left';ctx.textBaseline='alphabetic';
   }
