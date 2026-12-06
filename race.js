@@ -65,19 +65,19 @@ function restoreRacer(p){
 function racer(name,cpu=false,fur=name){return {name,fur,cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0};}
 const birdPhase=(sec,k)=>(sec+k*2.7)%7.5;
 function birdAhead(p){return (TRACK.birds||[]).some(([a,b],k)=>between(p.x,a-28,b)&&birdPhase(p.elapsed,k)>=5.15);}
-function advance(p,dt,i){
+function advance(p,dt,i,track=TRACK){
  if(p.caught||p.finished!==null)return;
  p.elapsed+=dt;p.slow=Math.max(0,p.slow-dt);p.land=Math.max(0,p.land-dt);p.moving=false;
  if(p.hidden){
   if(i.right&&!i.down){p.hidden=false;}else return;
- }else if(p.tunnel<0&&p.y===0&&i.down&&(TRACK.hides||[]).some(a=>Math.abs(p.x-a)<18)){p.hidden=true;return;}
+ }else if(p.tunnel<0&&p.y===0&&i.down&&(track.hides||[]).some(a=>Math.abs(p.x-a)<18)){p.hidden=true;return;}
  if(p.tunnel>=0){
-  const [a,b]=TRACK.tunnels[p.tunnel];p.x=Math.min(b,p.x+dt*420);p.y=-46*Math.pow(Math.sin(Math.PI*(p.x-a)/(b-a)),.55);p.moving=true;p.step+=dt*31;
+  const [a,b]=track.tunnels[p.tunnel];p.x=Math.min(b,p.x+dt*420);p.y=-46*Math.pow(Math.sin(Math.PI*(p.x-a)/(b-a)),.55);p.moving=true;p.step+=dt*31;
   if(p.x>=b){p.y=0;p.tunnel=-1}return;
  }
- if((TRACK.birds||[]).some(([a,b],k)=>between(p.x,a,b)&&birdPhase(p.elapsed,k)>=6.7&&birdPhase(p.elapsed-dt,k)<6.7)){p.caught=true;return;}
+ if((track.birds||[]).some(([a,b],k)=>between(p.x,a,b)&&birdPhase(p.elapsed,k)>=6.7&&birdPhase(p.elapsed-dt,k)<6.7)){p.caught=true;return;}
  if(p.climb>=0){
-  const [a,,height]=TRACK.ledges[p.climb];
+  const [a,,height]=track.ledges[p.climb];
   p.motion=clamp(p.motion+dt/(.48+height/240),0,1);
   p.y=height*ease(p.motion);
   p.x=mix(a-WALL_DISTANCE,a+8,ease(clamp((p.motion-.48)/.52,0,1)));
@@ -86,7 +86,7 @@ function advance(p,dt,i){
   return;
  }
  if(p.drop>=0){
-  const [,b,height]=TRACK.ledges[p.drop];
+  const [,b,height]=track.ledges[p.drop];
   p.motion=clamp(p.motion+dt/(p.safe?.48:.40),0,1);
   p.x=mix(p.dropX,b+(p.safe?42:25),ease(p.motion));
   p.y=height*(1-p.motion*p.motion)+Math.sin(Math.PI*p.motion)*(p.safe?10:4);
@@ -95,12 +95,12 @@ function advance(p,dt,i){
   return;
  }
  if(i.down&&p.y===0){
-  const t=TRACK.tunnels.findIndex(([a])=>between(p.x,a-13,a+45));
-  if(t>=0){p.tunnel=t;p.x=Math.max(p.x,TRACK.tunnels[t][0]);return;}
+  const t=track.tunnels.findIndex(([a])=>between(p.x,a-13,a+45));
+  if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);return;}
  }
- const dir=Number(!!i.right)-Number(!!i.left), speed=TRACK.speed*(p.slow?.37:1)*(i.pace||1);
+ const dir=Number(!!i.right)-Number(!!i.left), speed=track.speed*(p.slow?.37:1)*(i.pace||1);
  if(p.ledge>=0){
-  const [a,b]=TRACK.ledges[p.ledge];
+  const [a,b]=track.ledges[p.ledge];
   if(i.down&&p.x>=b-EDGE_DISTANCE){startDrop(p,true);return;}
   if(dir){
    p.x=clamp(p.x+dir*dt*speed,a,b);p.moving=true;p.face=dir;p.step+=dt*22;
@@ -108,16 +108,29 @@ function advance(p,dt,i){
   }
   return;
  }
- const next=clamp(p.x+dir*dt*speed,0,TRACK.finish);
- const wall=TRACK.ledges.findIndex(([a])=>p.x<=a-WALL_DISTANCE+.05&&next>=a-WALL_DISTANCE-.05);
+ const next=clamp(p.x+dir*dt*speed,0,track.finish);
+ const wall=track.ledges.findIndex(([a])=>p.x<=a-WALL_DISTANCE+.05&&next>=a-WALL_DISTANCE-.05);
  if(wall>=0){
-  p.x=TRACK.ledges[wall][0]-WALL_DISTANCE;
+  p.x=track.ledges[wall][0]-WALL_DISTANCE;
   if(i.up)startClimb(p,wall);
   return;
  }
- if(dir<0&&TRACK.ledges.some(([,b])=>p.x>=b&&next<b))return;
+ if(dir<0&&track.ledges.some(([,b])=>p.x>=b&&next<b))return;
  p.moving=next!==p.x;p.x=next;if(p.moving){p.face=dir;p.step+=dt*(p.slow?12:22);}
- if(p.x>=TRACK.finish)p.finished=p.elapsed;
+ if(p.x>=track.finish)p.finished=p.elapsed;
+}
+function idealTime(level){
+ const track=TRACKS[level];
+ if(!track)return null;
+ const p=racer('Bobby'), step=.002;
+ // Fly through the earliest legal entries and hop at the first safe edge.
+ // This is a reproducible clean-run reference, not a certified world record.
+ for(let n=0;n<20000&&p.finished===null&&!p.caught;n++){
+  const edge=p.ledge>=0&&p.x>=track.ledges[p.ledge][1]-EDGE_DISTANCE;
+  const entry=p.ledge<0&&track.tunnels.some(([a])=>between(p.x,a-13,a+45));
+  advance(p,step,{right:!edge,up:true,down:edge||entry},track);
+ }
+ return p.finished;
 }
 function bot(p){
  const warning=birdAhead(p),atShelter=(TRACK.hides||[]).some(a=>Math.abs(p.x-a)<18);
@@ -126,13 +139,13 @@ function bot(p){
  up:p.climb>=0||TRACK.ledges.some(([a])=>p.x>=a-WALL_DISTANCE-3&&p.x<a),
  down:(wait&&atShelter)||(p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE)||TRACK.tunnels.some(([a],i)=>i!==1&&between(p.x,a+6,a+18)),pace:.80};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,setCourse(i){TRACK=TRACKS[i]}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,setCourse(i){TRACK=TRACKS[i]}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const words={
 
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
- target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
+ ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert nur die Zielzeit, nicht den Hamster. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes only the target time, not your hamster. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
@@ -172,10 +185,15 @@ function setupProgress(){
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
 const fmtGoal=s=>String(s).replace('.',lang==='de'?',':'.')+' s';
+const idealTimes=TRACKS.map((_,i)=>idealTime(i));
+function idealLabel(course){
+ const ideal=idealTimes[course];
+ return ideal==null?'':t('ideal')+': '+t('about')+' '+fmtGoal(Math.round(ideal*10)/10);
+}
 function updateSetupTarget(){
  const who=$('name1').value.trim()||$('hamster').value, course=Number($('course').value), key=difficultyFor($('difficulty').value);
  const best=progressFor(who).best[key]?.[course];
- $('setup-target').textContent=t('target')+': '+fmtGoal(targetTime(course,key))+(best!=null?' · '+t('best')+': '+fmt(best):'');
+ $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key)),idealLabel(course),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
 function translate(){
  document.documentElement.lang=lang;$('language').value=lang;document.title=t('title')+' | RennenUndSpringen4M3';
@@ -303,7 +321,12 @@ $('dialog').addEventListener('close',()=>trigger?.isConnected&&!trigger.closest(
 function renderDialog(k){
  dialogKey=k;const m=$('modal');m.replaceChildren();$('modal-title').textContent=t(k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
- if(k==='help'){p(t('helpText'));p(t('keys'));p(t('goalHelp'));}
+ if(k==='help'){
+  p(t('helpText'));p(t('keys'));p(t('goalHelp'));p(t('idealHelp'));
+  const list=el('ul');
+  idealTimes.forEach((value,i)=>{if(value!=null)list.append(el('li',t('course'+(i+1))+' · '+idealLabel(i)));});
+  m.append(list);
+ }
  if(k==='settings'){
   const l=el('label',t('theme')), s=el('select');for(const v of ['auto','light','dark']){const o=el('option',t(v));o.value=v;s.append(o);}s.value=read('theme','auto');s.onchange=()=>setTheme(s.value);l.append(s);m.append(l);
  }
@@ -323,7 +346,7 @@ function setTheme(v){write('theme',v);if(v==='auto')delete document.documentElem
 async function download(b){
  b.disabled=true;
  try{
-  const response=await fetch('download/hamsterrennen.html?v=5');if(!response.ok)throw Error();
+  const response=await fetch('download/hamsterrennen.html?v=6');if(!response.ok)throw Error();
   const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='hamsterrennen.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch{$('modal').append(el('p',t('downFail')))}finally{b.disabled=false;}
 }

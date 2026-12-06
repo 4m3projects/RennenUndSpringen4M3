@@ -112,3 +112,12 @@ test('Extreme remains achievable with 150 ms reaction pauses and a missed climb 
   }
  }
 });
+test('the ideal-time reference completes each course and leaves room below Extreme',()=>{
+ const {idealTime,targetTime}=require('./race.js');
+ const rounded=TRACKS.map((_,level)=>{
+  const ideal=idealTime(level);
+  assert.ok(Number.isFinite(ideal)&&ideal>5&&ideal<targetTime(level,'extreme'));
+  return Math.round(ideal*10)/10;
+ });
+ assert.deepEqual(rounded,[7.5,9.7,14.4]);
+});
