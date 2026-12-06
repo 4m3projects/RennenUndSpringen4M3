@@ -1,0 +1,7 @@
+# RennenUndSpringen4M3
+
+Vor Änderungen den [gemeinsamen 4M3-Spielaufbau](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#11-gemeinsamer-spielaufbau) und [Brettspiel4M3](https://github.com/4m3projects/brettspiel4m3/blob/main/AGENTS.md) lesen. Das 4M3-Grundlayout ist in `4m3-ui.css` gebündelt (Grundstil aus Brettspiel4M3). Neue Spiele benutzen die gemeinsamen Leisten, SVG-Symbole, Dialoge und Klassen; nicht pro Spiel neu erfinden. QR und Server nur anbieten, wenn der konkrete Modus unterstützt wird. Keine Serverinterna veröffentlichen.
+
+Hamsterrennen: 2D von der Seite, 2D von oben und perspektivische 3D-Ansicht greifen auf denselben Rennzustand zu. Tastatur und sichtbare Touchsteuerung gleichwertig halten. Hamster rennen freiwillig. Punkte schalten Strecken frei, keine bezahlten oder schnelleren Tiere. Schutznischen und Tunnel schützen vor Greifvögeln, kein Verletzungsbild.
+
+Bei Änderungen `python3 build.py` ausführen und die erzeugte Einzeldatei unter `download/` mit aktualisieren. `node --test test-race.js` prüft die Spielregeln; außerdem Browser schmal und breit und Offline-HTML testen.
