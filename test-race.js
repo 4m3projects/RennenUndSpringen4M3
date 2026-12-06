@@ -271,3 +271,33 @@ test('long waits compact a ghost recording without losing the next usable sample
  p.x=500;replay.sample(t,p,320,true);
  assert.equal(replay.at(t,320,'Flocke').x,500);
 });
+
+test('CPU difficulty changes reaction and leaves a realistic lead on Easy',()=>{
+ const {raceBot}=require('./race.js');
+ const p=startAtWall();p.cpu=true;
+ assert.equal(raceBot(p,'easy',.01).up,false);
+ assert.equal(raceBot({...p},'extreme',.01).up,true);
+ for(let i=1;i<49;i++)assert.equal(raceBot(p,'easy',.01).up,false);
+ assert.equal(raceBot(p,'easy',.01).up,true);
+ const times=['easy','normal','hard','extreme'].map(d=>{
+  const cpu=racer('Pünktchen',true);
+  for(let n=0;n<2000&&cpu.finished===null;n++)advance(cpu,.012,raceBot(cpu,d,.012));
+  assert.ok(cpu.finished>0);
+  return cpu.finished;
+ });
+ assert.ok(times.every((s,i)=>!i||s<times[i-1]));
+ assert.ok(times[0]-times[1]>2);
+});
+
+test('each CPU difficulty finishes all 12 courses in all four lengths',()=>{
+ const {raceBot,LENGTHS}=require('./race.js');
+ for(const length of Object.keys(LENGTHS))for(let level=0;level<TRACKS.length;level++){
+  setCourse(level,length);
+  for(const d of ['easy','normal','hard','extreme']){
+   const cpu=racer('Pünktchen',true);
+   for(let n=0;n<12000&&!cpu.caught&&cpu.finished===null;n++)advance(cpu,.012,raceBot(cpu,d,.012));
+   assert.ok(cpu.finished!==null,`${length}/${level+1}/${d}`);
+  }
+ }
+ setCourse(0);
+});

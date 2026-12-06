@@ -8,7 +8,7 @@ Bei Änderungen `python3 build.py` ausführen und die erzeugte Einzeldatei unter
 
 Klettern und der sichere Abstieg sind Einmal-Aktionen: Ein kurzer Tastendruck reicht. Der Rennzustand führt die begonnene Animation selbständig zu Ende; linke und rechte Laufrichtung bleiben Halte-Aktionen. `race.js` verwaltet Regeln, Eingabe und Speicher; `race-render.js` zeichnet die Strecke in den drei Ansichten, `race-art.js` die Figuren. Grafikcode ändert weder Positionen noch Fortschritt. Gespeicherte Hindernisindizes stets gegen die gespeicherte Strecke prüfen, nicht gegen die aktuell angezeigte.
 
-Die Schwierigkeit ändert nur die Zielzeiten. Freischaltungen bleiben pro Spielername erhalten, Bestzeiten werden je Strecke und Schwierigkeit geführt. Abgeschlossene Läufe bleiben als Punkte sichtbar, aber neue Strecken werden per Zielzeit freigeschaltet. Bestehende Freischaltungen aus der älteren Punkteregel werden einmalig übernommen.
+Die Schwierigkeit ändert die Zielzeiten und im Computermodus Tempo und Reaktionszeit des Gegners, nie die Bewegungswerte der menschlich gesteuerten Figur. Freischaltungen bleiben pro Spielername erhalten, Bestzeiten werden je Strecke und Schwierigkeit geführt. Abgeschlossene Läufe bleiben als Punkte sichtbar, aber neue Strecken werden per Zielzeit freigeschaltet. Bestehende Freischaltungen aus der älteren Punkteregel werden einmalig übernommen.
 
 Zielzeiten auf Extrem nicht anhand eines theoretisch perfekten Laufs festlegen. Der Test fährt jede Strecke mit normaler Spielergeschwindigkeit, kurzen Reaktionspausen und einem wiederholten Klettertipp. Änderungen an Bewegungsdauer, Strecken oder Zielzeiten müssen diesen Test weiterhin bestehen.
 
