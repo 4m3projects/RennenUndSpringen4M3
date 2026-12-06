@@ -301,3 +301,10 @@ test('each CPU difficulty finishes all 12 courses in all four lengths',()=>{
  }
  setCourse(0);
 });
+
+test('thumbstick has a neutral centre, four directions and stable diagonal transitions',()=>{
+ const {stickDirection:d}=require('./race.js');
+ assert.deepEqual([[0,0],[.28,0],[1,.15],[-1,.1],[.12,-1],[-.15,1]].map(([x,y])=>d(x,y,null)),[null,null,'right','left','up','down']);
+ assert.equal(d(.58,-.65,'right'),'right');assert.equal(d(.58,-.65,'up'),'up');
+ assert.equal(d(.35,-.65,'right'),'up');assert.equal(d(.02,.19,'up'),null);
+});

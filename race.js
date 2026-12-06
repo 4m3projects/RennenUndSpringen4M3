@@ -385,7 +385,15 @@ function raceBot(p,difficulty,dt){
  }
  return input;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+// The dominant direction is latched briefly around diagonal boundaries.
+function stickDirection(x,y,previous){
+ if(Math.hypot(x,y)<(previous?.20:.29))return null;
+ const h=x<0?'left':'right',v=y<0?'up':'down',ax=Math.abs(x),ay=Math.abs(y);
+ if(previous===h&&ax>=ay*.82)return h;
+ if(previous===v&&ay>=ax*.82)return v;
+ return ax>=ay?h:v;
+}
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const words={
@@ -436,6 +444,8 @@ const words={
 
  length:['Streckenlänge','Course length'],short:['Kurz','Short'],regular:['Mittel','Medium'],long:['Lang','Long'],veryLong:['Sehr lang','Very long'],
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
+ stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
+ stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work.'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
@@ -447,6 +457,8 @@ const words={
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
 let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?new URLSearchParams(location.search).get('lang'):read('lang','de');
+const coarsePointer=matchMedia('(pointer:coarse)');
+let touchPref=read('touch-control','auto'), stickPointer=null, stickAction=null, stickRunner=-1;
 let view=read('view','side'), level=0, resultFocused=false, players=[], duel=null, replayIndex=0, lastReplayDraw=-1, inputs=Array.from({length:8},()=>new Set), taps=Array.from({length:8},()=>new Set), mode='solo', difficulty='normal', courseLength='short', countdown=0, goTimer=0, paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
 const names={left:'←',right:'→',up:'↑',down:'↓'};
@@ -598,7 +610,64 @@ function translate(){
  viewButtons();setupProgress();refresh();
 }
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
-function clearInputs(){for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
+function useStick(){return (duel||players.length<=1||players.filter(p=>!p.cpu).length===1)&&
+ (touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function syncTouch(){
+ const joystick=useStick(), toggle=$('touch-toggle'), name=t(joystick?'stick':'buttons'), hint=t('touchControls')+': '+name;
+ if($('game').dataset.touch!==(joystick?'stick':'buttons'))$('game').dataset.touch=joystick?'stick':'buttons';
+ toggle.hidden=players.length>1&&!duel&&players.filter(p=>!p.cpu).length>1;
+ if(toggle.getAttribute('aria-label')!==hint){toggle.setAttribute('aria-label',hint);toggle.title=hint;toggle.setAttribute('aria-pressed',String(joystick));$('thumbstick').setAttribute('aria-label',t('stick'));}
+ const hidden=!joystick||!canControl()||terminal(players[duel?.turn??0]);
+ if($('thumbstick').hidden!==hidden){if(hidden)resetStick();$('thumbstick').hidden=hidden;}
+}
+function selectTouch(pref){
+ if(!['auto','stick','buttons'].includes(pref))return;
+ clearInputs();touchPref=pref;write('touch-control',pref);syncTouch();
+}
+function resetStick(){
+ const pad=$('thumbstick'),id=stickPointer;
+ if(stickAction&&stickRunner>=0)inputs[stickRunner].delete(stickAction+':thumbstick');
+ stickPointer=null;stickAction=null;stickRunner=-1;delete pad.dataset.direction;
+ pad.style.removeProperty('--stick-x');pad.style.removeProperty('--stick-y');
+ if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);
+}
+function moveStick(e){
+ if(stickPointer!==e.pointerId)return;
+ if(!canControl()||terminal(players[stickRunner])){resetStick();return;}
+ const pad=$('thumbstick'),r=pad.getBoundingClientRect(),radius=r.width*.5;
+ if(!radius){resetStick();return;}
+ const x=(e.clientX-r.left-radius)/radius,y=(e.clientY-r.top-r.height*.5)/radius;
+ const len=Math.max(1,Math.hypot(x,y));
+ pad.style.setProperty('--stick-x',x/len*radius*.58+'px');
+ pad.style.setProperty('--stick-y',y/len*radius*.58+'px');
+ const next=stickDirection(x,y,stickAction);
+ if(next===stickAction)return;
+ if(stickAction)inputs[stickRunner].delete(stickAction+':thumbstick');
+ stickAction=next;
+ if(next){pad.dataset.direction=next;press(stickRunner,next,'thumbstick');}
+ else delete pad.dataset.direction;
+}
+const thumbstick=$('thumbstick');
+thumbstick.onpointerdown=e=>{
+ if(stickPointer!==null||e.button!==0||!useStick()||!canControl())return;
+ const index=duel?.turn??0;
+ if(!players[index]||players[index].cpu||terminal(players[index]))return;
+ e.preventDefault();stickPointer=e.pointerId;stickRunner=index;
+ thumbstick.setPointerCapture(e.pointerId);moveStick(e);
+};
+thumbstick.onpointermove=moveStick;
+for(const event of ['pointerup','pointercancel','lostpointercapture'])thumbstick.addEventListener(event,e=>{if(e.pointerId===stickPointer)resetStick()});
+$('touch-toggle').onclick=()=>selectTouch(useStick()?'buttons':'stick');
+coarsePointer.addEventListener('change',()=>{resetStick();syncTouch()});
+const landscapeTouch=matchMedia('(orientation:landscape)');
+let wasLandscape=landscapeTouch.matches;
+function checkThumbstickOrientation(){
+ if(wasLandscape===landscapeTouch.matches)return;
+ wasLandscape=landscapeTouch.matches;resetStick();syncTouch();
+}
+landscapeTouch.addEventListener('change',checkThumbstickOrientation);
+addEventListener('resize',checkThumbstickOrientation);
+function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
@@ -663,6 +732,7 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
 }
 function refresh(){
  if(!players.length)return;
+ syncTouch();
  $('clock').textContent=fmt(elapsed);
  const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
@@ -776,6 +846,7 @@ function inputFor(i){
  return a;
 }
 function frame(now){
+ if(stickPointer!==null)checkThumbstickOrientation();
  const dt=last?Math.min(.035,(now-last)/1000):0;last=now;
  if(canControl()&&countdown>0){
   countdown=Math.max(0,countdown-dt);if(countdown===0){goTimer=.6;taps.forEach(s=>s.clear());}
@@ -916,7 +987,7 @@ function renderDialog(k){
   const careSource=el('a',t('dietSource'));careSource.href='https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung';careSource.target='_blank';careSource.rel='noopener noreferrer';m.append(careSource,el('br'));
   const source=el('a',t('weightSource'));source.href='https://pmc.ncbi.nlm.nih.gov/articles/PMC9796486/#T1';source.target='_blank';source.rel='noopener noreferrer';m.append(source);
  }
- if(k==='help'){
+ if(k==='help'){p(t('stickHelp'));
   button('askAndy',()=>openGuide(players.length?level:Number($('course').value)));
   p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
@@ -925,6 +996,10 @@ function renderDialog(k){
   m.append(list);
  }
  if(k==='settings'){
+  const controlLabel=el('label',t('touchControls')),control=el('select');control.id='touch-control';
+  for(const [value,key] of [['auto','auto'],['stick','stick'],['buttons','buttons']]){const opt=el('option',t(key));opt.value=value;control.append(opt);}
+  control.value=touchPref;control.onchange=()=>selectTouch(control.value);controlLabel.append(control);m.append(controlLabel);
+
   const l=el('label',t('theme')), s=el('select');for(const v of ['auto','light','dark']){const o=el('option',t(v));o.value=v;s.append(o);}s.value=read('theme','auto');s.onchange=()=>setTheme(s.value);l.append(s);m.append(l);
  }
  if(k==='end'){p(t('confirm'));button('end',()=>{players=[];duel=null;write('current',null);$('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;setupProgress();$('dialog').close();$('setup-form').querySelector('button').focus()},true);}

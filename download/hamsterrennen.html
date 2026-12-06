@@ -44,13 +44,53 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 .duel-turn{margin:.25rem 0 .4rem;font-weight:780}#extra-racers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:7px;margin-top:8px}.extra-racer{display:flex;align-items:end;gap:6px;min-width:0}.extra-racer label{display:grid;gap:2px;min-width:0;font-size:.86rem;font-weight:650}.extra-racer label:first-child{flex:1;min-width:0}.extra-racer input{width:100%;min-width:0}.replay-panel{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.replay-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:6px}.replay-head strong{font-size:.92rem}.replay-head select{min-width:0;max-width:60%;padding-inline:6px}.replay-panel canvas{width:100%;height:auto;max-height:180px;min-height:84px;aspect-ratio:3.35;border-radius:8px}.replay-panel #duel-rank-list{margin:.4em 0;padding-inline-start:1.75rem}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:950px){#game:has(#duel-spectator:not([hidden])){display:grid;gap:6px 12px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "care replay" "runners replay" "rank rank"}#game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race;width:100%}#progress{grid-area:progress}#finish-care{grid-area:care}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0}#duel-rank{grid-area:rank}#race-board canvas{min-height:150px}#duel-spectator canvas{min-height:100px}}
 
+/* The touch control shares the same input pipeline as the arrow buttons. */
+.race-tools{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+#game[data-touch=stick] .runner-control{display:none}
+.thumbstick{
+ --pad:clamp(86px,26vw,114px);
+ position:absolute;z-index:2;inset:auto max(10px,env(safe-area-inset-right)) 10px auto;
+ width:var(--pad);height:var(--pad);border:2px solid #fff9;border-radius:50%;
+ background:#14233791;color:#fff;box-shadow:0 2px 9px #0e192990;
+ touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+.thumbstick span{position:absolute;pointer-events:none;line-height:1;font-size:1.15rem;font-weight:800}
+.thumbstick .stick-up,.thumbstick .stick-down{left:50%;transform:translateX(-50%)}
+.stick-up{top:3px}.stick-down{bottom:3px}
+.thumbstick .stick-left,.thumbstick .stick-right{top:50%;transform:translateY(-50%)}
+.stick-left{left:7px}.stick-right{right:7px}
+.thumbstick .stick-knob{
+ top:50%;left:50%;width:41%;height:41%;border-radius:50%;
+ border:1px solid #fff;background:#f1f7ffd9;box-shadow:0 1px 5px #142337a6;
+ transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));
+}
+.thumbstick[data-direction]{cursor:grabbing;background:#173654a6}
+.thumbstick[data-direction=left] .stick-left,.thumbstick[data-direction=right] .stick-right,
+.thumbstick[data-direction=up] .stick-up,.thumbstick[data-direction=down] .stick-down{color:#ffe28b}
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ body:has(#game:not([hidden])) main{width:auto;margin-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));padding-top:3px;padding-bottom:60px}
+ body:has(#game:not([hidden])) .bar{min-height:48px;padding-block:2px}
+ body:has(#game:not([hidden])) .dock{padding-top:2px}
+ #game .game-head{margin-bottom:3px}
+ #game #race-board{width:100%;margin-bottom:2px}
+ #game #race-board canvas{height:clamp(105px,calc(100dvh - 206px - env(safe-area-inset-bottom)),440px);min-height:0;max-height:none;aspect-ratio:auto}
+ #game[data-touch=stick] #race-board canvas{height:clamp(115px,calc(100dvh - 166px - env(safe-area-inset-bottom)),440px)}
+ .thumbstick{--pad:clamp(76px,25dvh,108px);bottom:7px;right:max(8px,env(safe-area-inset-right))}
+ #game[data-touch=stick]:has(#duel-turn:not([hidden])) #race-board canvas{height:clamp(110px,calc(100dvh - 191px - env(safe-area-inset-bottom)),440px)}
+ #duel-turn{font-size:.82rem;margin:.13rem 0}
+ #game:has(#duel-spectator:not([hidden])){display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:2px 7px;grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "care replay" "runners replay" "rank rank"}
+ #game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race}#progress{grid-area:progress}
+ #finish-care{grid-area:care}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0;padding:5px}
+ #duel-rank{grid-area:rank}.replay-head{flex-wrap:wrap}.replay-head select{max-width:100%}
+}
+
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button><button id="pause" data-t="pause"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
 <form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
-<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button></div></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div></div></div>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside><section id="duel-rank" class="replay-panel" hidden><h3 data-t="ranking"></h3><ol id="duel-rank-list"></ol></section></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
@@ -989,7 +1029,15 @@ function raceBot(p,difficulty,dt){
  }
  return input;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+// The dominant direction is latched briefly around diagonal boundaries.
+function stickDirection(x,y,previous){
+ if(Math.hypot(x,y)<(previous?.20:.29))return null;
+ const h=x<0?'left':'right',v=y<0?'up':'down',ax=Math.abs(x),ay=Math.abs(y);
+ if(previous===h&&ax>=ay*.82)return h;
+ if(previous===v&&ay>=ax*.82)return v;
+ return ax>=ay?h:v;
+}
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const words={
@@ -1040,6 +1088,8 @@ const words={
 
  length:['Streckenlänge','Course length'],short:['Kurz','Short'],regular:['Mittel','Medium'],long:['Lang','Long'],veryLong:['Sehr lang','Very long'],
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
+ stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
+ stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work.'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
@@ -1051,6 +1101,8 @@ const words={
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
 let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?new URLSearchParams(location.search).get('lang'):read('lang','de');
+const coarsePointer=matchMedia('(pointer:coarse)');
+let touchPref=read('touch-control','auto'), stickPointer=null, stickAction=null, stickRunner=-1;
 let view=read('view','side'), level=0, resultFocused=false, players=[], duel=null, replayIndex=0, lastReplayDraw=-1, inputs=Array.from({length:8},()=>new Set), taps=Array.from({length:8},()=>new Set), mode='solo', difficulty='normal', courseLength='short', countdown=0, goTimer=0, paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
 const names={left:'←',right:'→',up:'↑',down:'↓'};
@@ -1202,7 +1254,64 @@ function translate(){
  viewButtons();setupProgress();refresh();
 }
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
-function clearInputs(){for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
+function useStick(){return (duel||players.length<=1||players.filter(p=>!p.cpu).length===1)&&
+ (touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function syncTouch(){
+ const joystick=useStick(), toggle=$('touch-toggle'), name=t(joystick?'stick':'buttons'), hint=t('touchControls')+': '+name;
+ if($('game').dataset.touch!==(joystick?'stick':'buttons'))$('game').dataset.touch=joystick?'stick':'buttons';
+ toggle.hidden=players.length>1&&!duel&&players.filter(p=>!p.cpu).length>1;
+ if(toggle.getAttribute('aria-label')!==hint){toggle.setAttribute('aria-label',hint);toggle.title=hint;toggle.setAttribute('aria-pressed',String(joystick));$('thumbstick').setAttribute('aria-label',t('stick'));}
+ const hidden=!joystick||!canControl()||terminal(players[duel?.turn??0]);
+ if($('thumbstick').hidden!==hidden){if(hidden)resetStick();$('thumbstick').hidden=hidden;}
+}
+function selectTouch(pref){
+ if(!['auto','stick','buttons'].includes(pref))return;
+ clearInputs();touchPref=pref;write('touch-control',pref);syncTouch();
+}
+function resetStick(){
+ const pad=$('thumbstick'),id=stickPointer;
+ if(stickAction&&stickRunner>=0)inputs[stickRunner].delete(stickAction+':thumbstick');
+ stickPointer=null;stickAction=null;stickRunner=-1;delete pad.dataset.direction;
+ pad.style.removeProperty('--stick-x');pad.style.removeProperty('--stick-y');
+ if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);
+}
+function moveStick(e){
+ if(stickPointer!==e.pointerId)return;
+ if(!canControl()||terminal(players[stickRunner])){resetStick();return;}
+ const pad=$('thumbstick'),r=pad.getBoundingClientRect(),radius=r.width*.5;
+ if(!radius){resetStick();return;}
+ const x=(e.clientX-r.left-radius)/radius,y=(e.clientY-r.top-r.height*.5)/radius;
+ const len=Math.max(1,Math.hypot(x,y));
+ pad.style.setProperty('--stick-x',x/len*radius*.58+'px');
+ pad.style.setProperty('--stick-y',y/len*radius*.58+'px');
+ const next=stickDirection(x,y,stickAction);
+ if(next===stickAction)return;
+ if(stickAction)inputs[stickRunner].delete(stickAction+':thumbstick');
+ stickAction=next;
+ if(next){pad.dataset.direction=next;press(stickRunner,next,'thumbstick');}
+ else delete pad.dataset.direction;
+}
+const thumbstick=$('thumbstick');
+thumbstick.onpointerdown=e=>{
+ if(stickPointer!==null||e.button!==0||!useStick()||!canControl())return;
+ const index=duel?.turn??0;
+ if(!players[index]||players[index].cpu||terminal(players[index]))return;
+ e.preventDefault();stickPointer=e.pointerId;stickRunner=index;
+ thumbstick.setPointerCapture(e.pointerId);moveStick(e);
+};
+thumbstick.onpointermove=moveStick;
+for(const event of ['pointerup','pointercancel','lostpointercapture'])thumbstick.addEventListener(event,e=>{if(e.pointerId===stickPointer)resetStick()});
+$('touch-toggle').onclick=()=>selectTouch(useStick()?'buttons':'stick');
+coarsePointer.addEventListener('change',()=>{resetStick();syncTouch()});
+const landscapeTouch=matchMedia('(orientation:landscape)');
+let wasLandscape=landscapeTouch.matches;
+function checkThumbstickOrientation(){
+ if(wasLandscape===landscapeTouch.matches)return;
+ wasLandscape=landscapeTouch.matches;resetStick();syncTouch();
+}
+landscapeTouch.addEventListener('change',checkThumbstickOrientation);
+addEventListener('resize',checkThumbstickOrientation);
+function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
@@ -1267,6 +1376,7 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
 }
 function refresh(){
  if(!players.length)return;
+ syncTouch();
  $('clock').textContent=fmt(elapsed);
  const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
@@ -1380,6 +1490,7 @@ function inputFor(i){
  return a;
 }
 function frame(now){
+ if(stickPointer!==null)checkThumbstickOrientation();
  const dt=last?Math.min(.035,(now-last)/1000):0;last=now;
  if(canControl()&&countdown>0){
   countdown=Math.max(0,countdown-dt);if(countdown===0){goTimer=.6;taps.forEach(s=>s.clear());}
@@ -1520,7 +1631,7 @@ function renderDialog(k){
   const careSource=el('a',t('dietSource'));careSource.href='https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung';careSource.target='_blank';careSource.rel='noopener noreferrer';m.append(careSource,el('br'));
   const source=el('a',t('weightSource'));source.href='https://pmc.ncbi.nlm.nih.gov/articles/PMC9796486/#T1';source.target='_blank';source.rel='noopener noreferrer';m.append(source);
  }
- if(k==='help'){
+ if(k==='help'){p(t('stickHelp'));
   button('askAndy',()=>openGuide(players.length?level:Number($('course').value)));
   p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
@@ -1529,6 +1640,10 @@ function renderDialog(k){
   m.append(list);
  }
  if(k==='settings'){
+  const controlLabel=el('label',t('touchControls')),control=el('select');control.id='touch-control';
+  for(const [value,key] of [['auto','auto'],['stick','stick'],['buttons','buttons']]){const opt=el('option',t(key));opt.value=value;control.append(opt);}
+  control.value=touchPref;control.onchange=()=>selectTouch(control.value);controlLabel.append(control);m.append(controlLabel);
+
   const l=el('label',t('theme')), s=el('select');for(const v of ['auto','light','dark']){const o=el('option',t(v));o.value=v;s.append(o);}s.value=read('theme','auto');s.onchange=()=>setTheme(s.value);l.append(s);m.append(l);
  }
  if(k==='end'){p(t('confirm'));button('end',()=>{players=[];duel=null;write('current',null);$('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;setupProgress();$('dialog').close();$('setup-form').querySelector('button').focus()},true);}

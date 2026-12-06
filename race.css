@@ -27,3 +27,43 @@
 #care-note{margin-top:.25rem;font-weight:650}.finish-care{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.finish-care span{font-size:.87rem;font-weight:750}.house-feeds{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.house-feeds button{font-size:.88rem}.house-feeds button+button{margin-inline-start:0!important}
 .duel-turn{margin:.25rem 0 .4rem;font-weight:780}#extra-racers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:7px;margin-top:8px}.extra-racer{display:flex;align-items:end;gap:6px;min-width:0}.extra-racer label{display:grid;gap:2px;min-width:0;font-size:.86rem;font-weight:650}.extra-racer label:first-child{flex:1;min-width:0}.extra-racer input{width:100%;min-width:0}.replay-panel{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.replay-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:6px}.replay-head strong{font-size:.92rem}.replay-head select{min-width:0;max-width:60%;padding-inline:6px}.replay-panel canvas{width:100%;height:auto;max-height:180px;min-height:84px;aspect-ratio:3.35;border-radius:8px}.replay-panel #duel-rank-list{margin:.4em 0;padding-inline-start:1.75rem}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:950px){#game:has(#duel-spectator:not([hidden])){display:grid;gap:6px 12px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "care replay" "runners replay" "rank rank"}#game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race;width:100%}#progress{grid-area:progress}#finish-care{grid-area:care}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0}#duel-rank{grid-area:rank}#race-board canvas{min-height:150px}#duel-spectator canvas{min-height:100px}}
+
+/* The touch control shares the same input pipeline as the arrow buttons. */
+.race-tools{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+#game[data-touch=stick] .runner-control{display:none}
+.thumbstick{
+ --pad:clamp(86px,26vw,114px);
+ position:absolute;z-index:2;inset:auto max(10px,env(safe-area-inset-right)) 10px auto;
+ width:var(--pad);height:var(--pad);border:2px solid #fff9;border-radius:50%;
+ background:#14233791;color:#fff;box-shadow:0 2px 9px #0e192990;
+ touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+.thumbstick span{position:absolute;pointer-events:none;line-height:1;font-size:1.15rem;font-weight:800}
+.thumbstick .stick-up,.thumbstick .stick-down{left:50%;transform:translateX(-50%)}
+.stick-up{top:3px}.stick-down{bottom:3px}
+.thumbstick .stick-left,.thumbstick .stick-right{top:50%;transform:translateY(-50%)}
+.stick-left{left:7px}.stick-right{right:7px}
+.thumbstick .stick-knob{
+ top:50%;left:50%;width:41%;height:41%;border-radius:50%;
+ border:1px solid #fff;background:#f1f7ffd9;box-shadow:0 1px 5px #142337a6;
+ transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));
+}
+.thumbstick[data-direction]{cursor:grabbing;background:#173654a6}
+.thumbstick[data-direction=left] .stick-left,.thumbstick[data-direction=right] .stick-right,
+.thumbstick[data-direction=up] .stick-up,.thumbstick[data-direction=down] .stick-down{color:#ffe28b}
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ body:has(#game:not([hidden])) main{width:auto;margin-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));padding-top:3px;padding-bottom:60px}
+ body:has(#game:not([hidden])) .bar{min-height:48px;padding-block:2px}
+ body:has(#game:not([hidden])) .dock{padding-top:2px}
+ #game .game-head{margin-bottom:3px}
+ #game #race-board{width:100%;margin-bottom:2px}
+ #game #race-board canvas{height:clamp(105px,calc(100dvh - 206px - env(safe-area-inset-bottom)),440px);min-height:0;max-height:none;aspect-ratio:auto}
+ #game[data-touch=stick] #race-board canvas{height:clamp(115px,calc(100dvh - 166px - env(safe-area-inset-bottom)),440px)}
+ .thumbstick{--pad:clamp(76px,25dvh,108px);bottom:7px;right:max(8px,env(safe-area-inset-right))}
+ #game[data-touch=stick]:has(#duel-turn:not([hidden])) #race-board canvas{height:clamp(110px,calc(100dvh - 191px - env(safe-area-inset-bottom)),440px)}
+ #duel-turn{font-size:.82rem;margin:.13rem 0}
+ #game:has(#duel-spectator:not([hidden])){display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:2px 7px;grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "care replay" "runners replay" "rank rank"}
+ #game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race}#progress{grid-area:progress}
+ #finish-care{grid-area:care}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0;padding:5px}
+ #duel-rank{grid-area:rank}.replay-head{flex-wrap:wrap}.replay-head select{max-width:100%}
+}
