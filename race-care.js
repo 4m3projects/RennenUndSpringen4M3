@@ -1,0 +1,44 @@
+/* Fictional race-care mechanics, not feeding recommendations for real animals. */
+const RaceCare=(()=>{
+'use strict';
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+const clampInt=(v,fallback,lo,hi)=>Number.isFinite(v)?clamp(Math.round(v),lo,hi):fallback;
+const MENU=Object.freeze({
+ basic:{cost:0,weight:1,energy:32},
+ mix:{cost:2,weight:2,energy:48},
+ greens:{cost:1,weight:0,energy:22},
+ rest:{cost:0,weight:0,energy:26}
+});
+const DRAIN=Object.freeze({short:13,regular:17,long:22,veryLong:26});
+function pet(entry,fur){
+ const p=entry?.care?.[fur];
+ return {weight:clampInt(p?.weight,0,-8,8),energy:clampInt(p?.energy,100,0,100)};
+}
+const balance=entry=>clampInt(entry?.tokens,3,0,9999);
+const blocked=p=>p.energy<15||p.weight<=-7;
+function pace(p){
+ const weightPenalty=p.weight>2?(p.weight-2)*.028:p.weight<-2?(-p.weight-2)*.018:0;
+ const energyPenalty=Math.max(0,40-p.energy)*.003;
+ return clamp(1-weightPenalty-energyPenalty,.78,1);
+}
+function weightGrams(p,base){return Math.round(base*(1+p.weight*.028)*10)/10;}
+function feed(entry,fur,kind){
+ const item=MENU[kind];if(!item||!Object.hasOwn(MENU,kind))return null;
+ const old=pet(entry,fur),tokens=balance(entry);
+ if(tokens<item.cost)return null;
+ let energy=clamp(old.energy+item.energy,0,100),weight=clamp(old.weight+item.weight,-8,8);
+ if(kind==='basic'){energy=Math.max(old.energy,Math.min(energy,72));weight=Math.max(old.weight,Math.min(weight,0));}
+ if(kind==='rest')energy=Math.max(old.energy,Math.min(energy,72));
+ if(weight===old.weight&&energy===old.energy)return null;
+ return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}}};
+}
+function raceResult(entry,fur,{courseLength,ratio,gain}){
+ const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
+ const spent=Math.round(base*(.3+.7*clamp(ratio,0,1)));
+ const used=ratio>.7&&(courseLength==='long'||courseLength==='veryLong')?2:1;
+ return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
+  care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
+}
+return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult};
+})();
+if(typeof module!=='undefined')module.exports=RaceCare;

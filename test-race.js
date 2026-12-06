@@ -222,3 +222,27 @@ test('Kiesel runs faster and climbs slower, and the original skins restore to th
  a.x=272;b.x=272;tick(a,1,{up:true});tick(b,1,{up:true});tick(a,38);tick(b,38);assert.ok(b.y<a.y);
  assert.equal(skinFor('Bobby'),'Flocke');assert.equal(restoreRacer({...racer('Andy'),fur:'Andy'}).name,'Pünktchen');
 });
+test('feeding uses earned tokens but the free ration can recover a tired or underweight hamster',()=>{
+ const care=require('./race-care.js');
+ let entry={tokens:0,care:{Flocke:{energy:0,weight:-8}},runs:{},retired:[]};
+ assert.ok(care.blocked(care.pet(entry,'Flocke')));
+ assert.equal(care.feed(entry,'Flocke','mix'),null);
+ entry=care.feed(entry,'Flocke','basic');assert.equal(care.blocked(care.pet(entry,'Flocke')),true);
+ entry=care.feed(entry,'Flocke','basic');assert.equal(care.blocked(care.pet(entry,'Flocke')),false);
+ for(let i=0;i<8;i++){const next=care.feed(entry,'Flocke','basic');if(next)entry=next;}
+ assert.deepEqual(care.pet(entry,'Flocke'),{energy:72,weight:0});assert.equal(care.balance(entry),0);
+ assert.equal(care.feed(entry,'Flocke','basic'),null);
+});
+test('finished races award marks, longer races cost more, and overfeeding changes speed',()=>{
+ const care=require('./race-care.js');
+ const fresh={tokens:4,care:{}};
+ const short=care.raceResult(fresh,'Kiesel',{courseLength:'short',ratio:1,gain:2});
+ const long=care.raceResult(fresh,'Kiesel',{courseLength:'veryLong',ratio:1,gain:2});
+ assert.equal(care.balance(short),6);assert.ok(care.pet(long,'Kiesel').energy<care.pet(short,'Kiesel').energy);
+ assert.equal(care.pace(care.pet(fresh,'Kiesel')),1);
+ assert.equal(care.pet(care.feed(short,'Kiesel','greens'),'Kiesel').weight,care.pet(short,'Kiesel').weight);
+ const fed=care.feed(care.feed(fresh,'Kiesel','mix'),'Kiesel','mix');
+ assert.equal(care.balance(fed),0);assert.ok(care.pace(care.pet(fed,'Kiesel'))<1);
+ assert.ok(care.weightGrams(care.pet(fed,'Kiesel'),133)>133);
+ assert.equal(care.balance(care.raceResult(fresh,'Kiesel',{courseLength:'long',ratio:.1,gain:0})),4);
+});

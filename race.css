@@ -24,3 +24,4 @@
 .scale-result{font-weight:770}.scale-result:empty{display:none}
 #count-go{position:absolute;inset-block-start:13px;inset-inline-start:50%;transform:translateX(-50%);border-radius:99px;background:#174b36;color:white;padding:13px 15px;font-weight:840;pointer-events:none}
 #overlay.start-count strong{font-size:clamp(1.3rem,5vw,2.4rem)}
+#care-note{margin-top:.25rem;font-weight:650}.finish-care{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.finish-care span{font-size:.87rem;font-weight:750}.house-feeds{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.house-feeds button{font-size:.88rem}.house-feeds button+button{margin-inline-start:0!important}
