@@ -72,7 +72,7 @@ test('a missed target records a best time but does not unlock a course; a time e
  const retry=applyFinish(pass,15,0,'normal');
  assert.equal(retry.unlocked,1);assert.equal(retry.best.normal[0],12);
  const last=applyFinish(retry,18,2,'hard');
- assert.equal(last.unlocked,2);assert.equal(last.best.hard[2],18);
+ assert.equal(last.unlocked,3);assert.equal(last.best.hard[2],18);
  assert.equal(last.best.easy[2],undefined);assert.equal(pass.best.hard[2],undefined);
 });
 test('existing course unlocks migrate from points without importing best times',()=>{
@@ -122,7 +122,7 @@ test('the ideal-time reference completes each course and leaves room below Extre
   assert.ok(Number.isFinite(ideal)&&ideal>5&&ideal<targetTime(level,'extreme'));
   return Math.round(ideal*10)/10;
  });
- assert.deepEqual(rounded,[7.5,9.7,14.4]);
+ assert.deepEqual(rounded.slice(0,3),[7.5,9.7,14.4]);
 });
 test('the four sizes add playable sections, preserve Short and leave time for a late input',()=>{
  const {LENGTHS,courseTrack,idealTime,targetTime,meetsTarget}=require('./race.js');
@@ -152,4 +152,40 @@ test('a saved extension resumes with its own geometry, and records do not mix si
  const longer=applyFinish(short,19,0,'normal','long');
  assert.equal(longer.best.normal[0],10);
  assert.equal(longer.best['long:normal'][0],19);
+});
+test('wheel stops the hamster until it enters; alternating fresh taps or holding right both work',()=>{
+ setCourse(3);
+ const atGate=489-18,p=racer('Flocke');p.x=atGate;
+ tick(p,50,{right:true});assert.equal(p.x,atGate);assert.equal(p.wheel,-1);
+ tick(p,1,{up:true});assert.equal(p.wheel,0);
+ tick(p,1,{pulseRight:true});const first=p.wheelCharge;assert.ok(first>0);
+ tick(p,16,{pulseRight:true});assert.equal(p.wheelCharge,first);
+ for(let i=0;i<5;i++){
+  tick(p,15);tick(p,1,i%2?{pulseRight:true}:{pulseLeft:true});
+ }
+ assert.equal(p.wheel,-1);assert.equal(p.x,489+86);
+ const fallback=racer('Flocke');fallback.x=atGate;tick(fallback,1,{up:true});
+ tick(fallback,302,{right:true});assert.equal(fallback.wheel,-1);assert.ok(fallback.x>=489+86);
+});
+test('a late footbridge waits safely and carries the hamster even if the opening ends',()=>{
+ const {BRIDGE_OPEN,BRIDGE_PERIOD}=require('./race.js');
+ setCourse(4);const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.03;
+ tick(p,50,{right:true});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);
+ p.elapsed=BRIDGE_PERIOD+BRIDGE_OPEN-.04;
+ tick(p,1,{right:true});assert.equal(p.bridge,0);tick(p,150,{});
+ assert.equal(p.bridge,-1);assert.equal(p.x,575+15);assert.equal(p.caught,false);
+});
+test('in-wheel progress and a bridge crossing survive validation and restore',()=>{
+ let p=racer('Pünktchen');p.x=471;setCourse(3);tick(p,1,{up:true});tick(p,25,{right:true});
+ let save={v:1,mode:'solo',level:3,elapsed:p.elapsed,players:[p]};
+ assert.equal(validResume(save),save);p=restoreRacer(p);assert.ok(p.wheelCharge>0);tick(p,300,{right:true});assert.equal(p.wheel,-1);
+ setCourse(4);p=racer('Flocke');p.x=379;tick(p,20,{right:true});
+ save={v:1,mode:'solo',level:4,elapsed:p.elapsed,players:[p]};
+ assert.equal(validResume(save),save);p=restoreRacer(p);tick(p,150);assert.equal(p.bridge,-1);
+});
+test('Kiesel runs faster and climbs slower, and the original skins restore to the new names',()=>{
+ const {skinFor}=require('./race.js');setCourse(0);
+ const a=racer('Flocke'),b=racer('Kiesel');tick(a,100,{right:true});tick(b,100,{right:true});assert.ok(b.x>a.x);
+ a.x=272;b.x=272;tick(a,1,{up:true});tick(b,1,{up:true});tick(a,38);tick(b,38);assert.ok(b.y<a.y);
+ assert.equal(skinFor('Bobby'),'Flocke');assert.equal(restoreRacer({...racer('Andy'),fur:'Andy'}).name,'Pünktchen');
 });

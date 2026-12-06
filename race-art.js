@@ -4,8 +4,9 @@ const HamsterArt=(()=>{
 'use strict';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const palette={
- Bobby:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
- Andy:{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'}
+ Flocke:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
+ 'Pünktchen':{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'},
+ Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'}
 };
 const shape={
  body:new Path2D('M-34,-12 C-39,-18 -37,-28 -32,-35 C-27,-43 -18,-45 -7,-43 C3,-46 11,-44 16,-38 C23,-32 24,-21 18,-12 C13,-5 3,-4 -9,-5 C-18,-4 -30,-5 -34,-12Z'),
@@ -43,7 +44,7 @@ function face(c,p,kind,closed){
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
  // The lighter stripe on Bobby's forehead is also visible without a nameplate.
- if(kind==='Bobby')path(c,shape.blaze,'#ffe3a7b3');
+ if(kind==='Flocke')path(c,shape.blaze,'#ffe3a7b3');
  ear(c,5,-46,-.38,p,false);
  if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
  else{
@@ -76,7 +77,7 @@ function fromAbove(c,p,phase,climb,blink){
  c.restore();
 }
 function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
- const style=palette[p.fur]||palette.Bobby,m=p.motion||0,step=p.step||0;
+ const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const climbing=p.climb>=0,dropping=p.drop>=0,land=p.land||0,run=p.moving&&!climbing&&!dropping;
  const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
  const blink=!run&&p.elapsed%3.8>3.64;
