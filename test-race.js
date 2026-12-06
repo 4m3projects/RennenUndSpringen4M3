@@ -246,3 +246,28 @@ test('finished races award marks, longer races cost more, and overfeeding change
  assert.ok(care.weightGrams(care.pet(fed,'Kiesel'),133)>133);
  assert.equal(care.balance(care.raceResult(fresh,'Kiesel',{courseLength:'long',ratio:.1,gain:0})),4);
 });
+test('a ghost trace follows the recorded clock rather than running its own physics',()=>{
+ const replay=require('./race-ghost.js'),t=replay.create(),p=racer('Flocke');
+ replay.sample(t,p,0);p.x=90;p.y=5;p.face=-1;
+ replay.sample(t,p,1);p.x=140;p.y=9;p.hidden=true;
+ replay.sample(t,p,2,true);
+ assert.equal(replay.at(t,.5,'Flocke').x,45);
+ assert.equal(replay.at(t,1.5,'Flocke').y,7);
+ assert.equal(replay.at(t,3,'Flocke').hidden,true);
+ const restored=replay.restore(JSON.parse(JSON.stringify(t)),1120);
+ assert.equal(replay.at(restored,1.5,'Flocke').x,115);
+});
+test('eight sequential profiles and their traces are valid; legacy two-lane saves remain valid',()=>{
+ const replay=require('./race-ghost.js'),p=Array.from({length:8},(_,i)=>racer('Spieler '+(i+1),false,'Flocke'));
+ const state={v:1,mode:'duo',level:0,players:p,elapsed:0,duel:{turn:7,traces:Array.from({length:8},replay.create)}};
+ assert.equal(validResume(state),state);
+ assert.equal(validResume({...state,duel:{...state.duel,turn:8}}),null);
+ assert.ok(validResume({...state,duel:null,players:p.slice(0,2)}));
+});
+test('long waits compact a ghost recording without losing the next usable samples',()=>{
+ const replay=require('./race-ghost.js'),p=racer('Flocke'),t=replay.create();
+ for(let i=0;i<3200;i++){p.x=i/10;replay.sample(t,p,i*.10);}
+ assert.ok(t.frames.length<1101);assert.ok(t.gap>95);
+ p.x=500;replay.sample(t,p,320,true);
+ assert.equal(replay.at(t,320,'Flocke').x,500);
+});

@@ -281,7 +281,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   }
   if(!p.caught&&!p.hidden&&!(p.effect==='water'&&p.effectTime>.36)){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
-   HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});
+   ctx.save();if(p.ghost)ctx.globalAlpha=.64;
+   HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});ctx.restore();
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;
