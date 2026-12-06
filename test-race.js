@@ -51,3 +51,35 @@ test('legacy saves can resume during a climb or descent and finish the motion',(
   assert.equal(r[key],-1);assert.ok(Number.isFinite(r.x));assert.equal(r.y,key==='climb'?64:0);
  }
 });
+test('the three target times are distinct and even Hard is attainable on all courses',()=>{
+ const {TARGETS,targetTime,meetsTarget}=require('./race.js');
+ for(let level=0;level<TRACKS.length;level++){
+  assert.ok(TARGETS.easy[level]>TARGETS.normal[level]&&TARGETS.normal[level]>TARGETS.hard[level]);
+  setCourse(level);
+  const p=racer('Bobby');
+  for(let n=0;n<8000&&p.finished===null&&!p.caught;n++)advance(p,.01,{...bot(p),pace:1});
+  assert.ok(p.finished<=targetTime(level,'hard'));
+  assert.ok(meetsTarget(p.finished,level,'hard'));
+ }
+});
+test('a missed target records a best time but does not unlock a course; a time equal to the displayed goal counts',()=>{
+ const {emptyProgress,applyFinish,meetsTarget}=require('./race.js');
+ const slow=applyFinish(emptyProgress(),11.01,0,'normal');
+ assert.equal(slow.unlocked,0);assert.equal(slow.best.normal[0],11.01);
+ assert.equal(meetsTarget(11.004,0,'normal'),true);
+ const pass=applyFinish(slow,11,0,'normal');
+ assert.equal(pass.unlocked,1);assert.equal(pass.best.normal[0],11);
+ const retry=applyFinish(pass,15,0,'normal');
+ assert.equal(retry.unlocked,1);assert.equal(retry.best.normal[0],11);
+ const last=applyFinish(retry,18,2,'hard');
+ assert.equal(last.unlocked,2);assert.equal(last.best.hard[2],18);
+ assert.equal(last.best.easy[2],undefined);assert.equal(pass.best.hard[2],undefined);
+});
+test('existing course unlocks migrate from points without importing best times',()=>{
+ const {migratePoints}=require('./race.js');
+ const old=migratePoints([['Jens',6],['Isa',2],['Other',1]]);
+ assert.equal(old.get('jens').unlocked,2);
+ assert.equal(old.get('isa').unlocked,1);
+ assert.equal(old.has('other'),false);
+ assert.deepEqual(old.get('jens').best.normal,[]);
+});

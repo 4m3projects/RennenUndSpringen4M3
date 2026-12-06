@@ -4,3 +4,13 @@
 @media(max-width:390px){.bar #part-actions{gap:3px}.bar #part-actions button{padding-inline:6px;font-size:.73rem}.bar .right{gap:3px}.bar select{min-width:60px}.seg button{padding-inline:6px;font-size:.82rem}}
 @media(max-width:600px){#game[data-view=side][data-lanes="2"] canvas{aspect-ratio:1.55}}
 @media(max-width:600px){#race-board canvas{aspect-ratio:1.75}#game[data-view=side][data-lanes="2"] canvas{aspect-ratio:1.36}}
+.setup-target{margin-top:.65rem;font-weight:800;color:var(--ink,var(--fg))}
+.race-timing{display:grid;justify-items:end;line-height:1.13}
+#race-target{font-variant-numeric:tabular-nums;font-weight:720;white-space:nowrap}
+#race-target.missed{color:#96502d}
+:root[data-theme=dark] #race-target.missed{color:#ffb891}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #race-target.missed{color:#ffb891}}
+#finish-detail{color:#e9f1fb;font-size:.81rem;max-width:min(100%,40rem);text-align:center;line-height:1.2}
+#finish-detail:empty{display:none}
+.finish-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#again{color:var(--fg)}
