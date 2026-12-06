@@ -5,3 +5,5 @@ Vor Änderungen den [gemeinsamen 4M3-Spielaufbau](https://github.com/4m3projects
 Hamsterrennen: 2D von der Seite, 2D von oben und perspektivische 3D-Ansicht greifen auf denselben Rennzustand zu. Tastatur und sichtbare Touchsteuerung gleichwertig halten. Hamster rennen freiwillig. Punkte schalten Strecken frei, keine bezahlten oder schnelleren Tiere. Schutznischen und Tunnel schützen vor Greifvögeln, kein Verletzungsbild.
 
 Bei Änderungen `python3 build.py` ausführen und die erzeugte Einzeldatei unter `download/` mit aktualisieren. `node --test test-race.js` prüft die Spielregeln; außerdem Browser schmal und breit und Offline-HTML testen.
+
+Klettern und der sichere Abstieg sind Einmal-Aktionen: Ein kurzer Tastendruck reicht. Der Rennzustand führt die begonnene Animation selbständig zu Ende; linke und rechte Laufrichtung bleiben Halte-Aktionen. `race.js` verwaltet Regeln, Eingabe und Speicher; `race-render.js` zeichnet die Strecke in den drei Ansichten, `race-art.js` die Figuren. Grafikcode ändert weder Positionen noch Fortschritt. Gespeicherte Hindernisindizes stets gegen die gespeicherte Strecke prüfen, nicht gegen die aktuell angezeigte.
