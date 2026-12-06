@@ -64,13 +64,13 @@ test('the four target times are distinct and even Extreme is attainable on all c
 });
 test('a missed target records a best time but does not unlock a course; a time equal to the displayed goal counts',()=>{
  const {emptyProgress,applyFinish,meetsTarget}=require('./race.js');
- const slow=applyFinish(emptyProgress(),11.01,0,'normal');
- assert.equal(slow.unlocked,0);assert.equal(slow.best.normal[0],11.01);
- assert.equal(meetsTarget(11.004,0,'normal'),true);
- const pass=applyFinish(slow,11,0,'normal');
- assert.equal(pass.unlocked,1);assert.equal(pass.best.normal[0],11);
+ const slow=applyFinish(emptyProgress(),12.01,0,'normal');
+ assert.equal(slow.unlocked,0);assert.equal(slow.best.normal[0],12.01);
+ assert.equal(meetsTarget(12.004,0,'normal'),true);
+ const pass=applyFinish(slow,12,0,'normal');
+ assert.equal(pass.unlocked,1);assert.equal(pass.best.normal[0],12);
  const retry=applyFinish(pass,15,0,'normal');
- assert.equal(retry.unlocked,1);assert.equal(retry.best.normal[0],11);
+ assert.equal(retry.unlocked,1);assert.equal(retry.best.normal[0],12);
  const last=applyFinish(retry,18,2,'hard');
  assert.equal(last.unlocked,2);assert.equal(last.best.hard[2],18);
  assert.equal(last.best.easy[2],undefined);assert.equal(pass.best.hard[2],undefined);
@@ -82,4 +82,33 @@ test('existing course unlocks migrate from points without importing best times',
  assert.equal(old.get('isa').unlocked,1);
  assert.equal(old.has('other'),false);
  assert.deepEqual(old.get('jens').best.normal,[]);
+});
+test('Extreme remains achievable with 150 ms reaction pauses and a missed climb tap',()=>{
+ const {meetsTarget}=require('./race.js');
+ for(let level=0;level<TRACKS.length;level++){
+  for(let missed=0;missed<TRACKS[level].ledges.length;missed++){
+   setCourse(level);
+   const p=racer('Bobby'), step=1/60, delay=.15;
+   let pending=null, cooldown=0, wasBusy=false, climbs=0;
+   for(let frame=0;frame<3600&&p.finished===null&&!p.caught;frame++){
+    const busy=p.climb>=0||p.drop>=0||p.tunnel>=0;
+    if(wasBusy&&!busy)cooldown=delay;
+    wasBusy=busy;
+    const {right,down,up}=bot(p);
+    const input={right,up:false,down:false}; // no CPU pace modifier
+    if(busy)pending=null;
+    else if(cooldown>0){cooldown-=step;input.right=false;}
+    else{
+     if(!pending&&(down||up)){
+      const key=down?'down':'up', retry=key==='up'&&climbs++===missed?.32:0;
+      pending={key,at:p.elapsed+delay+retry};
+     }
+     if(pending&&p.elapsed+1e-8>=pending.at){input[pending.key]=true;pending=null;}
+    }
+    advance(p,step,input);
+   }
+   assert.equal(p.caught,false);
+   assert.ok(meetsTarget(p.finished,level,'extreme'),`course ${level+1}, late climb ${missed+1}: ${p.finished}`);
+  }
+ }
 });

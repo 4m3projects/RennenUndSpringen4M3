@@ -8,7 +8,7 @@ const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
 const TARGETS=Object.freeze({
- easy:Object.freeze([15,22,30]), normal:Object.freeze([11,16,24]), hard:Object.freeze([9,13,19]), extreme:Object.freeze([8.3,11.8,17.2])
+ easy:Object.freeze([15,23,33]), normal:Object.freeze([12,18,27]), hard:Object.freeze([10.5,15.5,23]), extreme:Object.freeze([9.6,14,21.2])
 });
 const difficultyFor=value=>Object.hasOwn(TARGETS,value)?value:'normal';
 const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
@@ -323,7 +323,7 @@ function setTheme(v){write('theme',v);if(v==='auto')delete document.documentElem
 async function download(b){
  b.disabled=true;
  try{
-  const response=await fetch('download/hamsterrennen.html?v=4');if(!response.ok)throw Error();
+  const response=await fetch('download/hamsterrennen.html?v=5');if(!response.ok)throw Error();
   const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='hamsterrennen.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch{$('modal').append(el('p',t('downFail')))}finally{b.disabled=false;}
 }
