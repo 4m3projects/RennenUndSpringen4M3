@@ -83,30 +83,33 @@ test('existing course unlocks migrate from points without importing best times',
  assert.equal(old.has('other'),false);
  assert.deepEqual(old.get('jens').best.normal,[]);
 });
+function delayedRacer(level,size,missed){
+ setCourse(level,size);
+ const p=racer('Bobby'), step=1/60, delay=.15;
+ let pending=null, cooldown=0, wasBusy=false, climbs=0;
+ for(let frame=0;frame<7800&&p.finished===null&&!p.caught;frame++){
+  const busy=p.climb>=0||p.drop>=0||p.tunnel>=0;
+  if(wasBusy&&!busy)cooldown=delay;
+  wasBusy=busy;
+  const {right,down,up}=bot(p), input={right,up:false,down:false}; // no CPU pace modifier
+  if(busy)pending=null;
+  else if(cooldown>0){cooldown-=step;input.right=false;}
+  else{
+   if(!pending&&(down||up)){
+    const key=down?'down':'up', retry=key==='up'&&climbs++===missed?.32:0;
+    pending={key,at:p.elapsed+delay+retry};
+   }
+   if(pending&&p.elapsed+1e-8>=pending.at){input[pending.key]=true;pending=null;}
+  }
+  advance(p,step,input);
+ }
+ return p;
+}
 test('Extreme remains achievable with 150 ms reaction pauses and a missed climb tap',()=>{
  const {meetsTarget}=require('./race.js');
  for(let level=0;level<TRACKS.length;level++){
   for(let missed=0;missed<TRACKS[level].ledges.length;missed++){
-   setCourse(level);
-   const p=racer('Bobby'), step=1/60, delay=.15;
-   let pending=null, cooldown=0, wasBusy=false, climbs=0;
-   for(let frame=0;frame<3600&&p.finished===null&&!p.caught;frame++){
-    const busy=p.climb>=0||p.drop>=0||p.tunnel>=0;
-    if(wasBusy&&!busy)cooldown=delay;
-    wasBusy=busy;
-    const {right,down,up}=bot(p);
-    const input={right,up:false,down:false}; // no CPU pace modifier
-    if(busy)pending=null;
-    else if(cooldown>0){cooldown-=step;input.right=false;}
-    else{
-     if(!pending&&(down||up)){
-      const key=down?'down':'up', retry=key==='up'&&climbs++===missed?.32:0;
-      pending={key,at:p.elapsed+delay+retry};
-     }
-     if(pending&&p.elapsed+1e-8>=pending.at){input[pending.key]=true;pending=null;}
-    }
-    advance(p,step,input);
-   }
+   const p=delayedRacer(level,'short',missed);
    assert.equal(p.caught,false);
    assert.ok(meetsTarget(p.finished,level,'extreme'),`course ${level+1}, late climb ${missed+1}: ${p.finished}`);
   }
@@ -120,4 +123,33 @@ test('the ideal-time reference completes each course and leaves room below Extre
   return Math.round(ideal*10)/10;
  });
  assert.deepEqual(rounded,[7.5,9.7,14.4]);
+});
+test('the four sizes add playable sections, preserve Short and leave time for a late input',()=>{
+ const {LENGTHS,courseTrack,idealTime,targetTime,meetsTarget}=require('./race.js');
+ for(let level=0;level<TRACKS.length;level++){
+  let previous=0;
+  for(const size of Object.keys(LENGTHS)){
+   const track=courseTrack(level,size);
+   assert.ok(track.finish>previous);previous=track.finish;
+   assert.deepEqual(track.ledges.slice(0,TRACKS[level].ledges.length),TRACKS[level].ledges);
+   const ideal=idealTime(level,size);
+   assert.ok(ideal>0&&ideal<targetTime(level,'extreme',size));
+   for(const missed of [0,track.ledges.length-1]){
+    const p=delayedRacer(level,size,missed);
+    assert.equal(p.caught,false);
+    assert.ok(meetsTarget(p.finished,level,'extreme',size),`${level} ${size}: ${p.finished}`);
+   }
+  }
+ }
+});
+test('a saved extension resumes with its own geometry, and records do not mix sizes',()=>{
+ const {courseTrack,emptyProgress,applyFinish}=require('./race.js');
+ const p={...racer('Bobby'),x:1900,y:18,climb:2};
+ const save={v:1,mode:'solo',level:0,difficulty:'normal',courseLength:'long',elapsed:18,players:[p]};
+ assert.ok(p.x<courseTrack(0,'long').finish);
+ assert.equal(validResume(save),save);assert.equal(validResume({...save,courseLength:'short'}),null);
+ const short=applyFinish(emptyProgress(),10,0,'normal','short');
+ const longer=applyFinish(short,19,0,'normal','long');
+ assert.equal(longer.best.normal[0],10);
+ assert.equal(longer.best['long:normal'][0],19);
 });

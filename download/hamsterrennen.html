@@ -35,7 +35,7 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button><button id="pause" data-t="pause"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
-<form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option>Bobby</option><option>Andy</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
+<form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option>Bobby</option><option>Andy</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
 <section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div></div>
 <div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text"></strong><small id="finish-detail" role="status"></small><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button></div></div></div><progress id="progress" max="1" value="0"></progress>
 <div id="runners"></div></section></main>
@@ -362,6 +362,30 @@ return function render(view,track,level,players,elapsed){
 </script><script>
 'use strict';
 const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:188},{finish:1720,ledges:[[240,326,52],[715,812,60],[1390,1485,70]],tunnels:[[410,675],[990,1310]],speed:188},{finish:2440, ledges:[[225,315,54],[715,801,78],[1025,1120,56],[1600,1700,74],[2100,2210,64]], tunnels:[[425,690],[1260,1570],[1815,2070]], speed:188,birds:[[1330,1475],[1880,2020]],hides:[1315,1430,1860,1950]}];
+const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
+const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
+const EXTENSIONS=[
+ {span:520,ledges:[[158,242,53]]},
+ {span:790,ledges:[[123,211,55],[628,718,66]],tunnels:[[271,595]]},
+ {span:1100,ledges:[[123,215,59],[519,613,72],[900,997,67]],tunnels:[[264,483],[663,862]],birds:[[733,815]],hides:[494,779]}
+];
+const permutations=[0,24,-14,12];
+const layoutCache=new Map;
+function courseTrack(level,courseLength='short'){
+ const base=TRACKS[level],count=LENGTHS[lengthFor(courseLength)];
+ if(!base||!count)return base;
+ const key=level+':'+count;
+ if(layoutCache.has(key))return layoutCache.get(key);
+ const ext=EXTENSIONS[level],variant={...base,finish:base.finish+count*ext.span};
+ for(const k of ['ledges','tunnels','birds','hides'])variant[k]=[...(base[k]||[])];
+ for(let i=0;i<count;i++){
+  const origin=base.finish+i*ext.span,shift=permutations[i],offset=origin+shift;
+  for(const [a,b,height] of ext.ledges)variant.ledges.push([a+offset,b+offset,height+(i%3)*3]);
+  for(const key of ['tunnels','birds'])for(const [a,b] of ext[key]||[])variant[key].push([a+offset,b+offset]);
+  for(const x of ext.hides||[])variant.hides.push(x+offset);
+ }
+ layoutCache.set(key,variant);return variant;
+}
 let TRACK=TRACKS[0];
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const between=(v,a,b)=>v>=a&&v<=b;
@@ -374,9 +398,15 @@ const TARGETS=Object.freeze({
 });
 const difficultyFor=value=>Object.hasOwn(TARGETS,value)?value:'normal';
 const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
-const targetTime=(level,difficulty)=>TARGETS[difficultyFor(difficulty)][level];
+const ADDED_TARGETS=Object.freeze({
+ easy:Object.freeze([8,11,16]), normal:Object.freeze([6.7,9,13]), hard:Object.freeze([5.7,7.6,11.3]), extreme:Object.freeze([5,6.8,10.2])
+});
+const targetTime=(level,difficulty,courseLength='short')=>{
+ const kind=difficultyFor(difficulty),value=TARGETS[kind][level]+ADDED_TARGETS[kind][level]*LENGTHS[lengthFor(courseLength)];
+ return Math.round(value*10)/10;
+};
 const hundredths=seconds=>Math.round(seconds*100);
-const meetsTarget=(seconds,level,difficulty)=>Number.isFinite(seconds)&&seconds>=0&&hundredths(seconds)<=hundredths(targetTime(level,difficulty));
+const meetsTarget=(seconds,level,difficulty,courseLength)=>Number.isFinite(seconds)&&seconds>=0&&hundredths(seconds)<=hundredths(targetTime(level,difficulty,courseLength));
 function emptyProgress(){return {unlocked:0,best:{easy:[],normal:[],hard:[],extreme:[]}};}
 function migratePoints(scores){
  const legacy=new Map;
@@ -385,13 +415,14 @@ function migratePoints(scores){
  }
  return legacy;
 }
-function applyFinish(previous,seconds,level,difficulty){
+const recordKey=(difficulty,courseLength)=>lengthFor(courseLength)==='short'?difficultyFor(difficulty):lengthFor(courseLength)+':'+difficultyFor(difficulty);
+function applyFinish(previous,seconds,level,difficulty,courseLength){
  const next={unlocked:previous.unlocked,best:{...previous.best}};
- const key=difficultyFor(difficulty),times=[...(next.best[key]||[])];
+ const key=recordKey(difficulty,courseLength),times=[...(next.best[key]||[])];
  const prior=times[level],time=hundredths(seconds)/100;
  if(prior==null||time<prior)times[level]=time;
  next.best[key]=times;
- if(meetsTarget(seconds,level,difficulty))next.unlocked=Math.min(TRACKS.length-1,Math.max(next.unlocked,level+1));
+ if(meetsTarget(seconds,level,difficulty,courseLength))next.unlocked=Math.min(TRACKS.length-1,Math.max(next.unlocked,level+1));
  return next;
 }
 
@@ -400,7 +431,7 @@ function startDrop(p,safe){
  p.drop=p.ledge;p.ledge=-1;p.dropX=p.x;p.safe=safe;p.face=1;p.motion=0;p.moving=true;
 }
 function validResume(a){
- const track=Number.isInteger(a?.level)?TRACKS[a.level]:null;
+ const track=Number.isInteger(a?.level)?courseTrack(a.level,a.courseLength):null;
  if(!track||a.v!==1||!['solo','duo','cpu'].includes(a.mode)||!Number.isFinite(a.elapsed)||a.elapsed<0||
     !Array.isArray(a.players)||a.players.length!==(a.mode==='solo'?1:2))return null;
  const index=(n,length)=>Number.isInteger(n)&&n>=-1&&n<length;
@@ -481,13 +512,13 @@ function advance(p,dt,i,track=TRACK){
  p.moving=next!==p.x;p.x=next;if(p.moving){p.face=dir;p.step+=dt*(p.slow?12:22);}
  if(p.x>=track.finish)p.finished=p.elapsed;
 }
-function idealTime(level){
- const track=TRACKS[level];
+function idealTime(level,courseLength){
+ const track=courseTrack(level,courseLength);
  if(!track)return null;
  const p=racer('Bobby'), step=.002;
  // Fly through the earliest legal entries and hop at the first safe edge.
  // This is a reproducible clean-run reference, not a certified world record.
- for(let n=0;n<20000&&p.finished===null&&!p.caught;n++){
+ for(let n=0;n<60000&&p.finished===null&&!p.caught;n++){
   const edge=p.ledge>=0&&p.x>=track.ledges[p.ledge][1]-EDGE_DISTANCE;
   const entry=p.ledge<0&&track.tunnels.some(([a])=>between(p.x,a-13,a+45));
   advance(p,step,{right:!edge,up:true,down:edge||entry},track);
@@ -501,11 +532,13 @@ function bot(p){
  up:p.climb>=0||TRACK.ledges.some(([a])=>p.x>=a-WALL_DISTANCE-3&&p.x<a),
  down:(wait&&atShelter)||(p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE)||TRACK.tunnels.some(([a],i)=>i!==1&&between(p.x,a+6,a+18)),pace:.80};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,setCourse(i){TRACK=TRACKS[i]}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const words={
 
+ length:['Streckenlänge','Course length'],short:['Kurz','Short'],regular:['Mittel','Medium'],long:['Lang','Long'],veryLong:['Sehr lang','Very long'],
+ lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
@@ -517,7 +550,7 @@ const words={
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
 let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?new URLSearchParams(location.search).get('lang'):read('lang','de');
-let view=read('view','side'), level=0, resultFocused=false, players=[], inputs=[new Set,new Set], taps=[new Set,new Set], mode='solo', difficulty='normal', paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
+let view=read('view','side'), level=0, resultFocused=false, players=[], inputs=[new Set,new Set], taps=[new Set,new Set], mode='solo', difficulty='normal', courseLength='short', paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
 const names={left:'←',right:'→',up:'↑',down:'↓'};
 const colors=['#bb591c','#606e97'];
@@ -547,15 +580,17 @@ function setupProgress(){
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
 const fmtGoal=s=>String(s).replace('.',lang==='de'?',':'.')+' s';
-const idealTimes=TRACKS.map((_,i)=>idealTime(i));
-function idealLabel(course){
- const ideal=idealTimes[course];
+const idealTimes=new Map;
+function idealLabel(course,size){
+ const key=course+':'+size;
+ if(!idealTimes.has(key))idealTimes.set(key,idealTime(course,size));
+ const ideal=idealTimes.get(key);
  return ideal==null?'':t('ideal')+': '+t('about')+' '+fmtGoal(Math.round(ideal*10)/10);
 }
 function updateSetupTarget(){
- const who=$('name1').value.trim()||$('hamster').value, course=Number($('course').value), key=difficultyFor($('difficulty').value);
- const best=progressFor(who).best[key]?.[course];
- $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key)),idealLabel(course),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
+ const who=$('name1').value.trim()||$('hamster').value, course=Number($('course').value), key=difficultyFor($('difficulty').value), size=lengthFor($('course-length').value);
+ const best=progressFor(who).best[recordKey(key,size)]?.[course];
+ $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key,size)),idealLabel(course,size),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
 function translate(){
  document.documentElement.lang=lang;$('language').value=lang;document.title=t('title')+' | RennenUndSpringen4M3';
@@ -568,15 +603,16 @@ function translate(){
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function clearInputs(){for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function running(){return players.length>0&&!paused&&!players.every(p=>p.caught||p.finished!==null)&&!$('dialog').open;}
-function save(){if(players.length&&!players.every(p=>p.caught||p.finished!==null))write('current',{v:1,players,mode,elapsed,level,difficulty});}
+function save(){if(players.length&&!players.every(p=>p.caught||p.finished!==null))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength});}
 function start(resume){
  clearInputs();mode=resume?.mode||$('mode').value;const first=$('hamster').value,other=first==='Bobby'?'Andy':'Bobby';
  const one=$('name1').value.trim()||first,two=mode==='duo'?$('name2').value.trim()||other:other;
  if(!resume&&mode==='duo'&&identity(one)===identity(two)){$('name2').setCustomValidity(t('different'));$('name2').reportValidity();return;}
  difficulty=difficultyFor(resume?resume.difficulty:$('difficulty').value);
+ courseLength=lengthFor(resume?resume.courseLength:$('course-length').value);
  level=resume?.level??Number($('course').value);
  if(!TRACKS[level]||(!resume&&level>progressFor(one).unlocked))level=0;
- TRACK=TRACKS[level];
+ TRACK=courseTrack(level,courseLength);
  players=resume?.players.map(restoreRacer)||[racer(one,false,first),...(mode==='solo'?[]:[racer(two,mode==='cpu',other)])];elapsed=resume?.elapsed||0;
  listed=false;resultFocused=false;paused=false;savedAt=elapsed;$('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
  buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
@@ -601,9 +637,9 @@ function buildRunners(){
 function refresh(){
  if(!players.length)return;
  $('clock').textContent=fmt(elapsed);
- const target=t('target')+': '+fmtGoal(targetTime(level,difficulty));
+ const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
- $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty)));
+ $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty,courseLength)));
  $('progress').value=Math.max(...players.map(p=>p.x))/TRACK.finish;
  players.forEach((p,i)=>{
   const k=p.caught?'caught':p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
@@ -621,15 +657,15 @@ function refresh(){
   for(const p of humans.filter(p=>p.finished!==null&&!p.caught)){
    const k=identity(p.name),gain=2+(players.length>1&&p.finished===winner?.finished?1:0);
    scores.set(k,(scores.get(k)||0)+gain);
-   progress.set(k,applyFinish(progressFor(p.name),p.finished,level,difficulty));
+   progress.set(k,applyFinish(progressFor(p.name),p.finished,level,difficulty,courseLength));
   }
   write('goals',{v:1,profiles:[...progress]});write('scores',[...scores]);setupProgress();
-  const h=read('history',[]);write('history',[{mode,level,difficulty,players:players.map(({name,finished,caught})=>({name,finished,caught}))},...h].slice(0,20));clearInputs();
+  const h=read('history',[]);write('history',[{mode,level,difficulty,courseLength,players:players.map(({name,finished,caught})=>({name,finished,caught}))},...h].slice(0,20));clearInputs();
  }
  if(done){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>progressFor(p.name).unlocked>level);
   const result=humans.map(p=>{
-   const note=p.caught?t('caught'):meetsTarget(p.finished,level,difficulty)?t('goalHit'):t('goalMiss');
+   const note=p.caught?t('caught'):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
    return humans.length===1?note:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note;
   });
   finishDetail.textContent=target+' · '+result.join(' / ');
@@ -664,11 +700,12 @@ function away(){clearInputs();if(running()){paused=true;refresh();}save();}
 addEventListener('blur',away);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
 $('difficulty').onchange=()=>{write('difficulty',difficultyFor($('difficulty').value));updateSetupTarget();};
 $('course').onchange=updateSetupTarget;
+$('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
 $('mode').onchange=()=>{write('mode',$('mode').value);translate()};$('hamster').onchange=()=>write('hamster',$('hamster').value);
 for(const id of ['name1','name2'])$(id).oninput=()=>{write(id,$(id).value);$('name2').setCustomValidity('');setupProgress();};
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
-function raceAgain(course){start({mode,level:course,difficulty,players:players.map(p=>racer(p.name,p.cpu,p.fur)),elapsed:0});}
+function raceAgain(course){start({mode,level:course,difficulty,courseLength,players:players.map(p=>racer(p.name,p.cpu,p.fur)),elapsed:0});}
 $('again').onclick=()=>raceAgain(level);
 $('next-course').onclick=()=>{
  if(!$('next-course').hidden&&level+1<TRACKS.length&&players.some(p=>!p.cpu&&progressFor(p.name).unlocked>level)){
@@ -684,16 +721,17 @@ function renderDialog(k){
  dialogKey=k;const m=$('modal');m.replaceChildren();$('modal-title').textContent=t(k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
  if(k==='help'){
-  p(t('helpText'));p(t('keys'));p(t('goalHelp'));p(t('idealHelp'));
+  p(t('helpText'));p(t('keys'));p(t('goalHelp'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
-  idealTimes.forEach((value,i)=>{if(value!=null)list.append(el('li',t('course'+(i+1))+' · '+idealLabel(i)));});
+  const size=players.length?courseLength:lengthFor($('course-length').value);
+  TRACKS.forEach((_,i)=>{const label=idealLabel(i,size);if(label)list.append(el('li',t('course'+(i+1))+' · '+t(size)+' · '+label));});
   m.append(list);
  }
  if(k==='settings'){
   const l=el('label',t('theme')), s=el('select');for(const v of ['auto','light','dark']){const o=el('option',t(v));o.value=v;s.append(o);}s.value=read('theme','auto');s.onchange=()=>setTheme(s.value);l.append(s);m.append(l);
  }
  if(k==='end'){p(t('confirm'));button('end',()=>{players=[];write('current',null);$('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;setupProgress();$('dialog').close();$('setup-form').querySelector('button').focus()},true);}
- if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(t('course'+((r.level||0)+1))+' · '+t(r.mode)+(r.difficulty?' · '+t(r.difficulty):'')+': '+r.players.map(x=>x.name+' '+(x.caught?t('caught'):fmt(x.finished))).join(' · '));}
+ if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(t('course'+((r.level||0)+1))+' · '+t(r.mode)+(r.difficulty?' · '+t(r.difficulty):'')+(r.courseLength?' · '+t(r.courseLength):'')+': '+r.players.map(x=>x.name+' '+(x.caught?t('caught'):fmt(x.finished))).join(' · '));}
  if(k==='download'){p(t('downloadText'));const b=button('downloadNow',()=>download(b),true);}
  if(k==='share'){
   const url=location.protocol==='file:'?new URL('https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html'):new URL('./hamsterrennen.html',location.href);url.searchParams.set('lang',lang);
@@ -708,7 +746,7 @@ function setTheme(v){write('theme',v);if(v==='auto')delete document.documentElem
 async function download(b){
  b.disabled=true;
  try{
-  const response=await fetch('download/hamsterrennen.html?v=6');if(!response.ok)throw Error();
+  const response=await fetch('download/hamsterrennen.html?v=7');if(!response.ok)throw Error();
   const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='hamsterrennen.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch{$('modal').append(el('p',t('downFail')))}finally{b.disabled=false;}
 }
@@ -718,7 +756,7 @@ document.addEventListener('fullscreenchange',()=>{$('exit-full').hidden=!documen
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
 const drawRace=RaceRenderer.create($('scene'),birdPhase);
 function render(){drawRace(view,TRACK,level,players,elapsed);}
-$('mode').value=read('mode','solo');$('difficulty').value=difficultyFor(read('difficulty','normal'));$('hamster').value=read('hamster','Bobby');
+$('mode').value=read('mode','solo');$('difficulty').value=difficultyFor(read('difficulty','normal'));$('course-length').value=lengthFor(read('course-length','short'));$('hamster').value=read('hamster','Bobby');
 for(const id of ['name1','name2'])$(id).value=read(id,'');
 $('resume').hidden=!validResume(read('current',null));setTheme(read('theme','auto'));translate();requestAnimationFrame(frame);
 }

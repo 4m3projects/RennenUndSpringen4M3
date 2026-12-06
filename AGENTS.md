@@ -11,3 +11,5 @@ Klettern und der sichere Abstieg sind Einmal-Aktionen: Ein kurzer Tastendruck re
 Die Schwierigkeit ändert nur die Zielzeiten. Freischaltungen bleiben pro Spielername erhalten, Bestzeiten werden je Strecke und Schwierigkeit geführt. Abgeschlossene Läufe bleiben als Punkte sichtbar, aber neue Strecken werden per Zielzeit freigeschaltet. Bestehende Freischaltungen aus der älteren Punkteregel werden einmalig übernommen.
 
 Zielzeiten auf Extrem nicht anhand eines theoretisch perfekten Laufs festlegen. Der Test fährt jede Strecke mit normaler Spielergeschwindigkeit, kurzen Reaktionspausen und einem wiederholten Klettertipp. Änderungen an Bewegungsdauer, Strecken oder Zielzeiten müssen diesen Test weiterhin bestehen.
+
+Die Streckenlänge ist unabhängig von der Schwierigkeit. Kurz bleibt das ursprüngliche Layout; Mittel, Lang und Sehr lang hängen begehbare Abschnitte an. Freischaltungen gelten pro Spielername, Bestzeiten und Zielzeiten je Strecke, Schwierigkeit und Länge. Frühere Spielstände ohne Länge bleiben Kurz. Vor Änderungen alle zwölf Kombinationen aus Strecke und Länge prüfen.
