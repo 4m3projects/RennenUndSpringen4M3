@@ -171,7 +171,7 @@ function renderDialog(k){
  if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(t('course'+((r.level||0)+1))+' · '+t(r.mode)+': '+r.players.map(x=>x.name+' '+(x.caught?t('caught'):fmt(x.finished))).join(' · '));}
  if(k==='download'){p(t('downloadText'));const b=button('downloadNow',()=>download(b),true);}
  if(k==='share'){
-  const url=new URL('https://4m3projects.github.io/RennenUndSpringen4M3/hamsterrennen.html');url.searchParams.set('lang',lang);
+  const url=location.protocol==='file:'?new URL('https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html'):new URL('./hamsterrennen.html',location.href);url.searchParams.set('lang',lang);
   const a=el('input');a.type='text';a.readOnly=true;a.setAttribute('aria-label',t('share'));a.value=url.href;m.append(a);
   button('copy',async()=>{try{await navigator.clipboard.writeText(a.value);p(t('copied'));}catch{a.focus();a.select();if(document.execCommand('copy'))p(t('copied'));}});
   if(navigator.share){const b=button('share',()=>navigator.share({title:t('title'),url:a.value}).catch(()=>{}));b.style.marginInlineStart='6px';}
