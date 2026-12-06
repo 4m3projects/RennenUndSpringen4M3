@@ -51,15 +51,15 @@ test('legacy saves can resume during a climb or descent and finish the motion',(
   assert.equal(r[key],-1);assert.ok(Number.isFinite(r.x));assert.equal(r.y,key==='climb'?64:0);
  }
 });
-test('the three target times are distinct and even Hard is attainable on all courses',()=>{
+test('the four target times are distinct and even Extreme is attainable on all courses',()=>{
  const {TARGETS,targetTime,meetsTarget}=require('./race.js');
  for(let level=0;level<TRACKS.length;level++){
-  assert.ok(TARGETS.easy[level]>TARGETS.normal[level]&&TARGETS.normal[level]>TARGETS.hard[level]);
+  assert.ok(TARGETS.easy[level]>TARGETS.normal[level]&&TARGETS.normal[level]>TARGETS.hard[level]&&TARGETS.hard[level]>TARGETS.extreme[level]);
   setCourse(level);
   const p=racer('Bobby');
   for(let n=0;n<8000&&p.finished===null&&!p.caught;n++)advance(p,.01,{...bot(p),pace:1});
-  assert.ok(p.finished<=targetTime(level,'hard'));
-  assert.ok(meetsTarget(p.finished,level,'hard'));
+  assert.ok(p.finished<=targetTime(level,'extreme'));
+  assert.ok(meetsTarget(p.finished,level,'extreme'));
  }
 });
 test('a missed target records a best time but does not unlock a course; a time equal to the displayed goal counts',()=>{
