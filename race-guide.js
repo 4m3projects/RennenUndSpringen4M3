@@ -6,7 +6,7 @@ const ANDY_GUIDE={
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
- bridge:['Lass → vor dem Ufer los, wenn der Steg fehlt. Erst wenn der Pfeil grün ist, gehst du mit → rüber. Ohne Steg fällt der Hamster ins Wasser.','Release → before the bank if the footbridge is away. Only cross with → when the arrow turns green. Without the bridge your hamster falls in.'],
+ bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster ins Wasser.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft your hamster falls in.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[

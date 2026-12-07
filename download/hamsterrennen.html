@@ -277,6 +277,12 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #setup-views{flex-wrap:wrap}
 #setup-views button[aria-pressed=true]{background:var(--tile);border-color:var(--solid);font-weight:800}
 
+.andy-example{margin:0 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--tile)}
+.andy-example canvas{width:100%;height:clamp(125px,25dvh,200px);min-height:0;max-height:none;aspect-ratio:auto}
+.andy-example figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;color:var(--muted);font-size:.87rem}
+.andy-example figcaption button{min-height:44px}
+.andy-example ~ small{margin-bottom:5px}
+
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
@@ -296,7 +302,7 @@ const ANDY_GUIDE={
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
- bridge:['Lass → vor dem Ufer los, wenn der Steg fehlt. Erst wenn der Pfeil grün ist, gehst du mit → rüber. Ohne Steg fällt der Hamster ins Wasser.','Release → before the bank if the footbridge is away. Only cross with → when the arrow turns green. Without the bridge your hamster falls in.'],
+ bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster ins Wasser.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft your hamster falls in.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
@@ -1115,6 +1121,66 @@ const RaceSound=(()=>{
 if(typeof module!=='undefined')module.exports=RaceSound;
 
 </script><script>
+/* Tutorial clips use isolated copies of the real rules, never the active race. */
+const RaceDemo = (() => {
+ 'use strict';
+ const fps=60, dt=1/fps;
+ const captions={
+  run:['Hoch auf die Kiste, an der Kante sicher runter.','Climb onto the crate and hop down safely at the far edge.'],
+  tunnel:['Am Eingang abtauchen und weiter vorne wieder auftauchen.','Ducking into the entrance brings you out farther along the track.'],
+  bird:['Der Schatten kommt näher. Ohne Versteck kann der Adler den Hamster greifen.','The shadow approaches. Without shelter, the eagle can catch the hamster.'],
+  returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
+  wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
+  bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
+  goal:['Über die Ziellinie laufen.','Run across the finish line.']
+ };
+ function make(key,fur,{racer,advance,birdFlight}){
+  if(!Object.hasOwn(captions,key))return null;
+  const track={finish:520,speed:122,ledges:[],tunnels:[],birds:[],hides:[],wheels:[],bridges:[]};
+  const p=racer(fur), frames=[];
+  let seconds=3,level=0,input=()=>({right:true});
+  p.x=165;
+  if(key==='run'){
+   track.ledges=[[225,313,55]];
+   input=()=>({right:true,up:true,down:p.ledge===0&&p.x>=299});
+  }
+  if(key==='tunnel'){
+   level=1;track.tunnels=[[215,385]];
+   input=()=>({right:true,down:p.x>=214&&p.x<=229});
+  }
+  if(key==='bird'||key==='returningBird'){
+   const returning=key==='returningBird';
+   level=returning?8:2;seconds=3.45;
+   const zone=[190,365,returning?'return':undefined];
+   track.birds=[zone];track.hides=[179,352];p.x=265;
+   // Begin a little before the shadow reaches the hamster, in the chosen direction.
+   for(let i=0;i<1200;i++){
+    const at=i/120,flight=birdFlight(at,0,...zone);
+    if(flight.visible&&flight.direction===(returning?-1:1)&&Math.abs(flight.x-p.x-(returning?47:-47))<2){p.elapsed=at;break;}
+   }
+   input=()=>({});
+  }
+  if(key==='wheel'){
+   level=3;seconds=3.5;track.wheels=[226];
+   input=i=>({right:true,up:true,pulseLeft:i%18===0,pulseRight:i%18===9});
+  }
+  if(key==='bridge'){
+   level=4;seconds=4.2;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
+   input=i=>({right:i>=52});
+  }
+  if(key==='goal'){track.finish=310;}
+  for(let i=0;i<=Math.ceil(seconds*fps);i++){
+   const time=p.elapsed;
+   frames.push({time,p:{...p}});
+   advance(p,dt,input(i),track);
+  }
+  return {track,level,frames,fps};
+ }
+ return {captions,make};
+})();
+if(typeof module!=='undefined')module.exports=RaceDemo;
+
+</script><script>
 'use strict';
 const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:188},{finish:1720,ledges:[[240,326,52],[715,812,60],[1390,1485,70]],tunnels:[[410,675],[990,1310]],speed:188},{finish:2440, ledges:[[225,315,54],[715,801,78],[1025,1120,56],[1600,1700,74],[2100,2210,64]], tunnels:[[425,690],[1260,1570],[1815,2070]], speed:188,birds:[[1330,1475],[1880,2020]],hides:[1315,1430,1860,1950]},
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
@@ -1690,6 +1756,7 @@ const words={
  hamsterAehre:['Braun, weiß gefleckt, dunkler Bauch','Brown with white patches and a dark belly'],
  lock:['Gesperrt','Locked'],races:['Rennen beendet','Races finished'],older:['Erfahrener Rennhamster','Veteran racer'],
  andy:['Andy erklärt','Andy explains'],askAndy:['Andy fragen','Ask Andy'],andysNext:['Weiter','Next'],andysSkip:['Überspringen','Skip'],
+ examplePlay:['Beispiel abspielen','Play example'],exampleStop:['Beispiel stoppen','Stop example'],exampleAgain:['Beispiel erneut abspielen','Replay example'],
  andysDone:['Verstanden','Got it'],startIn:['Start in','Starting in'],go:['Los!','Go!'],
 
  course4:['Laufradgarten','Wheel garden'],course5:['Bachwiese','Brook meadow'],course6:['Abenteuerpfad','Adventure trail'],
@@ -2354,6 +2421,33 @@ function guideSeenKey(course){
  const track=TRACKS[course];
  return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
 }
+let disposeExample=()=>{};
+function addGuideExample(parent,key){
+ const clip=RaceDemo.make(key,skinFor(players[duel?.turn??0]?.fur??$('hamster').value),{racer,advance,birdFlight});
+ if(!clip)return;
+ const camera=view,caption=RaceDemo.captions[key][lang==='en'?1:0];
+ const figure=el('figure',null,'andy-example'),canvas=el('canvas'),foot=el('figcaption');
+ const action=el('button',t('examplePlay'));
+ action.type='button';canvas.dataset.camera=camera;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',caption);
+ foot.append(el('span',t(camera==='3d'?'three':camera)),action);
+ figure.append(canvas,foot);parent.append(figure);
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
+ let index=0,request=0,started=null,played=false;
+ const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
+ const stop=()=>{cancelAnimationFrame(request);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
+ const tick=(now)=>{
+  if(!figure.isConnected||!$('dialog').open){stop();return;}
+  started??=now;
+  index=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));paint();
+  if(index<clip.frames.length-1)request=requestAnimationFrame(tick);else stop();
+ };
+ action.onclick=()=>{
+  if(request){stop();return;}
+  index=0;played=true;action.textContent=t('exampleStop');request=requestAnimationFrame(tick);
+ };
+ const observer=new ResizeObserver(paint);observer.observe(canvas);
+ disposeExample=()=>{stop();observer.disconnect();};
+}
 function openGuide(course,automatic=false){
  guide={course,step:0,automatic};
  if($('dialog').open)renderDialog('andy');else openDialog('andy');
@@ -2377,6 +2471,7 @@ function drawScale(picture,fur,weighed,state){
 function openDialog(k,e){if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
 $('dialog').addEventListener('close',()=>{
  if($('dialog').open)return;
+ disposeExample();disposeExample=()=>{};
  clearInterval(rationTicker);rationTicker=0;houseRetry=null;
  if(dialogKey==='andy'&&guide?.automatic){write(guideSeenKey(guide.course),true);guide=null;}
  if(trigger?.isConnected&&!trigger.closest('[hidden]'))trigger.focus();
@@ -2388,6 +2483,7 @@ function openHouse(owner,fur,notice='',event,retry=null){
  if(retry&&RaceCare.weighStatus(houseEntry(owner),houseSelected).due)$('house-scale-open').focus();
 }
 function renderDialog(k){
+ disposeExample();disposeExample=()=>{};
  clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
  dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();$('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
@@ -2397,10 +2493,11 @@ function renderDialog(k){
   const heading=el('h3',courseLabel(guide.course));m.append(heading);
   const panel=el('div',null,'andy-guide'),pic=el('img');pic.alt='Andy';pic.width=76;pic.height=76;pic.src=ANDY_PORTRAIT;
   const bubble=el('div',null,'andy-bubble');
-  bubble.append(el('strong','Andy'),el('p',ANDY_GUIDE[steps[guide.step]][lang==='en'?1:0]));
-  panel.append(pic,bubble);m.append(panel,el('small',(guide.step+1)+' / '+steps.length));
+  const step=steps[guide.step];
+  bubble.append(el('strong','Andy'),el('p',ANDY_GUIDE[step][lang==='en'?1:0]));
+  panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);m.append(el('small',(guide.step+1)+' / '+steps.length));
   const last=guide.step+1===steps.length;
-  button(last?'andysDone':'andysNext',()=>{if(last)releaseGuide();else{guide.step++;renderDialog('andy');$('modal').querySelector('button').focus()}},true);
+  button(last?'andysDone':'andysNext',()=>{if(last)releaseGuide();else{guide.step++;renderDialog('andy');$('modal').querySelector('.andy-advance').focus()}},true).classList.add('andy-advance');
   button('andysSkip',releaseGuide);
  }
  if(k==='house'){

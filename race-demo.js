@@ -1,0 +1,58 @@
+/* Tutorial clips use isolated copies of the real rules, never the active race. */
+const RaceDemo = (() => {
+ 'use strict';
+ const fps=60, dt=1/fps;
+ const captions={
+  run:['Hoch auf die Kiste, an der Kante sicher runter.','Climb onto the crate and hop down safely at the far edge.'],
+  tunnel:['Am Eingang abtauchen und weiter vorne wieder auftauchen.','Ducking into the entrance brings you out farther along the track.'],
+  bird:['Der Schatten kommt näher. Ohne Versteck kann der Adler den Hamster greifen.','The shadow approaches. Without shelter, the eagle can catch the hamster.'],
+  returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
+  wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
+  bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
+  goal:['Über die Ziellinie laufen.','Run across the finish line.']
+ };
+ function make(key,fur,{racer,advance,birdFlight}){
+  if(!Object.hasOwn(captions,key))return null;
+  const track={finish:520,speed:122,ledges:[],tunnels:[],birds:[],hides:[],wheels:[],bridges:[]};
+  const p=racer(fur), frames=[];
+  let seconds=3,level=0,input=()=>({right:true});
+  p.x=165;
+  if(key==='run'){
+   track.ledges=[[225,313,55]];
+   input=()=>({right:true,up:true,down:p.ledge===0&&p.x>=299});
+  }
+  if(key==='tunnel'){
+   level=1;track.tunnels=[[215,385]];
+   input=()=>({right:true,down:p.x>=214&&p.x<=229});
+  }
+  if(key==='bird'||key==='returningBird'){
+   const returning=key==='returningBird';
+   level=returning?8:2;seconds=3.45;
+   const zone=[190,365,returning?'return':undefined];
+   track.birds=[zone];track.hides=[179,352];p.x=265;
+   // Begin a little before the shadow reaches the hamster, in the chosen direction.
+   for(let i=0;i<1200;i++){
+    const at=i/120,flight=birdFlight(at,0,...zone);
+    if(flight.visible&&flight.direction===(returning?-1:1)&&Math.abs(flight.x-p.x-(returning?47:-47))<2){p.elapsed=at;break;}
+   }
+   input=()=>({});
+  }
+  if(key==='wheel'){
+   level=3;seconds=3.5;track.wheels=[226];
+   input=i=>({right:true,up:true,pulseLeft:i%18===0,pulseRight:i%18===9});
+  }
+  if(key==='bridge'){
+   level=4;seconds=4.2;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
+   input=i=>({right:i>=52});
+  }
+  if(key==='goal'){track.finish=310;}
+  for(let i=0;i<=Math.ceil(seconds*fps);i++){
+   const time=p.elapsed;
+   frames.push({time,p:{...p}});
+   advance(p,dt,input(i),track);
+  }
+  return {track,level,frames,fps};
+ }
+ return {captions,make};
+})();
+if(typeof module!=='undefined')module.exports=RaceDemo;

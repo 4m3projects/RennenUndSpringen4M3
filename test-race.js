@@ -515,3 +515,26 @@ test('the hamster roster starts with Flocke and unlocks one species after each o
   assert.equal(unlockedHamsters(p.unlocked).length,course+2);
  }
 });
+
+test('Andy previews use real obstacle rules on their own independent course',()=>{
+ const api=require('./race.js'),demo=require('./race-demo.js');
+ const simulated=(k,fur='Flocke')=>demo.make(k,fur,api).frames.map(f=>f.p);
+ const run=simulated('run');
+ assert.ok(run.some(p=>p.climb===0));
+ assert.ok(run.some(p=>p.drop===0&&p.safe));
+ assert.ok(simulated('tunnel').some(p=>p.tunnel===0&&p.y<0));
+ assert.ok(simulated('wheel').some(p=>p.wheel===0&&p.wheelCharge>0));
+ const raft=simulated('bridge');
+ assert.equal(raft[0].x,211);
+ assert.equal(raft[0].bridge,-1);
+ assert.ok(raft.some(p=>p.bridge===0));
+ assert.ok(raft.at(-1).x>397&&!raft.at(-1).caught);
+ for(const [key,direction] of [['bird',1],['returningBird',-1]]){
+  const bird=simulated(key);
+  assert.ok(bird.some(p=>p.eagle===0&&p.eagleDir===direction));
+  assert.equal(bird.at(-1).failure,'eagle');
+ }
+ assert.ok(simulated('goal').at(-1).finished!==null);
+ assert.equal(simulated('tunnel','Ähre')[0].fur,'Ähre');
+ assert.equal(run[0].x,165,'later frames cannot change the still image');
+});

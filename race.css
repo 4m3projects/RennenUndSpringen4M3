@@ -260,3 +260,9 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .setup-view-row>span{font-weight:750}
 #setup-views{flex-wrap:wrap}
 #setup-views button[aria-pressed=true]{background:var(--tile);border-color:var(--solid);font-weight:800}
+
+.andy-example{margin:0 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--tile)}
+.andy-example canvas{width:100%;height:clamp(125px,25dvh,200px);min-height:0;max-height:none;aspect-ratio:auto}
+.andy-example figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;color:var(--muted);font-size:.87rem}
+.andy-example figcaption button{min-height:44px}
+.andy-example ~ small{margin-bottom:5px}
