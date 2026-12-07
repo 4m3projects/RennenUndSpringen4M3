@@ -5,6 +5,7 @@ const RaceSound=(()=>{
   count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
   point:[[765,0,.08,'sine',.10],[920,.07,.07,'sine',.076]],
   step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
+  nibble:[[385,0,.050,'triangle',.11,215],[460,.15,.046,'triangle',.11,290],[405,.32,.052,'triangle',.10,233],[320,.50,.045,'triangle',.09,205]],
   climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
   land:[[114,0,.07,'triangle',.18,62]],
   dig:[[130,0,.11,'sine',.19,64]],tunnelOut:[[158,0,.075,'sine',.13,92]],
@@ -20,6 +21,7 @@ const RaceSound=(()=>{
  };
  // Filtered noise adds texture without downloading samples.
  const textures={
+  sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
   step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
   dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
@@ -80,6 +82,8 @@ const RaceSound=(()=>{
   if(!before.hidden&&p.hidden)return ['hide'];
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
   if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
+  if(before.sandUntil==null&&p.sandUntil!=null)return ['sand'];
+  if(before.flaxUntil==null&&p.flaxUntil!=null)return ['nibble'];
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];
   if(before.bridge<0&&p.bridge>=0)return ['raft'];
@@ -94,7 +98,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step};}
+ function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;

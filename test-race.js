@@ -540,6 +540,8 @@ test('Andy previews use real obstacle rules on their own independent course',()=
   assert.equal(bird.at(-1).failure,'eagle');
  }
  assert.ok(simulated('goal').at(-1).finished!==null);
+ assert.ok(simulated('flax').some(p=>p.flaxUntil!=null));
+ assert.ok(simulated('sand').some(p=>p.sandUntil!=null));
  assert.equal(simulated('tunnel','Ähre')[0].fur,'Ähre');
  assert.equal(run[0].x,165,'later frames cannot change the still image');
 });
@@ -571,4 +573,42 @@ test('quick feeding shows an affordable, useful paid option independent of the f
  assert.equal(care.quickFood(h(3,5,20),'Flocke',2),'greens');
  assert.equal(care.quickFood(h(3,0,100),'Flocke',1),null);
  assert.equal(care.quickFood(h(0,-7,15),'Flocke',0),null);
+});
+
+test('flax costs time once above ground, but the tunnel bypasses it without a snack',()=>{
+ const api=require('./race.js'),care=require('./race-care.js');
+ for(const length of Object.keys(api.LENGTHS)){
+  const track=api.courseTrack(6,length),[enter,leave]=track.tunnels[0];
+  const p={...racer('Flocke'),x:track.flax-23};
+  advance(p,.02,{right:true},track);
+  assert.ok(p.flaxUntil>p.elapsed);
+  const at=p.x,save={v:1,mode:'solo',level:6,elapsed:p.elapsed,courseLength:length,players:[p]};
+  assert.equal(validResume(save),save);
+  const r=api.restoreRacer(p);
+  for(let n=0;n<40;n++)advance(r,.02,{right:true},track);
+  assert.equal(r.x,at);assert.equal(r.flaxEaten,undefined);
+  for(let n=0;n<30;n++)advance(r,.02,{right:true},track);
+  assert.equal(r.flaxEaten,true);assert.ok(r.x>at);
+  r.x=track.flax-23;advance(r,.02,{right:true},track);assert.equal(r.flaxUntil,undefined);
+  const bypass={...racer('Flocke'),x:enter};advance(bypass,.02,{down:true},track);
+  for(let n=0;n<60;n++)advance(bypass,.02,{right:true},track);
+  assert.ok(bypass.x>=leave);assert.equal(bypass.flaxEaten,undefined);
+ }
+ const h={care:{Flocke:{energy:70,weight:-2}}},opts={courseLength:'short',ratio:1,gain:0};
+ assert.equal(care.pet(care.raceResult(h,'Flocke',{...opts,ateFlax:true}),'Flocke').weight,-1);
+ assert.equal(care.pet(care.raceResult(h,'Flocke',opts),'Flocke').weight,-3);
+});
+
+test('the sand hollow is optional, animates once, and restores energy without adding weight',()=>{
+ const {courseTrack}=require('./race.js'),care=require('./race-care.js'),track=courseTrack(7);
+ const p={...racer('Flocke'),x:track.sand-19};advance(p,.02,{right:true},track);assert.equal(p.sandUntil,undefined);
+ advance(p,.02,{down:true},track);assert.equal(p.x,track.sand);assert.ok(p.sandUntil>p.elapsed);
+ const save={v:1,mode:'solo',level:7,elapsed:p.elapsed,players:[p]};
+ assert.equal(validResume(save),save);
+ for(let n=0;n<70;n++)advance(p,.02,{down:true},track);
+ assert.equal(p.sandBathed,true);assert.equal(p.sandUntil,undefined);assert.equal(p.x,track.sand);
+ advance(p,.02,{right:true},track);assert.ok(p.x>track.sand);
+ const h={care:{Flocke:{energy:70,weight:-2}}},opts={courseLength:'short',ratio:1,gain:0};
+ const bath=care.pet(care.raceResult(h,'Flocke',{...opts,tookSandBath:true}),'Flocke'),normal=care.pet(care.raceResult(h,'Flocke',opts),'Flocke');
+ assert.equal(bath.weight,normal.weight);assert.equal(bath.energy-normal.energy,7);
 });

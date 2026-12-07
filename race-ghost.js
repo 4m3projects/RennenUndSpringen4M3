@@ -5,7 +5,7 @@ const CAP=1100;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const create=()=>({gap:95,frames:[]});
 function snapshot(p,time){
- const flags=(p.moving?1:0)|(p.hidden?2:0)|(p.caught?4:0)|(p.safe?8:0);
+ const flags=(p.moving?1:0)|(p.hidden?2:0)|(p.caught?4:0)|(p.safe?8:0)|(p.flaxUntil!=null?16:0)|(p.sandUntil!=null?32:0);
  return [Math.round(time*1000),Math.round(p.x*10),Math.round(p.y*10),p.face<0?-1:1,Math.round(p.step*10),flags,
   Math.round((p.motion||0)*100),p.wheel,p.drop,p.climb,p.tunnel,p.bridge,Math.round((p.wheelCharge||0)*100),p.ledge];
 }
@@ -40,7 +40,7 @@ function at(trace,time,fur){
  const completed=ms>=last[0];
  return {fur,x:mix(1)/10,y:mix(2)/10,face:a[3],step:mix(4)/10,moving:!completed&&!!(a[5]&1),hidden:!!(a[5]&2),
   caught:!!(a[5]&4),safe:!!(a[5]&8),motion:mix(6)/100,wheel:a[7],drop:a[8],climb:a[9],tunnel:a[10],bridge:a[11],wheelCharge:mix(12)/100,ledge:a[13],
-  land:0,elapsed:Math.min(ms,last[0])/1000,ghost:true};
+  land:0,ghostNibble:!completed&&!!(a[5]&16),ghostRolling:!completed&&!!(a[5]&32),elapsed:Math.min(ms,last[0])/1000,ghost:true};
 }
 return {create,sample,restore,at};
 })();

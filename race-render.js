@@ -117,6 +117,32 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  }
  ctx.restore();
 }
+function flaxArtwork(sc,x,z,scale){
+ for(const [dx,dz,height] of [[-12,-12,32],[5,7,43],[14,-7,29],[-3,18,26]]){
+  const [sx,sy]=sc(x+dx,z+dz,0),[fx,fy]=sc(x+dx+4,z+dz+8,height);
+  line('#3f6740',Math.max(1,2*scale),c=>{c.moveTo(sx,sy);c.quadraticCurveTo(sx-8*scale,(sy+fy)*.5,fx,fy);});
+  oval((sx+fx)*.5-3*scale,(sy+fy)*.5,4.8*scale,2.1*scale,'#799a58',-.55);
+  const size=Math.max(2.4,4.2*scale);
+  for(let i=0;i<5;i++){
+   const angle=i*2*Math.PI/5;
+   oval(fx+Math.cos(angle)*size,fy+Math.sin(angle)*size,size*.86,size*.64,i%2?'#8fbdff':'#6d9ce7',angle);
+  }
+  oval(fx,fy,size*.45,size*.45,'#ffeaba');
+ }
+}
+function sandArtwork(sc,at,z,scale,top,projected){
+ const [x,y]=sc(at,z,0),depth=projected?(top?27:16):8;
+ oval(x,y+scale*2,53*scale,depth*scale,'#855a3d8c',projected?-.06:0);
+ oval(x,y,49*scale,depth*scale,'#d7ad64',projected?-.06:0);
+ oval(x,y-1.6*scale,42*scale,(depth-2)*scale,'#f1d59f',projected?-.06:0);
+ for(let j=0;j<20;j++){
+  const dx=(variation(j+11)-.5)*72,dy=(variation(j+3)-.5)*(depth-3);
+  oval(x+dx*scale,y+dy*scale,1.1*scale,.75*scale,j%3?'#ac7f487a':'#fff8dc');
+ }
+ const [sx,sy]=sc(at-21,z,top?43:48);
+ oval(sx,sy,8*scale,8*scale,'#694633');font(Math.max(10,14*scale));
+ ctx.fillStyle='#ffe2a8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↓',sx,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+}
 function wheelArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1){
  for(const [k,a] of (track.wheels||[]).entries()){
   if(a+92<x0||a>x1)continue;
@@ -307,6 +333,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  }
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
+ if(TRACK.flax>=x0&&TRACK.flax<=x1){
+  for(const {i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i)+8:0,scale);
+ }
+ if(TRACK.sand>=x0&&TRACK.sand<=x1){
+  for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
+ }
  const [fx,fy]=sc(TRACK.finish,0);
  if(fx>-50&&fx<w+50){
   if(isTop||iso){for(let row=0;row<8;row++)for(let col=0;col<2;col++)poly([sc(TRACK.finish+col*8,row*10-15),sc(TRACK.finish+col*8+8,row*10-15),sc(TRACK.finish+col*8+8,row*10-5),sc(TRACK.finish+col*8,row*10-5)],(row+col)%2?'#fdf7e4':'#3e3544');}
@@ -335,6 +367,13 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(departure){ctx.translate(departure.dx,departure.dy);ctx.globalAlpha*=departure.alpha;}
    HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});ctx.restore();
+  }
+  if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
+   const f=p.elapsed*10;
+   for(let j=0;j<6;j++){
+    const q=(f+j*.14)%1,d=(j%2?1:-1)*q*(10+j*3)*scale;
+    oval(x+d,y-(4+18*Math.sin(q*Math.PI))*scale,1.7*scale,1.3*scale,'#e9c585');
+   }
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;

@@ -309,11 +309,13 @@ const ANDY_GUIDE={
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster ins Wasser.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft your hamster falls in.'],
+ flax:['An den blauen Flachsblüten hält dein Hamster kurz an und knabbert. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei, ohne zu stoppen.','At the blue flax flowers your hamster stops to nibble. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath without stopping.'],
+ sand:['Tippe an der Sandkuhle einmal ↓. Dein Hamster wälzt sich kurz im Sand und spart so etwas Kraft für den nächsten Lauf. Ohne ↓ läuft er einfach weiter.','Tap ↓ once at the sand hollow. Your hamster rolls in the sand and saves a little energy for its next run. Without ↓ it simply keeps running.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
  ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','tunnel'],
- ['wheel','bridge','returningBird'],['tunnel','wheel'],['bridge','wheel'],['returningBird','tunnel'],['wheel','returningBird','bridge'],
+ ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','returningBird','bridge'],
  ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge']
 ];
 
@@ -379,13 +381,13 @@ function weighStatus(entry,fur){
 function weigh(entry,fur){
  return {...entry,weighing:{...entry?.weighing,[fur]:{races:0,lastWeight:pet(entry,fur).weight}}};
 }
-function raceResult(entry,fur,{courseLength,ratio,gain}){
+function raceResult(entry,fur,{courseLength,ratio,gain,ateFlax=false,tookSandBath=false}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
  const spent=Math.round(base*(.3+.7*clamp(ratio,0,1)));
  const record=weighStatus(entry,fur),weighing={...entry?.weighing,[fur]:{races:Math.min(CHECK_AFTER_RACES,record.races+1),lastWeight:record.lastWeight}};
  const used=ratio>.7&&(courseLength==='long'||courseLength==='veryLong')?2:1;
  return {...entry,weighing,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
-  care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
+  care:{...entry?.care,[fur]:{weight:clamp(old.weight-used+(ateFlax?2:0),-8,8),energy:clamp(old.energy-spent+(ateFlax?8:0)+(tookSandBath?7:0),0,100)}}};
 }
 return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,quickFood,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
 })();
@@ -476,6 +478,9 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=p.effect==='eagle',land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
  const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
+ const rolling=p.sandUntil!=null||!!p.ghostRolling;
+ const roll=rolling&&!reduced?(p.sandUntil!=null?clamp(1-(p.sandUntil-p.elapsed)/1.1,0,1)*2*Math.PI:p.elapsed*6):0;
+ const nibble=!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0;
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
@@ -483,11 +488,12 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
-  c.translate(0,-2); if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
+  c.translate(nibble*1.6,-2);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.17);c.scale(1,.74+.26*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   fromAbove(c,style,reduced||!run?0:step,climbing?1:0,blink);c.restore();return;
  }
  const rot=carried?.27+(reduced?0:Math.sin(p.effectTime*12)*.11):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||carried)c.rotate(rot);
+ if(rolling&&!reduced){c.translate(0,-24);c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
@@ -504,6 +510,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  paw(c,-18-swing,-1,-swing*.045,style,false);
  paw(c,13+swing+reach,-1-reach,-.02-swing*.033,style,false);
  c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
+ if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();
@@ -732,6 +739,32 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  }
  ctx.restore();
 }
+function flaxArtwork(sc,x,z,scale){
+ for(const [dx,dz,height] of [[-12,-12,32],[5,7,43],[14,-7,29],[-3,18,26]]){
+  const [sx,sy]=sc(x+dx,z+dz,0),[fx,fy]=sc(x+dx+4,z+dz+8,height);
+  line('#3f6740',Math.max(1,2*scale),c=>{c.moveTo(sx,sy);c.quadraticCurveTo(sx-8*scale,(sy+fy)*.5,fx,fy);});
+  oval((sx+fx)*.5-3*scale,(sy+fy)*.5,4.8*scale,2.1*scale,'#799a58',-.55);
+  const size=Math.max(2.4,4.2*scale);
+  for(let i=0;i<5;i++){
+   const angle=i*2*Math.PI/5;
+   oval(fx+Math.cos(angle)*size,fy+Math.sin(angle)*size,size*.86,size*.64,i%2?'#8fbdff':'#6d9ce7',angle);
+  }
+  oval(fx,fy,size*.45,size*.45,'#ffeaba');
+ }
+}
+function sandArtwork(sc,at,z,scale,top,projected){
+ const [x,y]=sc(at,z,0),depth=projected?(top?27:16):8;
+ oval(x,y+scale*2,53*scale,depth*scale,'#855a3d8c',projected?-.06:0);
+ oval(x,y,49*scale,depth*scale,'#d7ad64',projected?-.06:0);
+ oval(x,y-1.6*scale,42*scale,(depth-2)*scale,'#f1d59f',projected?-.06:0);
+ for(let j=0;j<20;j++){
+  const dx=(variation(j+11)-.5)*72,dy=(variation(j+3)-.5)*(depth-3);
+  oval(x+dx*scale,y+dy*scale,1.1*scale,.75*scale,j%3?'#ac7f487a':'#fff8dc');
+ }
+ const [sx,sy]=sc(at-21,z,top?43:48);
+ oval(sx,sy,8*scale,8*scale,'#694633');font(Math.max(10,14*scale));
+ ctx.fillStyle='#ffe2a8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↓',sx,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+}
 function wheelArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1){
  for(const [k,a] of (track.wheels||[]).entries()){
   if(a+92<x0||a>x1)continue;
@@ -922,6 +955,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  }
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
+ if(TRACK.flax>=x0&&TRACK.flax<=x1){
+  for(const {i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i)+8:0,scale);
+ }
+ if(TRACK.sand>=x0&&TRACK.sand<=x1){
+  for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
+ }
  const [fx,fy]=sc(TRACK.finish,0);
  if(fx>-50&&fx<w+50){
   if(isTop||iso){for(let row=0;row<8;row++)for(let col=0;col<2;col++)poly([sc(TRACK.finish+col*8,row*10-15),sc(TRACK.finish+col*8+8,row*10-15),sc(TRACK.finish+col*8+8,row*10-5),sc(TRACK.finish+col*8,row*10-5)],(row+col)%2?'#fdf7e4':'#3e3544');}
@@ -950,6 +989,13 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(departure){ctx.translate(departure.dx,departure.dy);ctx.globalAlpha*=departure.alpha;}
    HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});ctx.restore();
+  }
+  if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
+   const f=p.elapsed*10;
+   for(let j=0;j<6;j++){
+    const q=(f+j*.14)%1,d=(j%2?1:-1)*q*(10+j*3)*scale;
+    oval(x+d,y-(4+18*Math.sin(q*Math.PI))*scale,1.7*scale,1.3*scale,'#e9c585');
+   }
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;
@@ -990,7 +1036,7 @@ const CAP=1100;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const create=()=>({gap:95,frames:[]});
 function snapshot(p,time){
- const flags=(p.moving?1:0)|(p.hidden?2:0)|(p.caught?4:0)|(p.safe?8:0);
+ const flags=(p.moving?1:0)|(p.hidden?2:0)|(p.caught?4:0)|(p.safe?8:0)|(p.flaxUntil!=null?16:0)|(p.sandUntil!=null?32:0);
  return [Math.round(time*1000),Math.round(p.x*10),Math.round(p.y*10),p.face<0?-1:1,Math.round(p.step*10),flags,
   Math.round((p.motion||0)*100),p.wheel,p.drop,p.climb,p.tunnel,p.bridge,Math.round((p.wheelCharge||0)*100),p.ledge];
 }
@@ -1025,7 +1071,7 @@ function at(trace,time,fur){
  const completed=ms>=last[0];
  return {fur,x:mix(1)/10,y:mix(2)/10,face:a[3],step:mix(4)/10,moving:!completed&&!!(a[5]&1),hidden:!!(a[5]&2),
   caught:!!(a[5]&4),safe:!!(a[5]&8),motion:mix(6)/100,wheel:a[7],drop:a[8],climb:a[9],tunnel:a[10],bridge:a[11],wheelCharge:mix(12)/100,ledge:a[13],
-  land:0,elapsed:Math.min(ms,last[0])/1000,ghost:true};
+  land:0,ghostNibble:!completed&&!!(a[5]&16),ghostRolling:!completed&&!!(a[5]&32),elapsed:Math.min(ms,last[0])/1000,ghost:true};
 }
 return {create,sample,restore,at};
 })();
@@ -1039,6 +1085,7 @@ const RaceSound=(()=>{
   count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
   point:[[765,0,.08,'sine',.10],[920,.07,.07,'sine',.076]],
   step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
+  nibble:[[385,0,.050,'triangle',.11,215],[460,.15,.046,'triangle',.11,290],[405,.32,.052,'triangle',.10,233],[320,.50,.045,'triangle',.09,205]],
   climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
   land:[[114,0,.07,'triangle',.18,62]],
   dig:[[130,0,.11,'sine',.19,64]],tunnelOut:[[158,0,.075,'sine',.13,92]],
@@ -1054,6 +1101,7 @@ const RaceSound=(()=>{
  };
  // Filtered noise adds texture without downloading samples.
  const textures={
+  sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
   step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
   dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
@@ -1114,6 +1162,8 @@ const RaceSound=(()=>{
   if(!before.hidden&&p.hidden)return ['hide'];
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
   if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
+  if(before.sandUntil==null&&p.sandUntil!=null)return ['sand'];
+  if(before.flaxUntil==null&&p.flaxUntil!=null)return ['nibble'];
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];
   if(before.bridge<0&&p.bridge>=0)return ['raft'];
@@ -1128,7 +1178,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step};}
+ function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;
@@ -1145,6 +1195,8 @@ const RaceDemo = (() => {
   returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
+  flax:['Oben hält der Hamster an den blauen Blüten zum Knabbern an.','On the surface the hamster stops at the blue flowers to nibble.'],
+  sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
  function make(key,fur,{racer,advance,birdFlight}){
@@ -1181,6 +1233,8 @@ const RaceDemo = (() => {
    level=4;seconds=4.2;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
    input=i=>({right:i>=52});
   }
+  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=3.2;}
+  if(key==='sand'){level=7;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
   if(key==='goal'){track.finish=310;}
   for(let i=0;i<=Math.ceil(seconds*fps);i++){
    const time=p.elapsed;
@@ -1199,8 +1253,8 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
  {finish:2230,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
  {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753,'return'],[2200,2310,'relay']],hides:[605,714,2178,2260],speed:188},
- {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],speed:188},
- {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],tunnels:[[1430,1520]],speed:188},
+ {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],flax:480,speed:188},
+ {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],sand:873,tunnels:[[1430,1520]],speed:188},
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
  {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
@@ -1269,6 +1323,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
+const FLAX_PAUSE=1.05,FLAX_REACH=22,SAND_PAUSE=1.10,SAND_REACH=29;
 const WHEEL_EXIT=86;
 const WHEEL_HOLD_SECONDS=3;
 const WHEEL_TAP_GAIN=.17;
@@ -1370,6 +1425,10 @@ function validResume(a){
   if(p.bridge>=0&&(!Number.isFinite(p.motion)||!between(p.motion,0,1)))return null;
   if(!index(p.eagle??-1,track.birds?.length||0))return null;
   if(p.eagle>=0&&!['eagleTime','eagleAim','eagleFrom'].every(k=>Number.isFinite(p[k])))return null;
+  if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
+  if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
+  if(p.sandBathed!=null&&(!Number.isFinite(track.sand)||p.sandBathed!==true))return null;
+  if(p.flaxEaten!=null&&(!Number.isFinite(track.flax)||p.flaxEaten!==true))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
   if(p.effect!=null&&(!['eagle','water'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
   if(p.failedY!=null&&(!Number.isFinite(p.failedY)||!between(p.failedY,0,100)))return null;
@@ -1547,6 +1606,14 @@ function advance(p,dt,i,track=TRACK){
   if(p.x>=b){p.y=0;p.tunnel=-1}return;
  }
  if(watchEagle(p,dt,track))return;
+ if(p.flaxUntil!=null){
+  if(p.elapsed>=p.flaxUntil){delete p.flaxUntil;p.flaxEaten=true;}
+  return;
+ }
+ if(p.sandUntil!=null){
+  if(p.elapsed>=p.sandUntil){delete p.sandUntil;p.sandBathed=true;}
+  return;
+ }
  if(p.climb>=0){
   const [a,,height]=track.ledges[p.climb];
   p.motion=clamp(p.motion+dt/((.48+height/240)*HAMSTERS[skinFor(p.fur)].climb),0,1);
@@ -1566,6 +1633,9 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  if(i.down&&p.y===0){
+  if(Number.isFinite(track.sand)&&!p.sandBathed&&Math.abs(p.x-track.sand)<=SAND_REACH){
+   p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
+  }
   const t=track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
   if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);p.eagle=-1;return;}
  }
@@ -1580,6 +1650,10 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  const next=clamp(p.x+dir*dt*speed,0,track.finish);
+ const flaxGate=track.flax-FLAX_REACH;
+ if(dir>0&&Number.isFinite(track.flax)&&!p.flaxEaten&&p.x<=flaxGate&&next>=flaxGate){
+  p.x=flaxGate;p.face=1;p.flaxUntil=p.elapsed+FLAX_PAUSE;return;
+ }
  const approaches=(a)=>p.x<=a-WALL_DISTANCE+.05&&next>=a-WALL_DISTANCE-.05;
  const wheel=track.wheels?.findIndex(approaches)??-1;
  if(wheel>=0){
@@ -1784,6 +1858,15 @@ const words={
  course7:['Heckenlabyrinth','Hedge maze'],course8:['Wasserrad','Water wheel'],course9:['Pilzwald','Mushroom forest'],
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
 
+ flaxNibbling:['Knabbert Flachs …','Nibbling flax …'],flaxAte:['Flachs geknabbert','Ate flax'],
+ sandEnter:['↓ In die Sandkuhle','↓ Enter the sand hollow'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
+ sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
+ sandWhy:['Beim Wälzen im Sand und Ausschütteln pflegen Hamster ihr Fell. Der Zürcher Tierschutz empfiehlt je nach Art:','Rolling in sand and shaking it out helps hamsters groom. Zurich Animal Welfare recommends the following by species:'],
+ sandRobo:['Roborowski: mindestens 40 × 50 cm Grundfläche, 5 cm Sandtiefe.','Roborovski: at least 40 × 50 cm of floor space and 5 cm of sand.'],
+ sandDjung:['Dsungarischer Zwerghamster: mindestens 20 cm Durchmesser, 5 cm Sandtiefe.','Djungarian dwarf hamster: at least 20 cm in diameter and 5 cm of sand.'],
+ sandGold:['Goldhamster: mindestens 30 cm Durchmesser, 10 cm Sandtiefe.','Syrian hamster: at least 30 cm in diameter and 10 cm of sand.'],
+ sandWild:['Feldhamster sind geschützte Wildtiere. Die Maße gelten für Heimhamster.','European hamsters are protected wild animals. The dimensions are for pet hamsters.'],
+ sandSource:['Quelle: Zürcher Tierschutz','Source: Zurich Animal Welfare'],
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],drowned:['Im Wasser ertrunken','Drowned in the water'],carried:['Der Adler trägt den Hamster davon','The eagle is carrying the hamster away'],
@@ -2273,7 +2356,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=p.failure==='water'?'drowned':'caught';
-  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -2319,7 +2402,7 @@ function refresh(){
     progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength));
    }
    const entry=houseEntry(k);
-   const house=RaceCare.raceResult(entry,p.fur,{courseLength,ratio:clamp(p.x/TRACK.finish,0,1),gain});
+   const house=RaceCare.raceResult(entry,p.fur,{courseLength,ratio:clamp(p.x/TRACK.finish,0,1),gain,ateFlax:p.flaxEaten===true,tookSandBath:p.sandBathed===true});
    if(finished)house.runs={...house.runs,[p.fur]:(house.runs[p.fur]||0)+1};
    houseStats.set(k,house);
   }
@@ -2330,7 +2413,8 @@ function refresh(){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
   const result=humans.map(p=>{
    const note=p.caught?t(p.failure==='water'?'drowned':'caught'):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
-   return humans.length===1?note:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note;
+   const extra=p.flaxEaten?' · '+t('flaxAte'):p.sandBathed?' · '+t('sandSpent'):'';
+   return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');
   const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
@@ -2453,7 +2537,7 @@ $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$(
 let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){
  const track=TRACKS[course];
- return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
+ return (track?.flax?'andy-seen-flax-':track?.sand?'andy-seen-sand-':track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
 }
 const guideSound=RaceSound.create();
 let disposeExample=()=>{};
@@ -2493,6 +2577,17 @@ function addGuideExample(parent,key){
  };
  const observer=new ResizeObserver(paint);observer.observe(canvas);
  disposeExample=()=>{stop();observer.disconnect();};
+}
+function sandInfo(){
+ const details=el('details',null,'house-extra');
+ details.append(el('summary',t('sandReal')),el('p',t('sandWhy')));
+ const list=el('ul');
+ for(const key of ['sandRobo','sandDjung','sandGold','sandWild'])list.append(el('li',t(key)));
+ const link=el('a',t('sandSource'));
+ link.href='https://www.zuerchertierschutz.ch/fileadmin/user_upload/_PDFs/1_Haustiere/Kleintiere/Hamster_fleissige_Backenstopfer.pdf#page=9';
+ link.target='_blank';link.rel='noopener noreferrer';
+ details.append(list,link);
+ return details;
 }
 function openGuide(course,automatic=false){
  guide={course,step:0,automatic};
@@ -2543,7 +2638,7 @@ function renderDialog(k){
   const bubble=el('div',null,'andy-bubble');
   const step=steps[guide.step];
   bubble.append(el('strong','Andy'),el('p',ANDY_GUIDE[step][lang==='en'?1:0]));
-  panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);m.append(el('small',(guide.step+1)+' / '+steps.length));
+  panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);if(step==='sand')m.append(sandInfo());m.append(el('small',(guide.step+1)+' / '+steps.length));
   const last=guide.step+1===steps.length,actions=el('div',null,'andy-actions');
   const move=(delta)=>{
    guide.step+=delta;renderDialog('andy');
@@ -2691,6 +2786,7 @@ function renderDialog(k){
   }
   const chambers=panel('house-chambers','chamberInfo');
   chambers.append(el('p',t('chamberRooms')),el('p',t('chamberSupport')),source('chamberSource','https://www.tierschutzbund.de/ueber-uns/material/bruschuere-haltung-von-goldhamstern/'));
+  m.append(sandInfo());
   const species=panel('house-species','speciesInfo');
   species.append(el('p',t({field:'speciesField',syrian:'speciesGold',roborovski:'speciesRobo',djungarian:'speciesDjung'}[doc.species])));
   if(wild)species.append(source('fieldSource','https://www.bfn.de/artenportraits/cricetus-cricetus'));

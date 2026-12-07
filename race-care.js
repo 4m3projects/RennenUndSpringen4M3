@@ -59,13 +59,13 @@ function weighStatus(entry,fur){
 function weigh(entry,fur){
  return {...entry,weighing:{...entry?.weighing,[fur]:{races:0,lastWeight:pet(entry,fur).weight}}};
 }
-function raceResult(entry,fur,{courseLength,ratio,gain}){
+function raceResult(entry,fur,{courseLength,ratio,gain,ateFlax=false,tookSandBath=false}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
  const spent=Math.round(base*(.3+.7*clamp(ratio,0,1)));
  const record=weighStatus(entry,fur),weighing={...entry?.weighing,[fur]:{races:Math.min(CHECK_AFTER_RACES,record.races+1),lastWeight:record.lastWeight}};
  const used=ratio>.7&&(courseLength==='long'||courseLength==='veryLong')?2:1;
  return {...entry,weighing,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
-  care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
+  care:{...entry?.care,[fur]:{weight:clamp(old.weight-used+(ateFlax?2:0),-8,8),energy:clamp(old.energy-spent+(ateFlax?8:0)+(tookSandBath?7:0),0,100)}}};
 }
 return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,quickFood,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
 })();

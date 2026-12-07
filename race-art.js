@@ -82,6 +82,9 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=p.effect==='eagle',land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
  const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
+ const rolling=p.sandUntil!=null||!!p.ghostRolling;
+ const roll=rolling&&!reduced?(p.sandUntil!=null?clamp(1-(p.sandUntil-p.elapsed)/1.1,0,1)*2*Math.PI:p.elapsed*6):0;
+ const nibble=!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0;
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
@@ -89,11 +92,12 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
-  c.translate(0,-2); if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
+  c.translate(nibble*1.6,-2);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.17);c.scale(1,.74+.26*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   fromAbove(c,style,reduced||!run?0:step,climbing?1:0,blink);c.restore();return;
  }
  const rot=carried?.27+(reduced?0:Math.sin(p.effectTime*12)*.11):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||carried)c.rotate(rot);
+ if(rolling&&!reduced){c.translate(0,-24);c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
@@ -110,6 +114,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  paw(c,-18-swing,-1,-swing*.045,style,false);
  paw(c,13+swing+reach,-1-reach,-.02-swing*.033,style,false);
  c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
+ if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();

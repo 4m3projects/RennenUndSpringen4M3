@@ -9,6 +9,8 @@ const RaceDemo = (() => {
   returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
+  flax:['Oben hält der Hamster an den blauen Blüten zum Knabbern an.','On the surface the hamster stops at the blue flowers to nibble.'],
+  sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
  function make(key,fur,{racer,advance,birdFlight}){
@@ -45,6 +47,8 @@ const RaceDemo = (() => {
    level=4;seconds=4.2;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
    input=i=>({right:i>=52});
   }
+  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=3.2;}
+  if(key==='sand'){level=7;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
   if(key==='goal'){track.finish=310;}
   for(let i=0;i<=Math.ceil(seconds*fps);i++){
    const time=p.elapsed;

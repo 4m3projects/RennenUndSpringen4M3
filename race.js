@@ -3,8 +3,8 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
  {finish:2230,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
  {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753,'return'],[2200,2310,'relay']],hides:[605,714,2178,2260],speed:188},
- {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],speed:188},
- {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],tunnels:[[1430,1520]],speed:188},
+ {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],flax:480,speed:188},
+ {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],sand:873,tunnels:[[1430,1520]],speed:188},
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
  {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
@@ -73,6 +73,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
+const FLAX_PAUSE=1.05,FLAX_REACH=22,SAND_PAUSE=1.10,SAND_REACH=29;
 const WHEEL_EXIT=86;
 const WHEEL_HOLD_SECONDS=3;
 const WHEEL_TAP_GAIN=.17;
@@ -174,6 +175,10 @@ function validResume(a){
   if(p.bridge>=0&&(!Number.isFinite(p.motion)||!between(p.motion,0,1)))return null;
   if(!index(p.eagle??-1,track.birds?.length||0))return null;
   if(p.eagle>=0&&!['eagleTime','eagleAim','eagleFrom'].every(k=>Number.isFinite(p[k])))return null;
+  if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
+  if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
+  if(p.sandBathed!=null&&(!Number.isFinite(track.sand)||p.sandBathed!==true))return null;
+  if(p.flaxEaten!=null&&(!Number.isFinite(track.flax)||p.flaxEaten!==true))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
   if(p.effect!=null&&(!['eagle','water'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
   if(p.failedY!=null&&(!Number.isFinite(p.failedY)||!between(p.failedY,0,100)))return null;
@@ -351,6 +356,14 @@ function advance(p,dt,i,track=TRACK){
   if(p.x>=b){p.y=0;p.tunnel=-1}return;
  }
  if(watchEagle(p,dt,track))return;
+ if(p.flaxUntil!=null){
+  if(p.elapsed>=p.flaxUntil){delete p.flaxUntil;p.flaxEaten=true;}
+  return;
+ }
+ if(p.sandUntil!=null){
+  if(p.elapsed>=p.sandUntil){delete p.sandUntil;p.sandBathed=true;}
+  return;
+ }
  if(p.climb>=0){
   const [a,,height]=track.ledges[p.climb];
   p.motion=clamp(p.motion+dt/((.48+height/240)*HAMSTERS[skinFor(p.fur)].climb),0,1);
@@ -370,6 +383,9 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  if(i.down&&p.y===0){
+  if(Number.isFinite(track.sand)&&!p.sandBathed&&Math.abs(p.x-track.sand)<=SAND_REACH){
+   p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
+  }
   const t=track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
   if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);p.eagle=-1;return;}
  }
@@ -384,6 +400,10 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  const next=clamp(p.x+dir*dt*speed,0,track.finish);
+ const flaxGate=track.flax-FLAX_REACH;
+ if(dir>0&&Number.isFinite(track.flax)&&!p.flaxEaten&&p.x<=flaxGate&&next>=flaxGate){
+  p.x=flaxGate;p.face=1;p.flaxUntil=p.elapsed+FLAX_PAUSE;return;
+ }
  const approaches=(a)=>p.x<=a-WALL_DISTANCE+.05&&next>=a-WALL_DISTANCE-.05;
  const wheel=track.wheels?.findIndex(approaches)??-1;
  if(wheel>=0){
@@ -588,6 +608,15 @@ const words={
  course7:['Heckenlabyrinth','Hedge maze'],course8:['Wasserrad','Water wheel'],course9:['Pilzwald','Mushroom forest'],
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
 
+ flaxNibbling:['Knabbert Flachs …','Nibbling flax …'],flaxAte:['Flachs geknabbert','Ate flax'],
+ sandEnter:['↓ In die Sandkuhle','↓ Enter the sand hollow'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
+ sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
+ sandWhy:['Beim Wälzen im Sand und Ausschütteln pflegen Hamster ihr Fell. Der Zürcher Tierschutz empfiehlt je nach Art:','Rolling in sand and shaking it out helps hamsters groom. Zurich Animal Welfare recommends the following by species:'],
+ sandRobo:['Roborowski: mindestens 40 × 50 cm Grundfläche, 5 cm Sandtiefe.','Roborovski: at least 40 × 50 cm of floor space and 5 cm of sand.'],
+ sandDjung:['Dsungarischer Zwerghamster: mindestens 20 cm Durchmesser, 5 cm Sandtiefe.','Djungarian dwarf hamster: at least 20 cm in diameter and 5 cm of sand.'],
+ sandGold:['Goldhamster: mindestens 30 cm Durchmesser, 10 cm Sandtiefe.','Syrian hamster: at least 30 cm in diameter and 10 cm of sand.'],
+ sandWild:['Feldhamster sind geschützte Wildtiere. Die Maße gelten für Heimhamster.','European hamsters are protected wild animals. The dimensions are for pet hamsters.'],
+ sandSource:['Quelle: Zürcher Tierschutz','Source: Zurich Animal Welfare'],
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],drowned:['Im Wasser ertrunken','Drowned in the water'],carried:['Der Adler trägt den Hamster davon','The eagle is carrying the hamster away'],
@@ -1077,7 +1106,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=p.failure==='water'?'drowned':'caught';
-  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -1123,7 +1152,7 @@ function refresh(){
     progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength));
    }
    const entry=houseEntry(k);
-   const house=RaceCare.raceResult(entry,p.fur,{courseLength,ratio:clamp(p.x/TRACK.finish,0,1),gain});
+   const house=RaceCare.raceResult(entry,p.fur,{courseLength,ratio:clamp(p.x/TRACK.finish,0,1),gain,ateFlax:p.flaxEaten===true,tookSandBath:p.sandBathed===true});
    if(finished)house.runs={...house.runs,[p.fur]:(house.runs[p.fur]||0)+1};
    houseStats.set(k,house);
   }
@@ -1134,7 +1163,8 @@ function refresh(){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
   const result=humans.map(p=>{
    const note=p.caught?t(p.failure==='water'?'drowned':'caught'):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
-   return humans.length===1?note:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note;
+   const extra=p.flaxEaten?' · '+t('flaxAte'):p.sandBathed?' · '+t('sandSpent'):'';
+   return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');
   const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
@@ -1257,7 +1287,7 @@ $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$(
 let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){
  const track=TRACKS[course];
- return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
+ return (track?.flax?'andy-seen-flax-':track?.sand?'andy-seen-sand-':track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
 }
 const guideSound=RaceSound.create();
 let disposeExample=()=>{};
@@ -1297,6 +1327,17 @@ function addGuideExample(parent,key){
  };
  const observer=new ResizeObserver(paint);observer.observe(canvas);
  disposeExample=()=>{stop();observer.disconnect();};
+}
+function sandInfo(){
+ const details=el('details',null,'house-extra');
+ details.append(el('summary',t('sandReal')),el('p',t('sandWhy')));
+ const list=el('ul');
+ for(const key of ['sandRobo','sandDjung','sandGold','sandWild'])list.append(el('li',t(key)));
+ const link=el('a',t('sandSource'));
+ link.href='https://www.zuerchertierschutz.ch/fileadmin/user_upload/_PDFs/1_Haustiere/Kleintiere/Hamster_fleissige_Backenstopfer.pdf#page=9';
+ link.target='_blank';link.rel='noopener noreferrer';
+ details.append(list,link);
+ return details;
 }
 function openGuide(course,automatic=false){
  guide={course,step:0,automatic};
@@ -1347,7 +1388,7 @@ function renderDialog(k){
   const bubble=el('div',null,'andy-bubble');
   const step=steps[guide.step];
   bubble.append(el('strong','Andy'),el('p',ANDY_GUIDE[step][lang==='en'?1:0]));
-  panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);m.append(el('small',(guide.step+1)+' / '+steps.length));
+  panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);if(step==='sand')m.append(sandInfo());m.append(el('small',(guide.step+1)+' / '+steps.length));
   const last=guide.step+1===steps.length,actions=el('div',null,'andy-actions');
   const move=(delta)=>{
    guide.step+=delta;renderDialog('andy');
@@ -1495,6 +1536,7 @@ function renderDialog(k){
   }
   const chambers=panel('house-chambers','chamberInfo');
   chambers.append(el('p',t('chamberRooms')),el('p',t('chamberSupport')),source('chamberSource','https://www.tierschutzbund.de/ueber-uns/material/bruschuere-haltung-von-goldhamstern/'));
+  m.append(sandInfo());
   const species=panel('house-species','speciesInfo');
   species.append(el('p',t({field:'speciesField',syrian:'speciesGold',roborovski:'speciesRobo',djungarian:'speciesDjung'}[doc.species])));
   if(wild)species.append(source('fieldSource','https://www.bfn.de/artenportraits/cricetus-cricetus'));
