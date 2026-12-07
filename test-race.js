@@ -393,3 +393,14 @@ test('food points reward each completed obstacle once and give a target bonus',(
  assert.equal(racePointGain({...p,cpu:true},1,'easy','short'),0);
  assert.equal(collectRacePoint({tunnel:1},{...p,caught:true}),null);
 });
+
+test('care gate explains the exact reason, while species weights stay independent',()=>{
+ const care=require('./race-care'),{HAMSTERS,idealTime}=require('./race.js');
+ assert.deepEqual(care.gate({weight:-7,energy:14}),{lowWeight:true,lowEnergy:true});
+ assert.deepEqual(care.gate({weight:-6,energy:14}),{lowWeight:false,lowEnergy:true});
+ assert.deepEqual(care.gate({weight:-7,energy:15}),{lowWeight:true,lowEnergy:false});
+ assert.equal(care.blocked({weight:-6,energy:15}),false);
+ assert.deepEqual(care.comfortRange(HAMSTERS['Ähre'].grams),[311.5,348.5]);
+ assert.deepEqual(HAMSTERS['Ähre'].range,[200,500]);
+ for(let level=0;level<12;level++)assert.ok(idealTime(level,'short','Ähre')>0);
+});

@@ -200,14 +200,23 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 
 .ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
 .ration-status:empty{display:none}
+.care-gate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
+.care-gate p{margin:4px 0}
+.care-gate button{align-self:center}
+.care-gate button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
+@media(max-width:480px){.care-gate{grid-template-columns:1fr}.care-gate button{justify-self:start}}
+#andy-after{width:min(100%,30rem);display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #cfe5cc79;border-radius:10px;background:#1a3b33;font-size:.81rem;line-height:1.25;color:#effbf0}
+#andy-after img{border-radius:6px;flex:none}
+#andy-after p{margin:0}
+#andy-after strong{font-size:inherit}
 
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
-<form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
+<form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
 <section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small><small id="race-points"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="point-note" role="status" hidden></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="point-note" role="status" hidden></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
@@ -248,7 +257,11 @@ function pet(entry,fur){
  return {weight:clampInt(p?.weight,0,-8,8),energy:clampInt(p?.energy,100,0,100)};
 }
 const balance=entry=>clampInt(entry?.tokens,3,0,9999);
-const blocked=p=>p.energy<15||p.weight<=-7;
+const COMFORT_MIN=-2,COMFORT_MAX=2;
+function gate(p){return {lowWeight:p.weight<=-7,lowEnergy:p.energy<15};}
+const blocked=p=>{const {lowWeight,lowEnergy}=gate(p);return lowWeight||lowEnergy;};
+const weightBand=p=>p.weight<COMFORT_MIN?0:p.weight>COMFORT_MAX?2:1;
+const comfortRange=base=>[COMFORT_MIN,COMFORT_MAX].map(weight=>weightGrams({weight},base));
 function pace(p){
  const weightPenalty=p.weight>2?(p.weight-2)*.028:p.weight<-2?(-p.weight-2)*.018:0;
  const energyPenalty=Math.max(0,40-p.energy)*.003;
@@ -277,7 +290,7 @@ function raceResult(entry,fur,{courseLength,ratio,gain}){
  return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult,rationWait,FREE_RATION_MS};
+return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;
 
@@ -290,7 +303,8 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const palette={
  Flocke:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
  'Pünktchen':{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'},
- Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'}
+ Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
+ 'Ähre':{field:true,outline:'#392219',deep:'#482b1c',back:'#865029',gold:'#bf7c42',lit:'#e5ac64',cheek:'#fff4db',shadow:'#e8d2ba',ear:'#c98674',toe:'#fff7ed',iris:'#2f2418'}
 };
 const shape={
  body:new Path2D('M-34,-12 C-39,-18 -37,-28 -32,-35 C-27,-43 -18,-45 -7,-43 C3,-46 11,-44 16,-38 C23,-32 24,-21 18,-12 C13,-5 3,-4 -9,-5 C-18,-4 -30,-5 -34,-12Z'),
@@ -328,6 +342,7 @@ function face(c,p,kind,closed){
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
  // The lighter stripe on Bobby's forehead is also visible without a nameplate.
+ if(p.field)circle(c,11,-26,7.2,5.6,p.cheek,-.18);
  if(kind==='Flocke')path(c,shape.blaze,'#ffe3a7b3');
  ear(c,5,-46,-.38,p,false);
  if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
@@ -384,7 +399,8 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  paw(c,-20+swing,-3,swing*.026,style,true);paw(c,14-swing+reach,-4-reach,0.04,style,true);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
- path(c,shape.belly,grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
+ path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
+ if(style.field){circle(c,-24,-23,8,4.7,style.cheek,-.36);circle(c,-3,-18,6.6,4.3,style.cheek,.16);}
  path(c,shape.ridge,'#ffe9b680');
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1,-swing*.045,style,false);
@@ -663,7 +679,7 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
 }
 function hamsterScale(p,i,scale,iso){
  if(p.tunnel>=0)return Math.min(.57,scale*.73);
- return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+ return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Ähre'?1.23:p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
 }
 // A shared screen path keeps the talons and their passenger together.
 function carryFlight(p,anchor,w,h,direction){
@@ -1106,7 +1122,8 @@ const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
 const HAMSTERS={
  Flocke:{pace:1,climb:1,grams:26,range:[20,30],species:'roborovski'},
  'Pünktchen':{pace:1,climb:1,grams:43,range:[34.5,58],species:'djungarian'},
- Kiesel:{pace:1.07,climb:1.16,grams:133,range:[100,160],species:'syrian'}
+ Kiesel:{pace:1.07,climb:1.16,grams:133,range:[100,160],species:'syrian'},
+ 'Ähre':{pace:1.03,climb:1.10,grams:330,range:[200,500],species:'field'}
 };
 const legacyHamsters={Bobby:'Flocke',Andy:'Pünktchen'};
 const skinFor=fur=>Object.hasOwn(HAMSTERS,fur)?fur:legacyHamsters[fur]||'Flocke';
@@ -1497,6 +1514,25 @@ const words={
  houseFed:['Futter gegeben.','Fed your hamster.'],houseRested:['Ausgeruht.','Your hamster rested.'],
  retireSeparate:['Ausruhen gibt Kraft fürs nächste Rennen. Ruhestand ist etwas anderes: Dann bleibt dein Hamster im Haus und läuft keine Rennen mehr. Das ist freiwillig.','Rest gives your hamster energy for another race. Retirement is different: your hamster stays at home and no longer races. It is optional.'],
  house:['Hamsterhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
+ careBlocked:['Rennen pausiert','Race on hold'],careGo:['Weiterspielen','Continue playing'],
+ careReady:['Du kannst jetzt weiterspielen.','You can continue playing now.'],
+ careTooLight:['ist fürs Rennen zu leicht. Gib Futter, das das Gewicht erhöht: die Gratisportion oder Körnermischung.','is too light to race. Give food that increases weight: a free ration or the seed mix.'],
+ careTooTired:['hat zu wenig Kraft. Lass ihn ausruhen oder gib ihm Futter.','does not have enough energy. Let it rest or give it food.'],
+ careWait:['Wenn deine Punkte nicht reichen, warte auf die nächste Gratisportion.','If you do not have enough points, wait for the next free ration.'],
+ careNoWeigh:['Wiegen ist dafür nicht nötig.','You do not need to weigh your hamster to continue.'],
+ speciesInfo:['Steckbrief und Haltung','Species and care'],scaleRanges:['Gewichtsbereiche und Quelle','Weight ranges and source'],
+ weightRef:['Quelle','Source'],gameWeightBand:['Im Spiel grün','Green zone in the game'],weightCompareNote:['Vergleichswerte, kein Idealgewicht und keine Gesundheitsgrenzen.','Reference values, not an ideal weight or a health threshold.'],
+ field:['Feldhamster','European hamster'],fieldWeight:['Gewicht laut Artenporträt NRW','Weight in the NRW species profile'],
+ petWeight:['Mittlere Hälfte der Erwachsenengewichte in der Studie','Middle half of adult weights in the study'],
+ speciesField:['Ähre ist ein Feldhamster: brauner Rücken, dunkler Bauch, helle Flecken. Feldhamster leben in Ackerlandschaften und graben verzweigte Baue. In Deutschland sind sie geschützt und keine Heimtiere.','Ähre is a European hamster, with a brown back, dark belly and light patches. European hamsters live on farmland and dig branching burrows. They are protected in Germany and are not pets.'],
+ speciesRobo:['Der Roborowski-Zwerghamster ist besonders klein und flink. Ein Sandbad und mehrere sichere Verstecke sind wichtig.','The Roborovski dwarf hamster is especially small and fast. A sand bath and several safe hiding places are important.'],
+ speciesDjung:['Der Dsungarische Zwerghamster ist klein, buddelt gern und ist vor allem in der Dämmerung und nachts aktiv. Tagsüber sollte er ungestört schlafen können.','The Djungarian dwarf hamster is small, likes to dig, and is most active at dusk and at night. Let it sleep undisturbed during the day.'],
+ speciesGold:['Goldhamster sind Einzelgänger. Der Deutsche Tierschutzbund empfiehlt für sie mindestens 1 m² Grundfläche, 70 cm Gehegehöhe und 30 cm grabfähige Einstreu.','Syrian hamsters live alone. The German Animal Welfare Federation recommends at least 1 m² of floor space, a 70 cm enclosure height and 30 cm of bedding suitable for digging.'],
+ speciesDwarfHome:['Der Bund gegen Missbrauch der Tiere empfiehlt für Zwerghamster mindestens 100 × 50 × 50 cm (L × B × H). Mehr Platz und tiefe, grabfähige Einstreu sind besser. Jeder Hamster braucht sein eigenes Gehege.','The German animal welfare group bmt recommends at least 100 × 50 × 50 cm (L × W × H) for dwarf hamsters. More room and deep bedding suitable for digging are better. Each hamster needs its own enclosure.'],
+ speciesInside:['Dazu gehören ein Schlafhaus, Verstecke, ein Sandbad, frisches Wasser und ein ausreichend großes Laufrad mit geschlossener Lauffläche. Der Rücken soll beim Laufen gerade bleiben.','Provide a sleeping house, hiding places, a sand bath, fresh water and a wheel large enough to keep the back straight, with a solid running surface.'],
+ speciesSources:['Haltungsempfehlung','Housing guidance'],fieldSource:['Mehr zum Feldhamster beim BfN','More about the European hamster from BfN'],
+ andyWater:['Am Ufer anhalten und aufs Floß warten. Ohne Floß ist das Wasser im Spiel kein sicherer Weg.','Stop at the bank and wait for the raft. Without it, the water is not a safe route in this game.'],
+ andyEagle:['Achte auf den Schatten. Drück ↓ an einer grünen Schutznische, bevor der Adler zugreift. Echte Feldhamster können in ihren Bau flüchten.','Watch the shadow. Press ↓ at a green shelter before the eagle grabs you. Real European hamsters can rush into their burrows.'],
  roborovski:['Roborowski-Zwerghamster','Roborovski dwarf hamster'],djungarian:['Dsungarischer Zwerghamster','Djungarian dwarf hamster'],syrian:['Goldhamster','Syrian hamster'],
  weightInfo:['Die Waage zeigt das Gewicht der Spielfigur. Der Vergleichswert ist die mittlere Hälfte der Erwachsenengewichte aus einer britischen Tierarztstudie, kein Idealgewicht.','The scale shows the character’s fictional weight. The comparison is the middle half of adult weights in a UK veterinary study, not an ideal weight.'],
  measured:['Studienbereich','Range in the study'],weightSource:['Tierarztstudie: Gewichte nach Hamsterart','Veterinary study: weights by species'],
@@ -1533,7 +1569,7 @@ const words={
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert die Zielzeit und, im Rennen gegen den Computer, sein Tempo und seine Reaktion an Kisten und Laufrädern. Dein Hamster bleibt unverändert. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes the target time and, in races against the computer, its speed and reaction at crates and wheels. Your hamster stays the same. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
  climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte gib zwei unterschiedliche Spielernamen ein.','Please choose two different player names.'],caught:['Vom Adler gefressen','Eaten by the eagle'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
- runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen und Kiesel laufen freiwillig um die Wette. Kiesel ist größer und rennt schneller, klettert aber etwas langsamer.','Flocke, Pünktchen and Kiesel love to race. Kiesel is bigger and runs faster, but takes a little longer to climb.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
+ runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen, Kiesel und Ähre laufen freiwillig um die Wette. Ähre ist ein Feldhamster.','Flocke, Pünktchen, Kiesel and Ähre love to race. Ähre is a European hamster.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
@@ -1850,7 +1886,7 @@ function start(resume,restart=false){
   for(const [i,p] of candidate.entries()){
    if(p.cpu)continue;
    const owner=runnerProfile(p,i),state=RaceCare.pet(houseEntry(owner),p.fur);
-   if(RaceCare.blocked(state)){TRACK=previousTrack;openHouse(owner,p.fur,p.name+' '+t('careGate'));return;}
+   if(RaceCare.blocked(state)){TRACK=previousTrack;openHouse(owner,p.fur,'',undefined,{name:p.name,run:()=>start(resume,restart)});return;}
    p.raceFit=RaceCare.pace(state);
   }
  }
@@ -1919,6 +1955,8 @@ function refresh(){
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
  const runner=players[duel?.turn??0],runnerHouse=houseEntry(runnerProfile(runner,duel?.turn??0));
+ const advice=(done||handoff)&&runner.caught&&!runner.cpu?t(runner.failure==='water'?'andyWater':'andyEagle'):'';
+ $('andy-after').hidden=!advice;if($('andy-after-tip').textContent!==advice)$('andy-after-tip').textContent=advice;
  const earned=runner.rewards?.length||0,txt=t('pointsShort')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned:'');
  const badge=$('race-points');badge.hidden=done;if(badge.textContent!==txt)badge.textContent=txt;
  badge.setAttribute('aria-label',t('tokens')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned+' '+t('runPoints'):''));
@@ -2063,7 +2101,7 @@ $('next-course').onclick=()=>{
 };
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();});
 $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$('language').value;write('lang',lang);translate();if(open)renderDialog(title)};
-let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='';
+let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){
  const track=TRACKS[course];
  return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
@@ -2084,19 +2122,20 @@ function drawScale(picture,fur,weighed,state){
  c.fillStyle='#243b31';c.fillRect(90,83,60,21);
  c.font='15px system-ui';c.textAlign='center';c.fillStyle='#d5fff3';
  c.fillText(weighed?localNumber(RaceCare.weightGrams(state,HAMSTERS[fur].grams))+' g':'—',120,99);
- HamsterArt.draw(c,{x:118,y:68,groundY:68,scale:fur==='Kiesel'?1.09:.86,p:racer(fur),reduced:true});
+ HamsterArt.draw(c,{x:118,y:68,groundY:68,scale:fur==='Ähre'?1.17:fur==='Kiesel'?1.09:.86,p:racer(fur),reduced:true});
  c.textAlign='left';
 }
 
 function openDialog(k,e){if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
 $('dialog').addEventListener('close',()=>{
- clearInterval(rationTicker);rationTicker=0;
+ if($('dialog').open)return;
+ clearInterval(rationTicker);rationTicker=0;houseRetry=null;
  if(dialogKey==='andy'&&guide?.automatic){write(guideSeenKey(guide.course),true);guide=null;}
  if(trigger?.isConnected&&!trigger.closest('[hidden]'))trigger.focus();
 });
 function localNumber(n){return String(n).replace('.',lang==='de'?',':'.');}
-function openHouse(owner,fur,notice='',event){
- houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;
+function openHouse(owner,fur,notice='',event,retry=null){
+ houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;houseRetry=retry;
  hasWeighed=false;retirementConfirm=false;openDialog('house',event);
 }
 function renderDialog(k){
@@ -2118,13 +2157,19 @@ function renderDialog(k){
  if(k==='house'){
   const owner=houseOwner??setupProfile(0),h=houseEntry(owner);
   const fur=houseSelected,doc=HAMSTERS[fur],state=RaceCare.pet(h,fur),retired=h.retired.includes(fur),available=availableSkin(owner,fur);
-  const weightIndex=state.weight<-2?0:state.weight>2?2:1,weightNames=['weightLight','weightFine','weightHeavy'];
+  const weightIndex=RaceCare.weightBand(state),weightNames=['weightLight','weightFine','weightHeavy'];
+  const targetRange=RaceCare.comfortRange(doc.grams).map(localNumber).join('–')+' g';
+  const wild=doc.species==='field',source=(key,href)=>{const a=el('a',t(key));a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;};
+  const profileSource='https://ffh-arten.naturschutzinformationen.nrw.de/ffh-arten/de/arten/gruppe/saeugetiere/kurzbeschreibung/152014';
+  const studySource='https://onlinelibrary.wiley.com/doi/full/10.1111/jsap.13527';
+  const realWeight=()=>el('p',t(wild?'fieldWeight':'petWeight')+': '+doc.range.map(localNumber).join('–')+' g. '+t('weightCompareNote'));
   if(houseScreen==='scale'){
    const page=el('div',null,'house-scale-screen');m.append(page);
    const reading=el('div',null,'house-reading'),instructions=el('section',null,'house-instructions');page.append(reading,instructions);
    reading.append(el('h3',fur+' · '+t(doc.species)));
    const picture=el('canvas');picture.width=240;picture.height=115;picture.className='house-scale';picture.setAttribute('aria-hidden','true');
-   reading.append(picture);drawScale(picture,fur,hasWeighed,state);
+   reading.append(picture,el('small',t('gameWeightBand')+': '+targetRange));drawScale(picture,fur,hasWeighed,state);
+   const comparison=el('details',null,'house-extra');comparison.append(el('summary',t('scaleRanges')),realWeight(),source('weightRef',wild?profileSource:studySource));m.append(comparison);
    const step=el('h3',t('houseStep1')),out=el('p',null,'scale-result'),advice=el('p',t('houseWeighPrompt'));
    const status=el('div');status.setAttribute('role','status');status.append(step,out,advice);
    const actions=el('div',null,'house-feeds');
@@ -2141,10 +2186,26 @@ function renderDialog(k){
    if(hasWeighed)measured();
    return;
   }
+  const {lowWeight,lowEnergy}=RaceCare.gate(state);
+  if(houseRetry){
+   const gate=el('section',null,'care-gate');m.append(gate);
+   const explanation=el('div');explanation.setAttribute('role','status');
+   explanation.append(el('strong',t('careBlocked')+' · '+houseRetry.name));
+   if(lowWeight)explanation.append(el('p',houseRetry.name+' '+t('careTooLight')));
+   if(lowEnergy)explanation.append(el('p',houseRetry.name+' '+t('careTooTired')));
+   if(!lowWeight&&!lowEnergy)explanation.append(el('p',t('careReady')));
+   else{
+    if(lowWeight&&RaceCare.rationWait(h,fur)>0&&RaceCare.balance(h)<RaceCare.MENU.mix.cost)explanation.append(el('p',t('careWait')));
+    explanation.append(el('small',t('careNoWeigh')));
+   }
+   const resume=el('button',t('careGo'),'primary');resume.id='care-continue';resume.disabled=lowWeight||lowEnergy;
+   resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
+   gate.append(explanation,resume);
+  }
   const label=el('label',t('runnerLabel')),s=el('select');
   for(const name of Object.keys(HAMSTERS)){const o=el('option',name);o.value=name;s.append(o);}
   s.value=houseSelected;s.onchange=()=>{houseSelected=s.value;hasWeighed=false;retirementConfirm=false;houseNotice='';renderDialog('house');$('modal').querySelector('select').focus()};
-  label.append(s);m.append(label);
+  label.append(s);if(!houseRetry)m.append(label);
   const heading=el('h3',fur+' · '+t(doc.species));m.append(heading);
   const card=el('div',null,'house-status');m.append(card);
   const title=el('strong',t(retired?'retired':!available?'lock':state.weight<-2?'needsFood':state.energy<40?'houseNeedsRest':'houseReady'));
@@ -2168,7 +2229,7 @@ function renderDialog(k){
     houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':'houseFed');
     const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
     setupProgress();renderDialog('house');
-    (m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||m.querySelector('select')).focus();
+    ($('care-continue')&&!$('care-continue').disabled?$('care-continue'):m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||$('house-scale-open')).focus();
    };
    parent.append(b);
   };
@@ -2177,6 +2238,7 @@ function renderDialog(k){
    const recommendFood=state.weight<-2||state.energy<40&&weightIndex!==2;
    if(recommendFood){action(feeds,'giveFeed','basic',true);action(feeds,'rest','rest');}
    else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
+   if(houseRetry&&lowWeight){action(feeds,'mix','mix');}
    card.append(feeds);
    const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
    const free=feeds.querySelector('[data-feed=basic]');
@@ -2198,11 +2260,15 @@ function renderDialog(k){
   const extra=panel('house-extra-food','houseExtras');
   extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
   if(!retired&&available){
-   const other=el('div',null,'house-feeds');action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
+   const other=el('div',null,'house-feeds');if(!(houseRetry&&lowWeight))action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
   }
-  extra.append(el('p',t('measured')+': '+doc.range.map(localNumber).join('–')+' g. '+t('weightInfo')),el('p',t('dietInfo')));
-  for(const [key,href] of [['dietSource','https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung'],['weightSource','https://pmc.ncbi.nlm.nih.gov/articles/PMC9796486/#T1']]){
-   const link=el('a',t(key));link.href=href;link.target='_blank';link.rel='noopener noreferrer';const row=el('p');row.append(link);extra.append(row);
+  const species=panel('house-species','speciesInfo');
+  species.append(el('p',t({field:'speciesField',syrian:'speciesGold',roborovski:'speciesRobo',djungarian:'speciesDjung'}[doc.species])));
+  if(wild)species.append(source('fieldSource','https://www.bfn.de/artenportraits/cricetus-cricetus'));
+  else{
+   if(doc.species!=='syrian')species.append(el('p',t('speciesDwarfHome')));
+   species.append(el('p',t('speciesInside')),source('speciesSources',doc.species==='syrian'?'https://www.tierschutzbund.de/tiere-themen/haustiere/andere-haustiere/goldhamster/':'https://bmt-tierschutz.bmtev.de/lib_dateien/Flyer_Hamster_2025.pdf#page=1'));
+   extra.append(el('p',t('dietInfo')),source('dietSource','https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung'));
   }
   if((h.runs[fur]||0)>=6&&!retired){
    const details=panel('house-retirement','retire');
@@ -2213,7 +2279,7 @@ function renderDialog(k){
     const retire=el('button',t(retirementConfirm?'retireConfirm':'retire'));
     retire.onclick=()=>{
      if(retirementConfirm){houseStats.set(owner,{...h,retired:[...h.retired,fur]});write('house',[...houseStats]);setupProgress();}
-     retirementConfirm=!retirementConfirm;renderDialog('house');(m.querySelector('#house-retirement button')||m.querySelector('select')).focus();
+     retirementConfirm=!retirementConfirm;renderDialog('house');(m.querySelector('#house-retirement button')||$('house-scale-open')).focus();
     };
     details.append(retire);
     if(retirementConfirm){
@@ -2278,6 +2344,7 @@ function render(){
   lastReplayDraw=elapsed;
  }
 }
+$('andy-after-portrait').src=ANDY_PORTRAIT;
 $('mode').value=read('mode','solo');$('duel-count').value=String(read('duel-count',2));setupGuests();$('difficulty').value=difficultyFor(read('difficulty','normal'));$('course-length').value=lengthFor(read('course-length','short'));$('hamster').value=skinFor(read('hamster','Flocke'));$('hamster2').value=skinFor(read('hamster2','Pünktchen'));
 for(const id of ['name1','name2'])$(id).value=read(id,'');
 $('resume').hidden=!validResume(read('current',null));setTheme(read('theme','auto'));translate();requestAnimationFrame(frame);

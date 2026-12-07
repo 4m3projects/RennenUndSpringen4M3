@@ -178,7 +178,7 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
 }
 function hamsterScale(p,i,scale,iso){
  if(p.tunnel>=0)return Math.min(.57,scale*.73);
- return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+ return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Ähre'?1.23:p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
 }
 // A shared screen path keeps the talons and their passenger together.
 function carryFlight(p,anchor,w,h,direction){

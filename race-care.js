@@ -16,7 +16,11 @@ function pet(entry,fur){
  return {weight:clampInt(p?.weight,0,-8,8),energy:clampInt(p?.energy,100,0,100)};
 }
 const balance=entry=>clampInt(entry?.tokens,3,0,9999);
-const blocked=p=>p.energy<15||p.weight<=-7;
+const COMFORT_MIN=-2,COMFORT_MAX=2;
+function gate(p){return {lowWeight:p.weight<=-7,lowEnergy:p.energy<15};}
+const blocked=p=>{const {lowWeight,lowEnergy}=gate(p);return lowWeight||lowEnergy;};
+const weightBand=p=>p.weight<COMFORT_MIN?0:p.weight>COMFORT_MAX?2:1;
+const comfortRange=base=>[COMFORT_MIN,COMFORT_MAX].map(weight=>weightGrams({weight},base));
 function pace(p){
  const weightPenalty=p.weight>2?(p.weight-2)*.028:p.weight<-2?(-p.weight-2)*.018:0;
  const energyPenalty=Math.max(0,40-p.energy)*.003;
@@ -45,6 +49,6 @@ function raceResult(entry,fur,{courseLength,ratio,gain}){
  return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult,rationWait,FREE_RATION_MS};
+return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;

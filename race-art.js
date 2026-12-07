@@ -6,7 +6,8 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const palette={
  Flocke:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
  'Pünktchen':{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'},
- Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'}
+ Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
+ 'Ähre':{field:true,outline:'#392219',deep:'#482b1c',back:'#865029',gold:'#bf7c42',lit:'#e5ac64',cheek:'#fff4db',shadow:'#e8d2ba',ear:'#c98674',toe:'#fff7ed',iris:'#2f2418'}
 };
 const shape={
  body:new Path2D('M-34,-12 C-39,-18 -37,-28 -32,-35 C-27,-43 -18,-45 -7,-43 C3,-46 11,-44 16,-38 C23,-32 24,-21 18,-12 C13,-5 3,-4 -9,-5 C-18,-4 -30,-5 -34,-12Z'),
@@ -44,6 +45,7 @@ function face(c,p,kind,closed){
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
  // The lighter stripe on Bobby's forehead is also visible without a nameplate.
+ if(p.field)circle(c,11,-26,7.2,5.6,p.cheek,-.18);
  if(kind==='Flocke')path(c,shape.blaze,'#ffe3a7b3');
  ear(c,5,-46,-.38,p,false);
  if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
@@ -100,7 +102,8 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  paw(c,-20+swing,-3,swing*.026,style,true);paw(c,14-swing+reach,-4-reach,0.04,style,true);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
- path(c,shape.belly,grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
+ path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
+ if(style.field){circle(c,-24,-23,8,4.7,style.cheek,-.36);circle(c,-3,-18,6.6,4.3,style.cheek,.16);}
  path(c,shape.ridge,'#ffe9b680');
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1,-swing*.045,style,false);

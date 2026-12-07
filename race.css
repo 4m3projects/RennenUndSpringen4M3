@@ -184,3 +184,12 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 
 .ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
 .ration-status:empty{display:none}
+.care-gate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
+.care-gate p{margin:4px 0}
+.care-gate button{align-self:center}
+.care-gate button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
+@media(max-width:480px){.care-gate{grid-template-columns:1fr}.care-gate button{justify-self:start}}
+#andy-after{width:min(100%,30rem);display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #cfe5cc79;border-radius:10px;background:#1a3b33;font-size:.81rem;line-height:1.25;color:#effbf0}
+#andy-after img{border-radius:6px;flex:none}
+#andy-after p{margin:0}
+#andy-after strong{font-size:inherit}
