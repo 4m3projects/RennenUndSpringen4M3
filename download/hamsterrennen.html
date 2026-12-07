@@ -309,7 +309,7 @@ const ANDY_GUIDE={
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster ins Wasser.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft your hamster falls in.'],
- flax:['An den braunen Flachssamen stoppt dein Hamster kurz und knabbert. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stops briefly to nibble the brown flaxseeds. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
+ flax:['Dein Hamster hält am Flachshalm kurz an und knabbert die Samen direkt aus den Kapseln. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stops briefly to nibble seeds from the pods on the flax stalk. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
  sand:['An der Sandkuhle hält dein Hamster an. Tippe einmal ↓: Er wälzt sich einmal im Sand und kann danach mit → weiterlaufen.','Your hamster stops at the sand hollow. Tap ↓ once: it rolls in the sand, then you can press → to keep running.'],
  cat:['Die Katze schleicht, duckt sich und springt. Geschwindigkeit allein reicht nicht. Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis sie sich abwendet, und läufst mit → weiter.','The cat stalks, crouches, and pounces. Speed alone will not save you. Press ↓ at a tunnel entrance or green shelter. In the shelter, wait for the cat to turn away, then press → to run.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
@@ -777,16 +777,38 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  }
  ctx.restore();
 }
-function flaxArtwork(sc,x,z,scale){
- const [cx,cy]=sc(x,z,0);
- oval(cx,cy,20*scale,5*scale,'#61402266');
- for(const [dx,dz,angle] of [[-13,1,-.41],[-6,-2,.55],[4,2,-.18],[12,0,.63],[-1,-5,-.4],[8,-6,.2]]){
-  const [sx,sy]=sc(x+dx,z+dz,2+Math.abs(dz)*.6);
-  ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);
-  oval(0,0,6.6*scale,3.8*scale,'#643621');
-  oval(-.6*scale,-.8*scale,5.4*scale,2.6*scale,'#a86436');
-  oval(-1.5*scale,-1.7*scale,3.1*scale,.85*scale,'#e1aa6d');
+function flaxArtwork(sc,x,z,scale,p){
+ const nibbling=p.flaxUntil!=null||p.ghostNibble;
+ const sway=nibbling&&!reduced.matches?Math.sin(p.elapsed*24)*2.1:0;
+ const base=sc(x+38,z,0),joint=sc(x+35+sway*.5,z+3,19),tip=sc(x+24+sway,z+7,36);
+ const stroke=(color,width,a,b,c)=>line(color,Math.max(1.25,width*scale),g=>{
+  g.moveTo(...a);g.quadraticCurveTo(...b,...c);
+ });
+ oval(base[0],base[1],11*scale,3*scale,'#43312166');
+ stroke('#3a502d',3.3,base,joint,tip);
+ stroke('#b3b258',1.25,base,joint,tip);
+ for(const [u,v,h,tx,tz,th,dx,dz,dh] of [
+  [34,2,14,39,8,21,49,12,30],
+  [34,5,21,40,0,27,43,-5,36],
+  [29,6,29,25,11,34,17,13,38],
+  [30,3,26,26,0,25,20,-2,24]
+ ]){
+  const branch=sc(x+u+sway*.55,z+v,h),bend=sc(x+tx+sway*.8,z+tz,th),pod=sc(x+dx+sway,z+dz,dh);
+  stroke('#717c43',1.7,branch,bend,pod);
+  const a=Math.atan2(pod[1]-bend[1],pod[0]-bend[0]);
+  ctx.save();ctx.translate(...pod);ctx.rotate(a);
+  oval(0,0,6.6*scale,5.2*scale,'#684428');
+  oval(-.6*scale,-.8*scale,5.4*scale,4.2*scale,p.flaxEaten?'#af9565':'#c48842');
+  line(p.flaxEaten?'#694d3b':'#8c5a35',Math.max(.7,scale*.8),g=>{
+   g.moveTo(-4*scale,.9*scale);g.quadraticCurveTo(0,-2.8*scale,4.5*scale,-.4*scale);
+  });
+  if(!p.flaxEaten)oval(-1.5*scale,-1.7*scale,1.9*scale,.85*scale,'#f5cb85');
   ctx.restore();
+ }
+ for(const [lx,lz,lh,angle] of [[43,5,16,-.6],[30,1,13,.4]]){
+  const [a,b]=sc(x+lx,z+lz,lh);
+  ctx.save();ctx.translate(a,b);ctx.rotate(angle);
+  oval(0,0,8*scale,1.8*scale,'#85954c');ctx.restore();
  }
 }
 function sandArtwork(sc,at,z,scale,top,projected){
@@ -1026,7 +1048,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
-  for(const {i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i)+8:0,scale);
+  for(const {p,i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i):0,scale,p);
  }
  if(TRACK.sand>=x0&&TRACK.sand<=x1){
   for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
@@ -1269,7 +1291,7 @@ const RaceDemo = (() => {
   returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
-  flax:['Oben hält der Hamster zum Knabbern an den Flachssamen an.','On the surface the hamster stops to nibble on the flaxseeds.'],
+  flax:['Oben knabbert der Hamster die Samen direkt vom Flachshalm.','On the surface the hamster nibbles seeds straight off the flax stalk.'],
   sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
@@ -2015,7 +2037,7 @@ const words={
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
  course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
 
- flaxNibbling:['Knabbert Flachssamen …','Nibbling flaxseed …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
+ flaxNibbling:['Knabbert am Flachshalm …','Nibbling seeds from the flax stalk …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
  sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
  sandWhy:['Beim Wälzen im Sand und Ausschütteln pflegen Hamster ihr Fell. Der Zürcher Tierschutz empfiehlt je nach Art:','Rolling in sand and shaking it out helps hamsters groom. Zurich Animal Welfare recommends the following by species:'],
@@ -2580,7 +2602,7 @@ function refresh(){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
   const result=humans.map(p=>{
    const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
-   const extra=p.flaxEaten?' · '+t('flaxAte'):p.sandBathed?' · '+t('sandSpent'):'';
+   const extra=(p.flaxEaten?' · '+t('flaxAte'):'')+(p.sandBathed?' · '+t('sandSpent'):'');
    return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');

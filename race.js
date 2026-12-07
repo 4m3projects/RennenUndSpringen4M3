@@ -687,7 +687,7 @@ const words={
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
  course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
 
- flaxNibbling:['Knabbert Flachssamen …','Nibbling flaxseed …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
+ flaxNibbling:['Knabbert am Flachshalm …','Nibbling seeds from the flax stalk …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
  sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
  sandWhy:['Beim Wälzen im Sand und Ausschütteln pflegen Hamster ihr Fell. Der Zürcher Tierschutz empfiehlt je nach Art:','Rolling in sand and shaking it out helps hamsters groom. Zurich Animal Welfare recommends the following by species:'],
@@ -1252,7 +1252,7 @@ function refresh(){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
   const result=humans.map(p=>{
    const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
-   const extra=p.flaxEaten?' · '+t('flaxAte'):p.sandBathed?' · '+t('sandSpent'):'';
+   const extra=(p.flaxEaten?' · '+t('flaxAte'):'')+(p.sandBathed?' · '+t('sandSpent'):'');
    return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');

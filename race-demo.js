@@ -9,7 +9,7 @@ const RaceDemo = (() => {
   returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
-  flax:['Oben hält der Hamster zum Knabbern an den Flachssamen an.','On the surface the hamster stops to nibble on the flaxseeds.'],
+  flax:['Oben knabbert der Hamster die Samen direkt vom Flachshalm.','On the surface the hamster nibbles seeds straight off the flax stalk.'],
   sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']

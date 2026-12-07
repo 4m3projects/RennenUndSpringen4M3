@@ -117,16 +117,38 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  }
  ctx.restore();
 }
-function flaxArtwork(sc,x,z,scale){
- const [cx,cy]=sc(x,z,0);
- oval(cx,cy,20*scale,5*scale,'#61402266');
- for(const [dx,dz,angle] of [[-13,1,-.41],[-6,-2,.55],[4,2,-.18],[12,0,.63],[-1,-5,-.4],[8,-6,.2]]){
-  const [sx,sy]=sc(x+dx,z+dz,2+Math.abs(dz)*.6);
-  ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);
-  oval(0,0,6.6*scale,3.8*scale,'#643621');
-  oval(-.6*scale,-.8*scale,5.4*scale,2.6*scale,'#a86436');
-  oval(-1.5*scale,-1.7*scale,3.1*scale,.85*scale,'#e1aa6d');
+function flaxArtwork(sc,x,z,scale,p){
+ const nibbling=p.flaxUntil!=null||p.ghostNibble;
+ const sway=nibbling&&!reduced.matches?Math.sin(p.elapsed*24)*2.1:0;
+ const base=sc(x+38,z,0),joint=sc(x+35+sway*.5,z+3,19),tip=sc(x+24+sway,z+7,36);
+ const stroke=(color,width,a,b,c)=>line(color,Math.max(1.25,width*scale),g=>{
+  g.moveTo(...a);g.quadraticCurveTo(...b,...c);
+ });
+ oval(base[0],base[1],11*scale,3*scale,'#43312166');
+ stroke('#3a502d',3.3,base,joint,tip);
+ stroke('#b3b258',1.25,base,joint,tip);
+ for(const [u,v,h,tx,tz,th,dx,dz,dh] of [
+  [34,2,14,39,8,21,49,12,30],
+  [34,5,21,40,0,27,43,-5,36],
+  [29,6,29,25,11,34,17,13,38],
+  [30,3,26,26,0,25,20,-2,24]
+ ]){
+  const branch=sc(x+u+sway*.55,z+v,h),bend=sc(x+tx+sway*.8,z+tz,th),pod=sc(x+dx+sway,z+dz,dh);
+  stroke('#717c43',1.7,branch,bend,pod);
+  const a=Math.atan2(pod[1]-bend[1],pod[0]-bend[0]);
+  ctx.save();ctx.translate(...pod);ctx.rotate(a);
+  oval(0,0,6.6*scale,5.2*scale,'#684428');
+  oval(-.6*scale,-.8*scale,5.4*scale,4.2*scale,p.flaxEaten?'#af9565':'#c48842');
+  line(p.flaxEaten?'#694d3b':'#8c5a35',Math.max(.7,scale*.8),g=>{
+   g.moveTo(-4*scale,.9*scale);g.quadraticCurveTo(0,-2.8*scale,4.5*scale,-.4*scale);
+  });
+  if(!p.flaxEaten)oval(-1.5*scale,-1.7*scale,1.9*scale,.85*scale,'#f5cb85');
   ctx.restore();
+ }
+ for(const [lx,lz,lh,angle] of [[43,5,16,-.6],[30,1,13,.4]]){
+  const [a,b]=sc(x+lx,z+lz,lh);
+  ctx.save();ctx.translate(a,b);ctx.rotate(angle);
+  oval(0,0,8*scale,1.8*scale,'#85954c');ctx.restore();
  }
 }
 function sandArtwork(sc,at,z,scale,top,projected){
@@ -366,7 +388,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
-  for(const {i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i)+8:0,scale);
+  for(const {p,i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i):0,scale,p);
  }
  if(TRACK.sand>=x0&&TRACK.sand<=x1){
   for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
