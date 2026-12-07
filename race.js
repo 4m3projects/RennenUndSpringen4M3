@@ -851,7 +851,16 @@ function translate(){
  for(const b of document.querySelectorAll('[data-drive]')){b.lastElementChild.textContent=t(b.dataset.drive);b.setAttribute('aria-label',`${players[Number(b.dataset.player)]?.name}: ${t(b.dataset.drive)}`);}
  viewButtons();syncDifficultyFloor();setupProgress();refresh();
 }
-function viewButtons(){$('views').setAttribute('aria-label',t('view'));$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('#views button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+const setupViews=$('views').cloneNode(true);
+setupViews.id='setup-views';
+$('setup-view-row').append(setupViews);
+function viewButtons(){
+ for(const group of document.querySelectorAll('[data-race-views]')){
+  group.setAttribute('aria-label',t('view'));
+  for(const button of group.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
+ }
+ $('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;
+}
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
 function focusRace(){return raceFocusEnabled&&!$('game').hidden&&players.length>0;}
 function useStick(){return prefersStick(touchPref,hasSingleControl(),coarsePointer.matches);}
@@ -1221,7 +1230,7 @@ $('next-course').onclick=()=>{
   $('course').value=level+1;raceAgain(level+1);
  }
 };
-document.querySelectorAll('#views button[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();lastReplayDraw=-1;render();});
+document.querySelectorAll('[data-race-views] button[data-view]').forEach(b=>{b.type='button';b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();lastReplayDraw=-1;if(players.length)render();};});
 $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$('language').value;write('lang',lang);translate();if(open)renderDialog(title)};
 let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){

@@ -255,3 +255,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 }
 
 .game-dock:has(.dock-start:not([hidden])) .dock-right{justify-content:flex-end}
+
+.setup-view-row{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:12px}
+.setup-view-row>span{font-weight:750}
+#setup-views{flex-wrap:wrap}
+#setup-views button[aria-pressed=true]{background:var(--tile);border-color:var(--solid);font-weight:800}
