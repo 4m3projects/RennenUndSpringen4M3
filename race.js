@@ -580,7 +580,7 @@ const words={
  hamsterKiesel:['Goldbraun, helle Unterseite','Golden brown, light underside'],
  hamsterAehre:['Braun, weiß gefleckt, dunkler Bauch','Brown with white patches and a dark belly'],
  lock:['Gesperrt','Locked'],races:['Rennen beendet','Races finished'],older:['Erfahrener Rennhamster','Veteran racer'],
- andy:['Andy erklärt','Andy explains'],askAndy:['Andy fragen','Ask Andy'],andysNext:['Weiter','Next'],andysSkip:['Überspringen','Skip'],
+ andy:['Andy erklärt','Andy explains'],askAndy:['Andy fragen','Ask Andy'],andysBack:['Zurück','Back'],andysNext:['Weiter','Next'],andysSkip:['Überspringen','Skip'],
  examplePlay:['Beispiel abspielen','Play example'],exampleStop:['Beispiel stoppen','Stop example'],exampleAgain:['Beispiel erneut abspielen','Replay example'],
  andysDone:['Verstanden','Got it'],startIn:['Start in','Starting in'],go:['Los!','Go!'],
 
@@ -1259,29 +1259,41 @@ function guideSeenKey(course){
  const track=TRACKS[course];
  return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
 }
+const guideSound=RaceSound.create();
 let disposeExample=()=>{};
 function addGuideExample(parent,key){
  const clip=RaceDemo.make(key,skinFor(players[duel?.turn??0]?.fur??$('hamster').value),{racer,advance,birdFlight});
  if(!clip)return;
  const camera=view,caption=RaceDemo.captions[key][lang==='en'?1:0];
  const figure=el('figure',null,'andy-example'),canvas=el('canvas'),foot=el('figcaption');
- const action=el('button',t('examplePlay'));
- action.type='button';canvas.dataset.camera=camera;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',caption);
- foot.append(el('span',t(camera==='3d'?'three':camera)),action);
+ const action=el('button',t('examplePlay')),audio=el('button'),controls=el('div',null,'andy-example-controls');
+ action.type=audio.type='button';canvas.dataset.camera=camera;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',caption);
+ const updateAudio=()=>{audio.textContent=t(soundEnabled?'soundOn':'soundOff');audio.setAttribute('aria-pressed',String(soundEnabled));};
+ updateAudio();controls.append(action,audio);
+ foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
  const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
- const stop=()=>{cancelAnimationFrame(request);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
+ const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
  const tick=(now)=>{
   if(!figure.isConnected||!$('dialog').open){stop();return;}
   started??=now;
-  index=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));paint();
+  const next=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));
+  for(let i=Math.max(index+1,next-5);i<=next;i++){
+   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p))guideSound.play(cue);
+  }
+  index=next;paint();
   if(index<clip.frames.length-1)request=requestAnimationFrame(tick);else stop();
  };
  action.onclick=()=>{
   if(request){stop();return;}
-  index=0;played=true;action.textContent=t('exampleStop');request=requestAnimationFrame(tick);
+  index=0;played=true;guideSound.setEnabled(soundEnabled);guideSound.arm();
+  action.textContent=t('exampleStop');request=requestAnimationFrame(tick);
+ };
+ audio.onclick=()=>{
+  setRaceSound(!soundEnabled);updateAudio();
+  guideSound.setEnabled(!!request&&soundEnabled);if(request)guideSound.arm();
  };
  const observer=new ResizeObserver(paint);observer.observe(canvas);
  disposeExample=()=>{stop();observer.disconnect();};
@@ -1336,9 +1348,16 @@ function renderDialog(k){
   const step=steps[guide.step];
   bubble.append(el('strong','Andy'),el('p',ANDY_GUIDE[step][lang==='en'?1:0]));
   panel.append(pic,bubble);m.append(panel);addGuideExample(m,step);m.append(el('small',(guide.step+1)+' / '+steps.length));
-  const last=guide.step+1===steps.length;
-  button(last?'andysDone':'andysNext',()=>{if(last)releaseGuide();else{guide.step++;renderDialog('andy');$('modal').querySelector('.andy-advance').focus()}},true).classList.add('andy-advance');
-  button('andysSkip',releaseGuide);
+  const last=guide.step+1===steps.length,actions=el('div',null,'andy-actions');
+  const move=(delta)=>{
+   guide.step+=delta;renderDialog('andy');
+   $('modal').querySelector(delta<0&&guide.step>0?'.andy-back':'.andy-advance').focus();
+  };
+  if(guide.step>0){
+   const back=button('andysBack',()=>move(-1));back.classList.add('andy-back');actions.append(back);
+  }
+  const next=button(last?'andysDone':'andysNext',()=>{if(last)releaseGuide();else move(1);},true);
+  next.classList.add('andy-advance');actions.append(next,button('andysSkip',releaseGuide));m.append(actions);
  }
  if(k==='house'){
   const owner=houseOwner??setupProfile(0),h=houseEntry(owner);

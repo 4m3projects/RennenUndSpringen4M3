@@ -270,3 +270,6 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .andy-example figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;color:var(--muted);font-size:.87rem}
 .andy-example figcaption button{min-height:44px}
 .andy-example ~ small{margin-bottom:5px}
+
+.andy-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.andy-example-controls{display:flex;flex-wrap:wrap;gap:4px 6px}
