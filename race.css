@@ -173,12 +173,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media(min-width:570px){
  .house-scale-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
 }
-#race-points{font-weight:760;white-space:nowrap;color:var(--fg)}
-#point-note{position:absolute;z-index:2;inset:auto auto 12px 12px;border-radius:99px;background:#144637;color:#fff;padding:6px 10px;font-size:.81rem;line-height:1.2;font-weight:780;pointer-events:none}
-#overlay:not([hidden])~#point-note{display:none}
 .house-points{font-weight:740;margin-block:3px 4px;color:var(--fg)}
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
- #game[data-race-focus] #point-note{inset:auto auto max(56px,calc(env(safe-area-inset-bottom) + 52px)) max(8px,env(safe-area-inset-left))}
  #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
 }
 
@@ -198,3 +194,17 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #modal button.danger{color:#982a2a;border-color:#ab4949}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #modal button.danger{color:#ffb1ad;border-color:#ca736e}}
 :root[data-theme=dark] #modal button.danger{color:#ffb1ad;border-color:#ca736e}
+
+#board-players{position:absolute;inset:0;pointer-events:none;z-index:1;--board-top:7px;line-height:1.15}
+#overlay:not([hidden])~#board-players{display:none}
+.board-player{position:absolute;top:var(--board-top);max-width:49%;display:grid;justify-items:start;gap:3px}
+#board-you{inset-inline-start:8px}
+#board-opponent{inset-inline-end:8px;justify-items:end}
+#game[data-view=side][data-lanes="2"] #board-opponent{top:calc(50% + 6px);inset-inline-end:auto;inset-inline-start:8px;justify-items:start}
+.board-player :is(strong,small,span){display:block;font-size:.81rem;font-weight:760;color:#fff;background:#173248ed;border-radius:8px;padding:4px 7px;max-width:100%;overflow-wrap:anywhere}
+.board-player small{font-variant-numeric:tabular-nums;background:#174837ed}
+.board-player span{background:#236448}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #board-players{--board-top:max(66px,calc(env(safe-area-inset-top) + 60px))}
+ #game[data-race-focus] #duel-turn{display:none}
+}

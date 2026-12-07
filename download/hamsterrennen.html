@@ -189,12 +189,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media(min-width:570px){
  .house-scale-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
 }
-#race-points{font-weight:760;white-space:nowrap;color:var(--fg)}
-#point-note{position:absolute;z-index:2;inset:auto auto 12px 12px;border-radius:99px;background:#144637;color:#fff;padding:6px 10px;font-size:.81rem;line-height:1.2;font-weight:780;pointer-events:none}
-#overlay:not([hidden])~#point-note{display:none}
 .house-points{font-weight:740;margin-block:3px 4px;color:var(--fg)}
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
- #game[data-race-focus] #point-note{inset:auto auto max(56px,calc(env(safe-area-inset-bottom) + 52px)) max(8px,env(safe-area-inset-left))}
  #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
 }
 
@@ -215,13 +211,27 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #modal button.danger{color:#ffb1ad;border-color:#ca736e}}
 :root[data-theme=dark] #modal button.danger{color:#ffb1ad;border-color:#ca736e}
 
+#board-players{position:absolute;inset:0;pointer-events:none;z-index:1;--board-top:7px;line-height:1.15}
+#overlay:not([hidden])~#board-players{display:none}
+.board-player{position:absolute;top:var(--board-top);max-width:49%;display:grid;justify-items:start;gap:3px}
+#board-you{inset-inline-start:8px}
+#board-opponent{inset-inline-end:8px;justify-items:end}
+#game[data-view=side][data-lanes="2"] #board-opponent{top:calc(50% + 6px);inset-inline-end:auto;inset-inline-start:8px;justify-items:start}
+.board-player :is(strong,small,span){display:block;font-size:.81rem;font-weight:760;color:#fff;background:#173248ed;border-radius:8px;padding:4px 7px;max-width:100%;overflow-wrap:anywhere}
+.board-player small{font-variant-numeric:tabular-nums;background:#174837ed}
+.board-player span{background:#236448}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #board-players{--board-top:max(66px,calc(env(safe-area-inset-top) + 60px))}
+ #game[data-race-focus] #duel-turn{display:none}
+}
+
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
 <form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="difficulty-floor-note"></small><small id="reset-note" role="status" hidden></small><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
-<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small><small id="race-points"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="point-note" role="status" hidden></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><div id="board-players" hidden><div id="board-you" class="board-player"><strong id="board-you-name"></strong><small id="race-points"></small><span id="point-note" role="status" hidden></span></div><div id="board-opponent" class="board-player" hidden><strong id="board-opponent-name"></strong><small id="race-points-opponent"></small><span id="point-note-opponent" role="status" hidden></span></div></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
@@ -288,14 +298,25 @@ function feed(entry,fur,kind,now=Date.now()){
  return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
   ...(kind==='basic'?{freeRationAt:{...entry?.freeRationAt,[fur]:now}}:{})};
 }
+const CHECK_AFTER_RACES=3;
+function weighStatus(entry,fur){
+ const record=entry?.weighing?.[fur],races=clampInt(record?.races,0,0,CHECK_AFTER_RACES);
+ const checked=Number.isFinite(record?.lastWeight),fresh=checked&&races===0;
+ return {races,fresh,checked,lastWeight:checked?clampInt(record.lastWeight,0,-8,8):null,
+  due:races>=CHECK_AFTER_RACES||gate(pet(entry,fur)).lowWeight&&!fresh};
+}
+function weigh(entry,fur){
+ return {...entry,weighing:{...entry?.weighing,[fur]:{races:0,lastWeight:pet(entry,fur).weight}}};
+}
 function raceResult(entry,fur,{courseLength,ratio,gain}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
  const spent=Math.round(base*(.3+.7*clamp(ratio,0,1)));
+ const record=weighStatus(entry,fur),weighing={...entry?.weighing,[fur]:{races:Math.min(CHECK_AFTER_RACES,record.races+1),lastWeight:record.lastWeight}};
  const used=ratio>.7&&(courseLength==='long'||courseLength==='veryLong')?2:1;
- return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
+ return {...entry,weighing,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS};
+return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;
 
@@ -1493,6 +1514,7 @@ const words={
  tokens:['Futterpunkte','Food points'],pointsShort:['Punkte','Points'],runPoints:['in diesem Lauf','this run'],pointGain:['Futterpunkte verdient','food points earned'],
  climbPoint:['Kiste geschafft','Crate cleared'],tunnelPoint:['Tunnel geschafft','Tunnel cleared'],wheelPoint:['Laufrad geschafft','Wheel cleared'],bridgePoint:['Floß geschafft','Raft crossed'],
  pointsGuide:['Pro Kiste, Tunnel, Laufrad oder Floß gibt es einmal +1 Punkt. Im Ziel bekommst du +2, für die erreichte Zielzeit zusätzlich +2. Am Rennende wandern die Punkte ins Mehrkammernhaus.','Earn +1 once for each crate, tunnel, wheel or raft crossed; +2 at the finish and +2 more for meeting the target time. Your points go to the multi-chamber house when the race ends.'],
+ boardYou:['Du','You'],boardComputer:['Computergegner','Computer opponent'],boardTurn:['Läuft gerade','Racing now'],
  pointSpend:['Körnermischung und Gemüse ziehen Punkte vom Vorrat ab. Die Grundportion und Ausruhen sind kostenlos.','Seed mix and vegetables use your points. A basic ration and resting are free.'],
  foodSpent:['Punkte ausgegeben','points spent'],
  energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
@@ -1537,6 +1559,14 @@ const words={
  careTooTired:['hat zu wenig Kraft. Lass ihn ausruhen oder gib ihm Futter.','does not have enough energy. Let it rest or give it food.'],
  careWait:['Wenn deine Punkte nicht reichen, warte auf die nächste Gratisportion.','If you do not have enough points, wait for the next free ration.'],
  careNoWeigh:['Wiegen ist dafür nicht nötig.','You do not need to weigh your hamster to continue.'],
+ checkNow:['Jetzt wiegen','Weigh now'],
+ checkNeeded:['Gewicht prüfen, bevor es weitergeht','Check weight before the next race'],
+ checkRuns:['ist schon drei Läufe seit der letzten Kontrolle gelaufen. Wiege deinen Hamster, bevor er wieder startet.','has run three races since the last check. Weigh your hamster before it races again.'],
+ checkSuspect:['war viel unterwegs. Wiege deinen Hamster, bevor er wieder startet.','has been busy racing. Weigh your hamster before it races again.'],
+ checkRoutine:['Andy: Nach drei Läufen schauen wir wieder auf die Waage.','Andy: We check the scale again after three races.'],
+ checkUntested:['Gewicht noch nicht geprüft','Weight not checked yet'],
+ checkLast:['Zuletzt gewogen','Last measured'],
+ weighNeededOptional:['Die Waage prüft das Gewicht. Für eine reine Kraftpause ist Wiegen nicht nötig.','The scale checks weight. Weighing is not necessary if your hamster only needs to recover energy.'],
  chamberInfo:['Warum ein Mehrkammernhaus?','Why a multi-chamber house?'],
  chamberRooms:['Das Haus hat mehrere getrennte Kammern. So kann der Hamster in einer Kammer schlafen und in einer anderen seine Vorräte lagern.','The house has separate chambers, so the hamster can sleep in one and store its food in another.'],
  chamberSupport:['Das Haus darf beim Buddeln nicht absacken oder kippen. Bei tiefer Einstreu sind feste Stützen bis zur Bodenplatte eine Möglichkeit. So trägt die Einstreu nicht das Gewicht.','The house should not sink or tip while the hamster digs. With deep bedding, secure supports resting on the enclosure base are one option. The bedding then does not bear the weight.'],
@@ -1704,9 +1734,9 @@ function houseEntry(owner){
  return {...entry,runs:entry.runs??{},retired:Array.isArray(entry.retired)?entry.retired:[],care:entry.care??{}};
 }
 function careText(owner,fur){
- const p=RaceCare.pet(houseEntry(owner),fur),condition=p.weight>2?'over':p.weight<-2?'under':'well';
- const gate=RaceCare.gate(p);
- return t('energy')+': '+p.energy+' % · '+t(condition)+(gate.lowWeight?' · '+t('needsFood'):gate.lowEnergy?' · '+t('houseNeedsRest'):'');
+ const house=houseEntry(owner),p=RaceCare.pet(house,fur),check=RaceCare.weighStatus(house,fur),gate=RaceCare.gate(p);
+ const note=check.due?'checkNeeded':gate.lowEnergy?'houseNeedsRest':!check.checked?'checkUntested':null;
+ return t('energy')+': '+p.energy+' %'+(note?' · '+t(note):'');
 }
 function updateCareNote(){
  const who=setupProfile(0),fur=skinFor($('hamster').value);
@@ -1755,7 +1785,7 @@ function updateSetupTarget(){
  $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key,size)),idealLabel(course,size),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
 const raceSound=RaceSound.create(), reduceRaceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0,pointNoticeUntil=0;
+let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0,pointNoticeUntil=[0,0];
 raceSound.setEnabled(soundEnabled);
 function updateSoundToggle(){
  const b=$('race-sound'),label=t(soundEnabled?'soundOn':'soundOff');
@@ -1787,7 +1817,10 @@ function advanceWithRaceSound(p,dt,input){
  const was=RaceSound.snapshot(p),obstacle={drop:p.drop,tunnel:p.tunnel,wheel:p.wheel,bridge:p.bridge};
  advance(p,dt,input);
  const earned=collectRacePoint(obstacle,p);
- if(earned){$('point-note').textContent='+1 · '+t(earned);$('point-note').hidden=false;pointNoticeUntil=elapsed+1.25;raceSound.play('point');}
+ if(earned){
+  const lane=!duel&&p===players[1]?1:0,note=$(lane?'point-note-opponent':'point-note');
+  note.textContent='+1 · '+t(earned);note.hidden=false;pointNoticeUntil[lane]=elapsed+1.25;raceSound.play('point');
+ }
  const cues=RaceSound.transitions(was,p);
  for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
 
@@ -1904,7 +1937,7 @@ function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!player
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
 function start(resume,restart=false){
- $('race-confetti').replaceChildren();$('point-note').hidden=true;pointNoticeUntil=0;chimeNumber=0;
+ $('race-confetti').replaceChildren();$('point-note').hidden=true;$('point-note-opponent').hidden=true;pointNoticeUntil=[0,0];chimeNumber=0;
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
  const previousTrack=TRACK;
@@ -1925,8 +1958,8 @@ function start(resume,restart=false){
  if(!resume||restart){
   for(const [i,p] of candidate.entries()){
    if(p.cpu)continue;
-   const owner=runnerProfile(p,i),state=RaceCare.pet(houseEntry(owner),p.fur);
-   if(RaceCare.blocked(state)){TRACK=previousTrack;openHouse(owner,p.fur,'',undefined,{name:p.name,run:()=>start(resume,restart)});return;}
+   const owner=runnerProfile(p,i),entry=houseEntry(owner),state=RaceCare.pet(entry,p.fur);
+   if(RaceCare.blocked(state)||RaceCare.weighStatus(entry,p.fur).due){TRACK=previousTrack;openHouse(owner,p.fur,'',undefined,{name:p.name,run:()=>start(resume,restart)});return;}
    p.raceFit=RaceCare.pace(state);
   }
  }
@@ -1970,6 +2003,26 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
   }$('runners').append(box);ui[index]=stat;
  });
 }
+function updateBoardPlayers(done,handoff){
+ $('board-players').hidden=done||handoff;
+ const second=!duel&&players[1];$('board-opponent').hidden=!second;
+ const lanes=[[players[duel?.turn??0],duel?.turn??0,$('board-you-name'),$('race-points'),$('point-note')]];
+ if(second)lanes.push([second,1,$('board-opponent-name'),$('race-points-opponent'),$('point-note-opponent')]);
+ lanes.forEach(([p,index,title,badge,note],lane)=>{
+  const role=p.cpu?t('boardComputer'):duel?t('boardTurn'):lane||second&&!second.cpu?t('player')+' '+(lane+1):t('boardYou');
+  const label=role+' · '+p.name+(p.fur!==p.name?' ('+p.fur+')':'');
+  if(title.textContent!==label)title.textContent=label;
+  badge.hidden=p.cpu;
+  if(!p.cpu){
+   const balance=RaceCare.balance(houseEntry(runnerProfile(p,index))),earned=p.rewards?.length||0;
+   const txt=t('pointsShort')+': '+balance+(earned?' +'+earned:'');
+   if(badge.textContent!==txt)badge.textContent=txt;
+   const hint=t('tokens')+': '+balance+(earned?' +'+earned+' '+t('runPoints'):'');
+   if(badge.getAttribute('aria-label')!==hint)badge.setAttribute('aria-label',hint);
+  }
+  if(done||handoff||elapsed>=pointNoticeUntil[lane])note.hidden=true;
+ });
+}
 function refresh(){
  if(!players.length)return;
  syncTouch();
@@ -1999,13 +2052,10 @@ function refresh(){
  const startText=t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
- const runner=players[duel?.turn??0],runnerHouse=houseEntry(runnerProfile(runner,duel?.turn??0));
+ const runner=players[duel?.turn??0];
  const advice=(done||handoff)&&runner.caught&&!runner.cpu?t(runner.failure==='water'?'andyWater':'andyEagle'):'';
  $('andy-after').hidden=!advice;if($('andy-after-tip').textContent!==advice)$('andy-after-tip').textContent=advice;
- const earned=runner.rewards?.length||0,txt=t('pointsShort')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned:'');
- const badge=$('race-points');badge.hidden=done;if(badge.textContent!==txt)badge.textContent=txt;
- badge.setAttribute('aria-label',t('tokens')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned+' '+t('runPoints'):''));
- if(done||handoff||elapsed>=pointNoticeUntil)$('point-note').hidden=true;
+ updateBoardPlayers(done,handoff);
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
  const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):players.every(p=>p.finished!==null)&&Math.abs(players[0].finished-players[1].finished)<.001?t('tie'):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
@@ -2073,6 +2123,7 @@ function updateReplayMenu(reset=true){
 }
 function handOver(){
  if(!needsHandoff())return;
+ pointNoticeUntil=[0,0];
  clearInputs();duel.turn++;elapsed=0;last=0;savedAt=0;countdown=3;goTimer=0;paused=false;
  RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],0,true);
  updateReplayMenu();buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
@@ -2196,6 +2247,7 @@ function localNumber(n){return String(n).replace('.',lang==='de'?',':'.');}
 function openHouse(owner,fur,notice='',event,retry=null){
  houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;houseRetry=retry;
  hasWeighed=false;retirementConfirm=false;openDialog('house',event);
+ if(retry&&RaceCare.weighStatus(houseEntry(owner),houseSelected).due)$('house-scale-open').focus();
 }
 function renderDialog(k){
  clearInterval(rationTicker);rationTicker=0;
@@ -2216,7 +2268,7 @@ function renderDialog(k){
  if(k==='house'){
   const owner=houseOwner??setupProfile(0),h=houseEntry(owner);
   const fur=houseSelected,doc=HAMSTERS[fur],state=RaceCare.pet(h,fur),retired=h.retired.includes(fur),available=availableSkin(owner,fur);
-  const weightIndex=RaceCare.weightBand(state),weightNames=['weightLight','weightFine','weightHeavy'];
+  const check=RaceCare.weighStatus(h,fur),weightIndex=RaceCare.weightBand(state),weightNames=['weightLight','weightFine','weightHeavy'];
   const targetRange=RaceCare.comfortRange(doc.grams).map(localNumber).join('–')+' g';
   const wild=doc.species==='field',source=(key,href)=>{const a=el('a',t(key));a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;};
   const profileSource='https://ffh-arten.naturschutzinformationen.nrw.de/ffh-arten/de/arten/gruppe/saeugetiere/kurzbeschreibung/152014';
@@ -2229,19 +2281,25 @@ function renderDialog(k){
    const picture=el('canvas');picture.width=240;picture.height=115;picture.className='house-scale';picture.setAttribute('aria-hidden','true');
    reading.append(picture,el('small',t('gameWeightBand')+': '+targetRange));drawScale(picture,fur,hasWeighed,state);
    const comparison=el('details',null,'house-extra');comparison.append(el('summary',t('scaleRanges')),realWeight(),source('weightRef',wild?profileSource:studySource));m.append(comparison);
+   const trueRange=el('small',t(wild?'fieldWeight':'petWeight')+': '+doc.range.map(localNumber).join('–')+' g · '+t('weightCompareNote'));
    const step=el('h3',t('houseStep1')),out=el('p',null,'scale-result'),advice=el('p',t('houseWeighPrompt'));
    const status=el('div');status.setAttribute('role','status');status.append(step,out,advice);
    const actions=el('div',null,'house-feeds');
    const weigh=el('button',t('weigh'),'primary'),back=el('button',t('houseBack'));weigh.id='weigh';back.id='house-back';
-   actions.append(weigh,back);instructions.append(status,actions,el('small',t('houseScaleHint')));
+   actions.append(weigh,back);instructions.append(status,actions,el('small',t('weighNeededOptional')));
    const measured=()=>{
     step.textContent=t('houseStep2');
     out.textContent=t('weight')+': '+localNumber(RaceCare.weightGrams(state,doc.grams))+' g · '+t(weightNames[weightIndex]);
     advice.textContent=t(weightIndex===0?'houseLow':weightIndex===2?'houseHeavy':'houseFine');
-    weigh.hidden=true;back.classList.add('primary');
+    weigh.hidden=true;back.classList.add('primary');reading.append(trueRange);
    };
-   weigh.onclick=()=>{hasWeighed=true;drawScale(picture,fur,true,state);measured();back.focus();};
-   back.onclick=()=>{houseScreen='overview';renderDialog('house');(m.querySelector('[data-feed=basic]:not(:disabled)')||$('house-scale-open')).focus();};
+   weigh.onclick=()=>{
+    houseStats.set(owner,RaceCare.weigh(houseEntry(owner),fur));write('house',[...houseStats]);setupProgress();
+    hasWeighed=true;drawScale(picture,fur,true,state);measured();back.focus();
+   };
+   back.onclick=()=>{houseScreen='overview';renderDialog('house');const go=$('care-continue');
+    (go&&!go.disabled?go:m.querySelector('[data-feed=basic]:not(:disabled)')||$('house-scale-open')).focus();
+   };
    if(hasWeighed)measured();
    return;
   }
@@ -2250,14 +2308,15 @@ function renderDialog(k){
    const gate=el('section',null,'care-gate');m.append(gate);
    const explanation=el('div');explanation.setAttribute('role','status');
    explanation.append(el('strong',t('careBlocked')+' · '+houseRetry.name));
-   if(lowWeight)explanation.append(el('p',houseRetry.name+' '+t('careTooLight')));
+   if(check.due)explanation.append(el('p',houseRetry.name+' '+t(check.races>=RaceCare.CHECK_AFTER_RACES?'checkRuns':'checkSuspect')));
+   else if(lowWeight)explanation.append(el('p',houseRetry.name+' '+t('careTooLight')));
    if(lowEnergy)explanation.append(el('p',houseRetry.name+' '+t('careTooTired')));
-   if(!lowWeight&&!lowEnergy)explanation.append(el('p',t('careReady')));
-   else{
+   if(!lowWeight&&!lowEnergy&&!check.due)explanation.append(el('p',t('careReady')));
+   else if(!check.due){
     if(lowWeight&&RaceCare.rationWait(h,fur)>0&&RaceCare.balance(h)<RaceCare.MENU.mix.cost)explanation.append(el('p',t('careWait')));
     explanation.append(el('small',t('careNoWeigh')));
    }
-   const resume=el('button',t('careGo'),'primary');resume.id='care-continue';resume.disabled=lowWeight||lowEnergy;
+   const resume=el('button',t('careGo'),'primary');resume.id='care-continue';resume.disabled=lowWeight||lowEnergy||check.due;
    resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
    gate.append(explanation,resume);
   }
@@ -2267,7 +2326,7 @@ function renderDialog(k){
   label.append(s);if(!houseRetry)m.append(label);
   const heading=el('h3',fur+' · '+t(doc.species));m.append(heading);
   const card=el('div',null,'house-status');m.append(card);
-  const title=el('strong',t(retired?'retired':!available?'lock':state.weight<-2?'needsFood':state.energy<40?'houseNeedsRest':'houseReady'));
+  const title=el('strong',t(retired?'retired':!available?'lock':check.due?'checkNeeded':check.fresh&&state.weight<-2?'needsFood':state.energy<40?'houseNeedsRest':'houseReady'));
   card.append(title,el('small',t('tokens')+': '+RaceCare.balance(h),'house-points'));
   if(houseNotice){const notice=el('p',houseNotice);notice.setAttribute('role','status');card.append(notice);}
   if(retired)card.append(el('p',fur+' '+t('retireStory')));
@@ -2275,10 +2334,16 @@ function renderDialog(k){
   else{
    const strength=el('label',t('energy')+' · '+state.energy+' %','house-meter'),meter=el('meter');
    meter.min=0;meter.max=100;meter.low=40;meter.high=72;meter.optimum=100;meter.value=state.energy;strength.append(meter);card.append(strength);
-   const scale=el('div',null,'house-weight');scale.setAttribute('role','img');scale.setAttribute('aria-label',t('weight')+': '+t(weightNames[weightIndex]));
-   for(const [i,key] of weightNames.entries()){const cell=el('span',t(key));if(i===weightIndex){cell.setAttribute('data-selected','');cell.prepend('● ');}scale.append(cell);}
-   card.append(el('small',t('weight')),scale);
-   card.append(el('p',t(state.weight<-2?'houseFeed':state.weight>2?'houseHeavy':state.energy>=72?'houseFull':'houseRest')));
+   if(check.fresh){
+    const scale=el('div',null,'house-weight');scale.setAttribute('role','img');scale.setAttribute('aria-label',t('weight')+': '+t(weightNames[weightIndex]));
+    for(const [i,key] of weightNames.entries()){const cell=el('span',t(key));if(i===weightIndex){cell.setAttribute('data-selected','');cell.prepend('● ');}scale.append(cell);}
+    card.append(el('small',t('weight')),scale);
+    card.append(el('p',t(state.weight<-2?'houseFeed':state.weight>2?'houseHeavy':state.energy>=72?'houseFull':'houseRest')));
+   }else{
+    card.append(el('p',check.checked?t('checkLast')+': '+localNumber(RaceCare.weightGrams({weight:check.lastWeight},doc.grams))+' g':t('checkUntested')));
+   }
+   card.append(el('small',t('checkRoutine')));
+
   }
   const action=(parent,key,kind,primary=false)=>{
    const b=el('button',t(key),primary?'primary':null);b.type='button';b.dataset.feed=kind;
@@ -2292,7 +2357,7 @@ function renderDialog(k){
    };
    parent.append(b);
   };
-  if(!retired&&available){
+  if(!retired&&available&&!(houseRetry&&check.due)){
    const feeds=el('div',null,'house-feeds');
    const recommendFood=state.weight<-2||state.energy<40&&weightIndex!==2;
    if(recommendFood){action(feeds,'giveFeed','basic',true);action(feeds,'rest','rest');}
@@ -2314,11 +2379,11 @@ function renderDialog(k){
    const details=el('details',null,'house-extra');details.id=id;details.open=openPanels.has(id);
    details.append(el('summary',t(key)));m.append(details);return details;
   };
-  const goScale=el('button',t('houseScale'));goScale.id='house-scale-open';
+  const goScale=el('button',t(check.due?'checkNow':'houseScale'),check.due?'primary':null);goScale.id='house-scale-open';
   goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(hasWeighed?'house-back':'weigh')).focus();};m.append(goScale);
   const extra=panel('house-extra-food','houseExtras');
   extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
-  if(!retired&&available){
+  if(!retired&&available&&!(houseRetry&&check.due)){
    const other=el('div',null,'house-feeds');if(!(houseRetry&&lowWeight))action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
   }
   const chambers=panel('house-chambers','chamberInfo');

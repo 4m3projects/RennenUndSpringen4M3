@@ -412,3 +412,16 @@ test('difficulty cannot go below the played level without a reset',()=>{
  assert.equal(respectDifficultyFloor('extreme','hard'),'extreme');
  assert.equal(respectDifficultyFloor('easy','extreme'),'extreme');
 });
+
+test('weighing is required after three races or when an unmeasured hamster may be too light',()=>{
+ const care=require('./race-care');let h={};
+ assert.equal(care.weighStatus(h,'Flocke').due,false);
+ for(let i=1;i<=3;i++){
+  h=care.raceResult(h,'Flocke',{courseLength:'short',ratio:1,gain:0});
+  assert.equal(care.weighStatus(h,'Flocke').due,i===3);
+ }
+ h=care.weigh(h,'Flocke');assert.deepEqual(care.weighStatus(h,'Flocke'),{checked:true,fresh:true,due:false,lastWeight:-3,races:0});
+ const cold={care:{Flocke:{energy:60,weight:-7}}};assert.equal(care.weighStatus(cold,'Flocke').due,true);
+ assert.equal(care.weighStatus(care.weigh(cold,'Flocke'),'Flocke').due,false);
+ assert.equal(care.weighStatus(h,'Ähre').due,false);
+});

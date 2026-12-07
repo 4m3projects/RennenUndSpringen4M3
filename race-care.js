@@ -42,13 +42,24 @@ function feed(entry,fur,kind,now=Date.now()){
  return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
   ...(kind==='basic'?{freeRationAt:{...entry?.freeRationAt,[fur]:now}}:{})};
 }
+const CHECK_AFTER_RACES=3;
+function weighStatus(entry,fur){
+ const record=entry?.weighing?.[fur],races=clampInt(record?.races,0,0,CHECK_AFTER_RACES);
+ const checked=Number.isFinite(record?.lastWeight),fresh=checked&&races===0;
+ return {races,fresh,checked,lastWeight:checked?clampInt(record.lastWeight,0,-8,8):null,
+  due:races>=CHECK_AFTER_RACES||gate(pet(entry,fur)).lowWeight&&!fresh};
+}
+function weigh(entry,fur){
+ return {...entry,weighing:{...entry?.weighing,[fur]:{races:0,lastWeight:pet(entry,fur).weight}}};
+}
 function raceResult(entry,fur,{courseLength,ratio,gain}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
  const spent=Math.round(base*(.3+.7*clamp(ratio,0,1)));
+ const record=weighStatus(entry,fur),weighing={...entry?.weighing,[fur]:{races:Math.min(CHECK_AFTER_RACES,record.races+1),lastWeight:record.lastWeight}};
  const used=ratio>.7&&(courseLength==='long'||courseLength==='veryLong')?2:1;
- return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
+ return {...entry,weighing,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS};
+return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;
