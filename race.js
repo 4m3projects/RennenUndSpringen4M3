@@ -6,12 +6,12 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],flax:480,speed:188},
  {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],sand:873,tunnels:[[1430,1520]],speed:188},
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
- {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
+ {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],flax:470,sand:1130,speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
- {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],speed:188},
- {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678]},
- {finish:3130,speed:188,ledges:[[215,305,60],[1290,1390,70],[2810,2920,77]],tunnels:[[870,1190],[2490,2720]],wheels:[500,2280],bridges:[[1510,1695]],cats:[[900,1130,928],[1900,2130,1932]],hides:[928,1932],sand:738},
- {finish:3720,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2550,2830]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:790}
+ {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],sand:392,speed:188},
+ {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678],flax:1560,wheels:[1780]},
+ {finish:3130,speed:188,ledges:[[215,305,60],[1290,1390,70],[2810,2920,77]],tunnels:[[870,1190],[2490,2720],[1870,2175]],wheels:[500,2280],bridges:[[1510,1695]],cats:[[900,1130,928],[1900,2130,1932]],hides:[928,1932],sand:738},
+ {finish:3720,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175}
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
 const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
@@ -76,6 +76,8 @@ const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
 const FLAX_PAUSE=1.05,FLAX_REACH=22,SAND_PAUSE=1.10,SAND_REACH=29;
+const sandReady=(p,track)=>!p.sandBathed&&p.sandUntil==null&&p.y===0&&Math.abs(p.x-track.sand)<=SAND_REACH;
+const tunnelEntry=(p,track)=>track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
 const WHEEL_EXIT=86;
 const WHEEL_HOLD_SECONDS=3;
 const WHEEL_TAP_GAIN=.17;
@@ -95,10 +97,10 @@ function raftPose(sec,k,a,b){
 }
 function atGate(x,g){return Math.abs(x-(g-WALL_DISTANCE))<.055;}
 const TARGETS=Object.freeze({
- easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82,37,55,69]),
- normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67,30,46,57]),
- hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58,24,38,47]),
- extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49,19.5,32,39])
+ easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82,40,55,69]),
+ normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67,32,46,57]),
+ hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58,26,38,47]),
+ extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49,22,32,39])
 });
 const difficultyFor=value=>Object.hasOwn(TARGETS,value)?value:'normal';
 const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
@@ -180,6 +182,7 @@ function validResume(a){
   if(!index(p.cat??-1,track.cats?.length||0)||!index(p.catCover??-1,track.cats?.length||0))return null;
   if(p.cat>=0&&!Number.isFinite(p.catAt))return null;
   if(p.catCover>=0&&(!p.hidden||!Number.isFinite(p.catHideUntil)))return null;
+  if(p.catTurn!=null&&(!index(p.catTurn.zone,track.cats?.length||0)||p.catTurn.zone<0||!Number.isFinite(p.catTurn.at)||!Number.isFinite(p.catTurn.x)))return null;
   if(p.catPassed!=null&&(!Array.isArray(p.catPassed)||p.catPassed.length>(track.cats?.length||0)||!p.catPassed.every(k=>k>=0&&index(k,track.cats.length))))return null;
   if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
   if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
@@ -233,7 +236,8 @@ function restoreRacer(p){
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
-const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=.72,CAT_EXIT_TIME=1.62;
+const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=1.62;
+const CAT_HIDE_REACH=18;
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=2.15;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
@@ -288,15 +292,43 @@ function safeForBridge(p,track,pace){
  return true;
 }
 function catCoverAt(p,track){
- return (track.cats||[]).findIndex(([, ,spot],k)=>!p.catPassed?.includes(k)&&Math.abs(p.x-spot)<18);
+ return (track.cats||[]).findIndex(([, ,spot],k)=>!p.catPassed?.includes(k)&&Math.abs(p.x-spot)<CAT_HIDE_REACH);
 }
+function catIdle(k,elapsed,[a,b]){
+ // A continuous surface patrol: the shelter and tunnel entrances do not stop the cat.
+ const angle=(elapsed+k*.73)*1.58;
+ return {at:mix(a-20,b+25,.5+.5*Math.cos(angle)),face:Math.sin(angle)>0?-1:1,style:'stalk',lift:0};
+}
+function catPose(p,track,k,elapsed=p.elapsed){
+ const zone=track.cats[k],spot=zone[2];
+ if(p.cat===k&&Number.isFinite(p.catAt)){
+  const age=Math.max(0,p.elapsed-p.catAt),leap=clamp((age-CAT_POUNCE+CAT_LEAP)/CAT_LEAP,0,1);
+  const from=p.catFrom??catIdle(k,p.catAt,zone).at,side=p.catSide??1;
+  const windup=CAT_POUNCE-CAT_LEAP,creep=ease(clamp(age/windup,0,1));
+  // Approach from the actual side, then land within the capture distance. Never
+  // mirror the cat across the runner or clamp it against one end of the patrol.
+  const windupAt=p.x+side*64;
+  const at=leap?mix(windupAt,p.x+side*16,ease(leap)):mix(from,windupAt,creep);
+  return {at,face:-side,style:leap?'jump':age<.37?'stalk':'crouch',lift:Math.sin(leap*Math.PI)*36};
+ }
+ if(p.catTurn?.zone===k){
+  const age=Math.max(0,elapsed-p.catTurn.at),fade=1-clamp((age-CAT_HIDE_TIME)/.36,0,1);
+  return {at:p.catTurn.x+age*195,face:1,style:'stalk',lift:0,visible:fade>0,fade};
+ }
+ if(p.catPassed?.includes(k))return {at:spot,visible:false};
+ return catIdle(k,elapsed,zone);
+}
+const catZoneAt=(p,track)=>(track.cats||[]).findIndex(([a,b],k)=>!p.catPassed?.includes(k)&&between(p.x,a,b));
 function watchCat(p,track){
  if(p.cat>=0){
   if(p.elapsed-p.catAt+1e-8>=CAT_POUNCE){beginFailure(p,'cat');return true;}
   return false;
  }
- const zone=(track.cats||[]).findIndex(([a,b],k)=>!p.catPassed?.includes(k)&&between(p.x,a,b));
- if(zone>=0){p.cat=zone;p.catAt=p.elapsed;}
+ const zone=catZoneAt(p,track);
+ if(zone>=0){
+  const from=catIdle(zone,p.elapsed,track.cats[zone]).at;
+  p.cat=zone;p.catAt=p.elapsed;p.catFrom=from;p.catSide=from>=p.x?1:-1;
+ }
  return false;
 }
 function failureKey(p){return p.failure==='cat'?'catCaught':p.failure==='water'?'drowned':'caught';}
@@ -370,14 +402,28 @@ function advance(p,dt,i,track=TRACK){
  if(p.bridge>=0){advanceBridge(p,dt,track);return;}
  if(p.hidden){
   if(p.catCover>=0&&p.elapsed+1e-8<p.catHideUntil)return;
-  if(i.right&&!i.down){
+  if(p.cat>=0||i.right&&!i.down){
    p.hidden=false;
    if(p.catCover>=0){(p.catPassed??=[]).push(p.catCover);delete p.catCover;delete p.catHideUntil;}
   }else return;
- }else if(p.tunnel<0&&p.y===0&&i.down&&shelterNear(p,track)){
-  const cover=catCoverAt(p,track);
-  if(cover>=0){p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;delete p.cat;delete p.catAt;}
-  p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
+ }
+ if(!p.hidden&&p.tunnel<0&&p.y===0&&p.climb<0&&p.drop<0&&i.down){
+  const cover=catCoverAt(p,track),entry=tunnelEntry(p,track);
+  // A usable tunnel takes precedence over a nearby, unrelated eagle hide.
+  if(cover>=0){
+   const {at}=catPose(p,track,cover);
+   p.catTurn={zone:cover,at:p.elapsed,x:at};
+   p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;
+   delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;
+   p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
+  }
+  if(entry>=0){
+   p.tunnel=entry;p.x=Math.max(p.x,track.tunnels[entry][0]);p.eagle=-1;
+   delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;return;
+  }
+  if(p.cat==null&&catZoneAt(p,track)<0&&shelterNear(p,track)){
+   p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
+  }
  }
  if(p.tunnel>=0){
   const [a,b]=track.tunnels[p.tunnel];p.x=Math.min(b,p.x+dt*420);p.y=-46*Math.pow(Math.sin(Math.PI*(p.x-a)/(b-a)),.55);p.moving=true;p.step+=dt*31;
@@ -410,12 +456,8 @@ function advance(p,dt,i,track=TRACK){
   if(p.motion>=1){p.y=0;p.drop=-1;p.motion=0;p.land=.23;if(!p.safe)p.slow=.72;}
   return;
  }
- if(i.down&&p.y===0){
-  if(Number.isFinite(track.sand)&&!p.sandBathed&&Math.abs(p.x-track.sand)<=SAND_REACH){
-   p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
-  }
-  const t=track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
-  if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);p.eagle=-1;delete p.cat;delete p.catAt;return;}
+ if(i.down&&sandReady(p,track)){
+  p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
  }
  const dir=Number(!!i.right)-Number(!!i.left), speed=track.speed*HAMSTERS[skinFor(p.fur)].pace*(p.raceFit??1)*(p.slow?.37:1)*(i.pace||1);
  if(p.ledge>=0){
@@ -428,6 +470,9 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  const next=clamp(p.x+dir*dt*speed,0,track.finish);
+ if(dir>0&&Number.isFinite(track.sand)&&!p.sandBathed&&p.x<=track.sand&&next>=track.sand){
+  p.x=track.sand;p.face=1;return;
+ }
  const flaxGate=track.flax-FLAX_REACH;
  if(dir>0&&Number.isFinite(track.flax)&&!p.flaxEaten&&p.x<=flaxGate&&next>=flaxGate){
   p.x=flaxGate;p.face=1;p.flaxUntil=p.elapsed+FLAX_PAUSE;return;
@@ -477,7 +522,7 @@ function idealTime(level,courseLength,fur='Flocke'){
   const pace=HAMSTERS[skinFor(p.fur)].pace;
   const cover=!p.hidden&&p.y===0&&(catCoverAt(p,track)>=0||p.eagle>=0&&shelterNear(p,track)&&birdAhead(p,track));
   const right=!edge&&!cover&&safeForBirds(p,track,pace)&&safeForBridge(p,track,pace);
-  advance(p,step,{right,up:true,down:edge||entry||cover},track);
+  advance(p,step,{right,up:true,down:edge||entry||cover||sandReady(p,track)},track);
  }
  return p.finished;
 }
@@ -488,7 +533,7 @@ function bot(p,paceFactor=.8){
  const edge=p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE;
  const route={right:p.climb<0&&!edge&&!protect&&safeForBirds(p,TRACK,pace)&&safeForBridge(p,TRACK,pace),
  up:p.climb>=0||TRACK.ledges.some(([a])=>p.x>=a-WALL_DISTANCE-3&&p.x<a)||TRACK.wheels?.some(a=>atGate(p.x,a)),
- down:protect||edge||!p.hidden&&TRACK.tunnels.some(([a,b],i)=>i!==1&&between(p.x,a+6,Math.min(a+18,b-8))),pace:paceFactor};
+ down:protect||edge||sandReady(p,TRACK)||!p.hidden&&TRACK.tunnels.some(([a,b],i)=>i!==1&&between(p.x,a+6,Math.min(a+18,b-8))),pace:paceFactor};
  return route;
 }
 // Opponents have their own pace and reaction time. Player physics stay unchanged.
@@ -521,7 +566,7 @@ function raceStandings(players){
  const best=ranked.length?time(ranked[0]):Infinity;
  return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -642,8 +687,8 @@ const words={
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
  course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
 
- flaxNibbling:['Knabbert Flachs …','Nibbling flax …'],flaxAte:['Flachs geknabbert','Ate flax'],
- sandEnter:['↓ In die Sandkuhle','↓ Enter the sand hollow'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
+ flaxNibbling:['Knabbert Flachssamen …','Nibbling flaxseed …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
+ sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
  sandWhy:['Beim Wälzen im Sand und Ausschütteln pflegen Hamster ihr Fell. Der Zürcher Tierschutz empfiehlt je nach Art:','Rolling in sand and shaking it out helps hamsters groom. Zurich Animal Welfare recommends the following by species:'],
  sandRobo:['Roborowski: mindestens 40 × 50 cm Grundfläche, 5 cm Sandtiefe.','Roborovski: at least 40 × 50 cm of floor space and 5 cm of sand.'],
@@ -1346,7 +1391,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -1665,8 +1710,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
 function render(){
  drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed);
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){

@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -118,16 +118,15 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  ctx.restore();
 }
 function flaxArtwork(sc,x,z,scale){
- for(const [dx,dz,height] of [[-12,-12,32],[5,7,43],[14,-7,29],[-3,18,26]]){
-  const [sx,sy]=sc(x+dx,z+dz,0),[fx,fy]=sc(x+dx+4,z+dz+8,height);
-  line('#3f6740',Math.max(1,2*scale),c=>{c.moveTo(sx,sy);c.quadraticCurveTo(sx-8*scale,(sy+fy)*.5,fx,fy);});
-  oval((sx+fx)*.5-3*scale,(sy+fy)*.5,4.8*scale,2.1*scale,'#799a58',-.55);
-  const size=Math.max(2.4,4.2*scale);
-  for(let i=0;i<5;i++){
-   const angle=i*2*Math.PI/5;
-   oval(fx+Math.cos(angle)*size,fy+Math.sin(angle)*size,size*.86,size*.64,i%2?'#8fbdff':'#6d9ce7',angle);
-  }
-  oval(fx,fy,size*.45,size*.45,'#ffeaba');
+ const [cx,cy]=sc(x,z,0);
+ oval(cx,cy,20*scale,5*scale,'#61402266');
+ for(const [dx,dz,angle] of [[-13,1,-.41],[-6,-2,.55],[4,2,-.18],[12,0,.63],[-1,-5,-.4],[8,-6,.2]]){
+  const [sx,sy]=sc(x+dx,z+dz,2+Math.abs(dz)*.6);
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);
+  oval(0,0,6.6*scale,3.8*scale,'#643621');
+  oval(-.6*scale,-.8*scale,5.4*scale,2.6*scale,'#a86436');
+  oval(-1.5*scale,-1.7*scale,3.1*scale,.85*scale,'#e1aa6d');
+  ctx.restore();
  }
 }
 function sandArtwork(sc,at,z,scale,top,projected){
@@ -272,23 +271,13 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed,carry){
 }
 function catArtwork(track,group,project,lane,scale,view,w,elapsed){
  const top=view==='top',projected=top||view==='3d';
- for(const [k,[a,b,spot]] of (track.cats||[]).entries()){
+ for(const [k] of (track.cats||[]).entries()){
   for(const {p,i} of group){
    const z=projected?lane(i)+3:0;
    if(p.caught&&p.cat===k&&p.failure==='cat')continue;
    const taking=p.cat===k&&p.effect==='cat',active=p.cat===k&&!taking;
-   const turning=p.catCover===k||(p.catPassed?.includes(k)&&p.x<b+70);
-   const idleX=a+(b-a)*.64+Math.sin(elapsed*1.65+k)*42;
-   let at=idleX,lift=0,style='stalk',face=Math.cos(elapsed*1.65+k)>0?1:-1;
-   if(active){
-    const age=p.elapsed-p.catAt,leap=clamp((age-CAT_POUNCE+CAT_LEAP)/CAT_LEAP,0,1);
-    const creep=clamp(age/(CAT_POUNCE-CAT_LEAP),0,1),from=Math.max(a+35,idleX);
-    at=leap?p.x+72*(1-leap)+16*leap:from+(p.x+72-from)*creep;
-    lift=Math.sin(leap*Math.PI)*36;style=leap?'jump':age<.32?'stalk':'crouch';face=-1;
-   }else if(turning){
-    const q=p.catCover===k?clamp(1-(p.catHideUntil-p.elapsed)/.72,0,1):1;
-    at=spot+86+q*115;face=1;
-   }
+   let {at,lift,style,face,visible,fade=1}=catPose(p,track,k,elapsed);
+   if(visible===false&&!taking)continue;
    let [x,y]=project(at,z,lift);
    if(active){
     const [warnX,warnY]=project(p.x,z,top?8:73);
@@ -298,12 +287,14 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
    }
    if(taking){
     const exit=clamp((p.effectTime-.15)/(CAT_EXIT_TIME-.18),0,1);
-    [x,y]=project(p.failedAt,z,0);x+=16*scale+(w+115-x)*exit;
-    if(exit>.04)face=1;else face=-1;
+    [x,y]=project(p.failedAt+(p.catSide??1)*16,z,0);x+=(w+115-x)*exit;
+    if(exit>.04)face=1;
     style='carry';
    }
    if(x<-140||x>w+140)continue;
+   ctx.save();ctx.globalAlpha*=fade;
    HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
+   ctx.restore();
    if(taking){
     const s=Math.max(.69,scale*1.05);
     HamsterArt.draw(ctx,{x:x+face*42*s,y:y-(top?0:26*s),groundY:y,scale:s*.52,p:{...p,face:-face,land:0},view,reduced:true});

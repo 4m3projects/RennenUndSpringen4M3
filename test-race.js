@@ -601,7 +601,7 @@ test('flax costs time once above ground, but the tunnel bypasses it without a sn
  assert.equal(care.pet(care.raceResult(h,'Flocke',opts),'Flocke').weight,-3);
 });
 
-test('the sand hollow is optional, animates once, and restores energy without adding weight',()=>{
+test('the sand hollow animates once, and restores energy without adding weight',()=>{
  const {courseTrack}=require('./race.js'),care=require('./race-care.js'),track=courseTrack(7);
  const p={...racer('Flocke'),x:track.sand-19};advance(p,.02,{right:true},track);assert.equal(p.sandUntil,undefined);
  advance(p,.02,{down:true},track);assert.equal(p.x,track.sand);assert.ok(p.sandUntil>p.elapsed);
@@ -637,4 +637,49 @@ test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep i
  for(let i=0;i<65;i++)advance(underground,.02,{right:true},track);
  assert.ok(underground.x>=leave&&underground.cat==null&&!underground.caught);
  assert.equal(api.TRACKS.length,15);
+});
+
+test('all cat patrols cross the shelter and every zone offers two viable escape routes',()=>{
+ const {catPose,courseTrack}=require('./race.js');
+ for(const level of [12,13,14]){
+  const track=courseTrack(level);
+  for(const [k,[a,b,spot]] of track.cats.entries()){
+   const [enter,exit]=track.tunnels.find(([l,r])=>l+18<a&&r>b+8);
+   assert.ok(enter<spot&&exit>b);
+   const p={...racer('Flocke'),x:enter};advance(p,.02,{down:true},track);
+   for(let i=0;i<Math.ceil((exit-enter)/8.4)+2;i++)advance(p,.02,{right:true},track);
+   assert.ok(p.x>=exit&&!p.caught&&p.cat==null);
+   const idle=Array.from({length:300},(_,i)=>catPose(p,track,k,i*.02).at);
+   assert.ok(Math.min(...idle)<spot&&Math.max(...idle)>spot);
+   assert.ok(idle.every((x,i)=>!i||Math.abs(x-idle[i-1])<7));
+   const hide={...racer('Flocke'),x:spot,elapsed:1};
+   advance(hide,.01,{},track);
+   const before=catPose(hide,track,k).at;
+   advance(hide,.01,{down:true},track);
+   assert.equal(hide.catCover,k);
+   assert.ok(Math.abs(catPose(hide,track,k).at-before)<12);
+   for(let i=0;i<100;i++)advance(hide,.02,{right:true},track);
+   assert.ok(!hide.caught&&hide.catPassed.includes(k));
+   const sprint={...racer('Kiesel'),x:a,elapsed:2,catPassed:k?[0]:[]};
+   for(let i=0;i<145;i++)advance(sprint,.01,{right:true},track);
+   assert.equal(sprint.effect,'cat','an exposed sprinter cannot run through a cat encounter');
+  }
+ }
+});
+
+test('mandatory baths are on the main path, never bypassed by a tunnel, and flaxes lie over tunnels',()=>{
+ const {courseTrack}=require('./race.js');
+ for(let level=0;level<TRACKS.length;level++){
+  const t=courseTrack(level);
+  if(Number.isFinite(t.flax))assert.ok(t.tunnels.some(([a,b])=>a+45<t.flax-22&&b>t.flax));
+  if(!Number.isFinite(t.sand))continue;
+  assert.ok(t.tunnels.every(([a,b])=>t.sand<a-29||t.sand>b+29));
+  const p={...racer('Flocke'),x:t.sand-19};
+  for(let i=0;i<65;i++)advance(p,.02,{right:true},t);
+  assert.equal(p.x,t.sand);
+  advance(p,.02,{down:true},t);
+  assert.ok(p.sandUntil>p.elapsed);
+  for(let i=0;i<85;i++)advance(p,.02,{right:true},t);
+  assert.ok(p.x>t.sand&&p.sandBathed);
+ }
 });
