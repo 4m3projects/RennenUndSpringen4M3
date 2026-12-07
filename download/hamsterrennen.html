@@ -224,6 +224,26 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #board-players{--board-top:max(66px,calc(env(safe-area-inset-top) + 60px))}
  #game[data-race-focus] #duel-turn{display:none}
 }
+.hamster-gallery{min-inline-size:0;margin:0 0 12px;border:0;padding:0}
+.hamster-gallery legend,.hamster-gallery summary{font-weight:780;margin-bottom:5px}
+.hamster-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hamster-gallery .hamster-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer}
+.hamster-option canvas{aspect-ratio:2;width:100%;height:auto;max-height:none;min-height:0;border-radius:6px;pointer-events:none}
+.hamster-option strong,.hamster-option span,.hamster-option small{padding-inline:3px;overflow-wrap:anywhere;line-height:1.16}
+.hamster-option strong{font-size:.98rem}
+.hamster-option span{font-size:.80rem;font-weight:650}
+.hamster-option small,.hamster-gallery-caption{font-size:.76rem;color:var(--muted)}
+.hamster-gallery-caption{margin-top:5px}
+.hamster-option input{position:absolute;inset-block-start:9px;inset-inline-start:9px;width:17px;height:17px;accent-color:var(--accent);z-index:1}
+.hamster-option:has(input:checked){outline:2px solid var(--accent);outline-offset:-1px;background:var(--tile)}
+.hamster-option:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:1px}
+.hamster-option:has(input:disabled){cursor:default}
+.hamster-option:has(input:disabled) canvas{filter:saturate(.64)}
+.hamster-option .hamster-unlock{background:var(--tile);border-radius:5px;padding:3px 4px;margin:3px}
+.hamster-gallery-guest{grid-column:1/-1;min-width:0;flex:0 0 100%;margin:0}
+.hamster-gallery-guest summary{cursor:pointer;min-height:44px;padding-block:9px}
+.extra-racer{flex-wrap:wrap}
+@media(max-width:650px){.hamster-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style></head>
 <body>
@@ -329,7 +349,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const palette={
  Flocke:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
  'Pünktchen':{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'},
- Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
+ Kiesel:{outline:'#542e29',deep:'#633c32',back:'#a16232',gold:'#cc934f',lit:'#f2c37b',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
  'Ähre':{field:true,outline:'#392219',deep:'#482b1c',back:'#865029',gold:'#bf7c42',lit:'#e5ac64',cheek:'#fff4db',shadow:'#e8d2ba',ear:'#c98674',toe:'#fff7ed',iris:'#2f2418'}
 };
 const shape={
@@ -367,9 +387,9 @@ function face(c,p,kind,closed){
  ear(c,25,-49,.25,p,true);
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
- // The lighter stripe on Bobby's forehead is also visible without a nameplate.
+ // The lighter stripe on Flocke's forehead is also visible without a nameplate.
  if(p.field)circle(c,11,-26,7.2,5.6,p.cheek,-.18);
- if(kind==='Flocke')path(c,shape.blaze,'#ffe3a7b3');
+ if(kind==='Flocke'){path(c,shape.blaze,'#ffe3a7b3');circle(c,27,-44,7,2.4,'#fff6df',.16);}
  ear(c,5,-46,-.38,p,false);
  if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
  else{
@@ -428,6 +448,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
  if(style.field){circle(c,-24,-23,8,4.7,style.cheek,-.36);circle(c,-3,-18,6.6,4.3,style.cheek,.16);}
  path(c,shape.ridge,'#ffe9b680');
+ if(p.fur==='Pünktchen')stroke(c,'#494353',3.3,l=>{l.moveTo(-31,-36);l.quadraticCurveTo(-16,-45,1,-42);});
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1,-swing*.045,style,false);
  paw(c,13+swing+reach,-1-reach,-.02-swing*.033,style,false);
@@ -521,7 +542,23 @@ function drawBird(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=fal
  c.restore();
 }
 
-return {draw,drawBird};
+function portrait(c,p){
+ const {width:w,height:h}=c.canvas;
+ const setting=p.fur==='Ähre'?['#fbeac4','#e5be79','#9d742c',1.42]:
+  p.fur==='Kiesel'?['#ffefcc','#e2c29c','#b28243',1.37]:
+  p.fur==='Pünktchen'?['#f0eef9','#c9c4dc','#857994',1.31]:
+  ['#fff0d3','#e8c99e','#b68545',1.19];
+ c.save();c.scale(w/200,h/100);
+ c.fillStyle=grad(c,0,0,150,110,[[0,setting[0]],[1,setting[1]]]);c.fillRect(0,0,200,100);
+ circle(c,132,34,41,33,'#fff9e64c',-.29);
+ c.beginPath();c.moveTo(0,84);c.quadraticCurveTo(49,70,100,82);c.quadraticCurveTo(154,93,200,75);c.lineTo(200,100);c.lineTo(0,100);c.fillStyle='#77522c23';c.fill();
+ for(const [x,y,sz] of [[15,88,1.1],[30,93,.7],[168,85,1.4],[185,92,.88]]){
+  stroke(c,setting[2]+'a8',1.25,l=>{l.moveTo(x,y);l.quadraticCurveTo(x-3*sz,y-13*sz,x+1,y-20*sz);l.moveTo(x,y-5*sz);l.quadraticCurveTo(x+2*sz,y-10*sz,x+7*sz,y-11*sz);});
+ }
+ draw(c,{x:91,y:91,groundY:91,scale:setting[3],p,reduced:true});
+ c.restore();
+}
+return {draw,drawBird,portrait};
 })();
 
 </script><script>
@@ -1151,11 +1188,12 @@ const HAMSTERS={
  Kiesel:{pace:1.07,climb:1.16,grams:133,range:[100,160],species:'syrian'},
  'Ähre':{pace:1.03,climb:1.10,grams:330,range:[200,500],species:'field'}
 };
+const HAMSTER_UNLOCKS=Object.freeze({Flocke:0,'Pünktchen':1,Kiesel:2,'Ähre':3});
+const unlockedHamsters=level=>Object.keys(HAMSTER_UNLOCKS).filter(name=>level>=HAMSTER_UNLOCKS[name]);
 const legacyHamsters={Bobby:'Flocke',Andy:'Pünktchen'};
 const skinFor=fur=>Object.hasOwn(HAMSTERS,fur)?fur:legacyHamsters[fur]||'Flocke';
 function migrateName(name){return Object.hasOwn(legacyHamsters,name)?legacyHamsters[name]:name;}
 function isSkin(fur){return Object.hasOwn(HAMSTERS,fur)||Object.hasOwn(legacyHamsters,fur);}
-function otherSkin(first){return Object.keys(HAMSTERS).find(name=>name!==first);}
 
 const ADDED_TARGETS=Object.freeze({
  easy:Object.freeze([8,11,16,16,18.5,22]), normal:Object.freeze([6.7,9,13,13,15.4,19]), hard:Object.freeze([5.7,7.6,11.3,12.4,13.7,16]), extreme:Object.freeze([5,6.8,10.2,10.8,11.1,14])
@@ -1498,7 +1536,7 @@ function stickDirection(x,y,previous){
  if(previous===v&&ay>=ax*.82)return v;
  return ax>=ay?h:v;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1593,7 +1631,14 @@ const words={
  retire:['In den Ruhestand schicken','Retire'],retireConfirm:['Ruhestand bestätigen','Confirm retirement'],retired:['Im Ruhestand','Retired'],
  retireStory:['ist älter geworden und läuft keine Rennen mehr. Jetzt macht es sich im Mehrkammernhaus gemütlich.','has grown older and no longer races. Home is a cosy place to rest.'],
  retirementAfterRace:['Beende erst das laufende Rennen dieses Hamsters.','Finish this hamster’s current race first.'],retirementNeedsOther:['Ein anderer Hamster muss zum Rennen zur Verfügung stehen.','Keep another hamster available for racing.'],
- goldLocked:['Kiesel kommt dazu, sobald du die Zielzeit der Wiesenrunde schaffst.','Kiesel joins once you meet the target time on Meadow loop.'],
+ hamsterChoose:['Hamster auswählen','Choose a hamster'],
+ hamsterLevel:['Frei nach Level','Unlocked after level'],
+ hamsterFromStart:['Von Anfang an','Available from the start'],
+ hamsterPortrait:['Spielporträts mit typischen Merkmalen','Game portraits with typical features'],
+ hamsterFlocke:['Sandfarben, helle Augenbrauen','Sandy coat, light eyebrows'],
+ hamsterPuenktchen:['Grau mit dunklem Rückenstrich','Grey with a dark dorsal stripe'],
+ hamsterKiesel:['Goldbraun, helle Unterseite','Golden brown, light underside'],
+ hamsterAehre:['Braun, weiß gefleckt, dunkler Bauch','Brown with white patches and a dark belly'],
  lock:['Gesperrt','Locked'],races:['Rennen beendet','Races finished'],older:['Erfahrener Rennhamster','Veteran racer'],
  andy:['Andy erklärt','Andy explains'],askAndy:['Andy fragen','Ask Andy'],andysNext:['Weiter','Next'],andysSkip:['Überspringen','Skip'],
  andysDone:['Verstanden','Got it'],startIn:['Start in','Starting in'],go:['Los!','Go!'],
@@ -1694,7 +1739,7 @@ function setupGuests(){
   for(const name of Object.keys(HAMSTERS)){const option=el('option',name);option.value=name;s.append(option);}
   s.value=skinFor(read(s.id,i%2?'Pünktchen':'Flocke'));avatar.append(s);
   who.oninput=()=>{write(who.id,who.value);clearNameValidity();setupProgress();};
-  s.onchange=()=>write(s.id,s.value);
+  s.onchange=()=>{write(s.id,s.value);setupProgress();};
   group.append(n,avatar);wrap.append(group);
  }
 }
@@ -1745,10 +1790,42 @@ function updateCareNote(){
  const who=setupProfile(0),fur=skinFor($('hamster').value);
  $('care-note').textContent=careText(who,fur);
 }
-function availableSkin(owner,name){return (name!=='Kiesel'||profileData(owner).unlocked>0)&&!houseEntry(owner).retired.includes(name);}
-function availableRoster(owner){return Object.keys(HAMSTERS).filter(name=>availableSkin(owner,name));}
+function availableSkin(owner,name){return profileData(owner).unlocked>=HAMSTER_UNLOCKS[name]&&!houseEntry(owner).retired.includes(name);}
+function availableRoster(owner){return unlockedHamsters(profileData(owner).unlocked).filter(name=>!houseEntry(owner).retired.includes(name));}
 function preferredSkin(owner,desired){
  const roster=availableRoster(owner);return roster.includes(desired)?desired:roster[0]||'Flocke';
+}
+const galleries=new WeakMap;
+const portraitNames={Flocke:'hamsterFlocke','Pünktchen':'hamsterPuenktchen',Kiesel:'hamsterKiesel','Ähre':'hamsterAehre'};
+function hamsterGallery(menu,index){
+ if(galleries.has(menu))return galleries.get(menu);
+ const node=el(index?'details':'fieldset',null,'hamster-gallery'+(index?' hamster-gallery-guest':'')),header=el(index?'summary':'legend');
+ const grid=el('div',null,'hamster-gallery-grid'),caption=el('small',null,'hamster-gallery-caption'),cards=new Map;
+ node.append(header,grid,caption);
+ for(const [name,doc] of Object.entries(HAMSTERS)){
+  const card=el('label',null,'hamster-option'),radio=el('input'),picture=el('canvas'),title=el('strong',name),kind=el('span'),feature=el('small'),gate=el('span',null,'hamster-unlock');
+  radio.type='radio';radio.name='hamster-choice-'+index;radio.value=name;
+  radio.addEventListener('change',()=>{if(!radio.checked||radio.disabled)return;menu.value=name;menu.dispatchEvent(new Event('change',{bubbles:true}));});
+  picture.width=200;picture.height=100;picture.setAttribute('aria-hidden','true');
+  HamsterArt.portrait(picture.getContext('2d'),racer(name));
+  card.append(radio,picture,title,kind,feature,gate);grid.append(card);cards.set(name,{doc,radio,kind,feature,gate});
+ }
+ const original=menu.closest('label');original.hidden=true;
+ if(index)original.after(node);else original.closest('.choices').before(node);
+ const gallery={node,header,caption,cards};galleries.set(menu,gallery);return gallery;
+}
+function fillHamsterGallery(menu,index,owner){
+ const {node,header,caption,cards}=hamsterGallery(menu,index),retired=houseEntry(owner).retired;
+ node.hidden=index>0&&$('mode').value!=='duo';
+ header.textContent=index?t('runnerLabel')+' '+(index+1)+' · '+menu.value+' ('+t(HAMSTERS[menu.value].species)+')':t('hamsterChoose');
+ caption.textContent=t('hamsterPortrait');
+ for(const [name,{doc,radio,kind,feature,gate}] of cards){
+  const level=HAMSTER_UNLOCKS[name],out=retired.includes(name);
+  radio.checked=menu.value===name;radio.disabled=!availableSkin(owner,name);
+  kind.textContent=t(doc.species);feature.textContent=t(portraitNames[name]);
+  gate.textContent=out?t('retired'):radio.disabled?t('hamsterLevel')+' '+level:level?'':t('hamsterFromStart');
+  gate.hidden=!gate.textContent;
+ }
 }
 function updateRoster(){
  for(let i=0;i<setupCount();i++){
@@ -1757,7 +1834,7 @@ function updateRoster(){
    const name=opt.value;opt.disabled=!availableSkin(owner,name);
    opt.textContent=name+(opt.disabled?' · '+t(houseEntry(owner).retired.includes(name)?'retired':'lock'):'');
   }
-  menu.value=chosen;
+  menu.value=chosen;fillHamsterGallery(menu,i,owner);
  }
 }
 
@@ -1771,7 +1848,7 @@ function setupProgress(){
  }
  $('course').value=existing<=personal.unlocked?existing:0;
  $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
- $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=$('mode').value!=='duo';$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
+ $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=true;$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
 const fmtGoal=s=>String(s).replace('.',lang==='de'?',':'.')+' s';
@@ -1954,7 +2031,7 @@ function start(resume,restart=false){
    if(!typed)while(used.has(identity(name)))name=name.length>17?fur+' · '+(i+1):name+' · '+(i+1);
    used.add(identity(name));named.push({...racer(name,false,fur),owner});
   }
-  if(requestedMode==='cpu'){const other=otherSkin(named[0].fur);named.push(racer(other,true));}
+  if(requestedMode==='cpu'){const other=availableRoster(named[0].owner).find(name=>name!==named[0].fur)||named[0].fur;named.push(racer(other,true));}
  }
  const candidate=resume?.players.map(restoreRacer)||named;
  const one=candidate[0].name;
@@ -2177,7 +2254,7 @@ $('difficulty').onchange=()=>{write('difficulty',difficultyFor($('difficulty').v
 $('course').onchange=updateSetupTarget;
 $('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
 $('duel-count').onchange=()=>{write('duel-count',setupCount());setupGuests();translate();};
-$('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>write('hamster2',$('hamster2').value);
+$('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
 for(const id of ['name1','name2'])$(id).oninput=()=>{write(id,$(id).value);clearNameValidity();setupProgress();};
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
@@ -2331,7 +2408,7 @@ function renderDialog(k){
   card.append(title,el('small',t('tokens')+': '+RaceCare.balance(h),'house-points'));
   if(houseNotice){const notice=el('p',houseNotice);notice.setAttribute('role','status');card.append(notice);}
   if(retired)card.append(el('p',fur+' '+t('retireStory')));
-  else if(!available)card.append(el('p',t('goldLocked')));
+  else if(!available)card.append(el('p',t('hamsterLevel')+' '+courseLabel(HAMSTER_UNLOCKS[fur]-1)));
   else{
    const strength=el('label',t('energy')+' · '+state.energy+' %','house-meter'),meter=el('meter');
    meter.min=0;meter.max=100;meter.low=40;meter.high=72;meter.optimum=100;meter.value=state.energy;strength.append(meter);card.append(strength);

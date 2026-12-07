@@ -39,3 +39,5 @@ Wenn Kraft oder Spielgewicht den Start blockiert, im Mehrkammernhaus den Grund u
 Eine tatsächlich gestartete Schwierigkeit setzt die Untergrenze dieses lokalen Spielstands; sie kann für spätere Läufe erhöht, aber nie gesenkt werden. Laufende oder fortgesetzte Läufe behalten ihren ursprünglichen Wert. Ein vollständiger Spiel-Reset erfordert eine Bestätigung, löscht ausschließlich Hamsterrennen-Fortschritt und startet wieder bei der ersten Strecke ohne Mindeststufe. Bedienpräferenzen bleiben erhalten.
 
 Spielernamen und Punkte stehen oben in der eigenen Spielfeldansicht. Bei geteiltem 2D-Feld erhält jede sichtbare Bahn ihre eigene Beschriftung, Punktgewinne werden nur auf der Bahn des menschlichen Läufers angezeigt. Im lokalen Mehrspielerbetrieb kennzeichnet der Bildschirm den aktuell laufenden Spieler.
+
+Die Hamsterauswahl zeigt barrierearme, lokal gezeichnete Spielporträts mit Artennamen. Flocke steht sofort bereit. Pünktchen, Kiesel und Ähre folgen nach den Levels 1, 2 und 3; im Auswahlbild steht das Level, keine Zielzeit. Vorhandener Level-Fortschritt gilt weiterhin. Laufende gespeicherte Rennen bleiben unabhängig von der Auswahl fortsetzbar.

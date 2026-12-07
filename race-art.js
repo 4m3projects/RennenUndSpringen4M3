@@ -6,7 +6,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const palette={
  Flocke:{outline:'#62381f',deep:'#874423',back:'#bf6c2f',gold:'#eca453',lit:'#ffce7e',cheek:'#fff4d8',shadow:'#e6ab71',ear:'#d78b87',toe:'#d9987d',iris:'#372219'},
  'Pünktchen':{outline:'#332d47',deep:'#413749',back:'#655874',gold:'#95869b',lit:'#bdacbe',cheek:'#fff3df',shadow:'#d8af9e',ear:'#c88594',toe:'#d39795',iris:'#302539'},
- Kiesel:{outline:'#542e29',deep:'#633c32',back:'#81554a',gold:'#ae7b65',lit:'#d8a583',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
+ Kiesel:{outline:'#542e29',deep:'#633c32',back:'#a16232',gold:'#cc934f',lit:'#f2c37b',cheek:'#fff0cd',shadow:'#d29874',ear:'#cb8081',toe:'#d09786',iris:'#342120'},
  'Ähre':{field:true,outline:'#392219',deep:'#482b1c',back:'#865029',gold:'#bf7c42',lit:'#e5ac64',cheek:'#fff4db',shadow:'#e8d2ba',ear:'#c98674',toe:'#fff7ed',iris:'#2f2418'}
 };
 const shape={
@@ -44,9 +44,9 @@ function face(c,p,kind,closed){
  ear(c,25,-49,.25,p,true);
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
- // The lighter stripe on Bobby's forehead is also visible without a nameplate.
+ // The lighter stripe on Flocke's forehead is also visible without a nameplate.
  if(p.field)circle(c,11,-26,7.2,5.6,p.cheek,-.18);
- if(kind==='Flocke')path(c,shape.blaze,'#ffe3a7b3');
+ if(kind==='Flocke'){path(c,shape.blaze,'#ffe3a7b3');circle(c,27,-44,7,2.4,'#fff6df',.16);}
  ear(c,5,-46,-.38,p,false);
  if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
  else{
@@ -105,6 +105,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
  if(style.field){circle(c,-24,-23,8,4.7,style.cheek,-.36);circle(c,-3,-18,6.6,4.3,style.cheek,.16);}
  path(c,shape.ridge,'#ffe9b680');
+ if(p.fur==='Pünktchen')stroke(c,'#494353',3.3,l=>{l.moveTo(-31,-36);l.quadraticCurveTo(-16,-45,1,-42);});
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1,-swing*.045,style,false);
  paw(c,13+swing+reach,-1-reach,-.02-swing*.033,style,false);
@@ -198,5 +199,21 @@ function drawBird(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=fal
  c.restore();
 }
 
-return {draw,drawBird};
+function portrait(c,p){
+ const {width:w,height:h}=c.canvas;
+ const setting=p.fur==='Ähre'?['#fbeac4','#e5be79','#9d742c',1.42]:
+  p.fur==='Kiesel'?['#ffefcc','#e2c29c','#b28243',1.37]:
+  p.fur==='Pünktchen'?['#f0eef9','#c9c4dc','#857994',1.31]:
+  ['#fff0d3','#e8c99e','#b68545',1.19];
+ c.save();c.scale(w/200,h/100);
+ c.fillStyle=grad(c,0,0,150,110,[[0,setting[0]],[1,setting[1]]]);c.fillRect(0,0,200,100);
+ circle(c,132,34,41,33,'#fff9e64c',-.29);
+ c.beginPath();c.moveTo(0,84);c.quadraticCurveTo(49,70,100,82);c.quadraticCurveTo(154,93,200,75);c.lineTo(200,100);c.lineTo(0,100);c.fillStyle='#77522c23';c.fill();
+ for(const [x,y,sz] of [[15,88,1.1],[30,93,.7],[168,85,1.4],[185,92,.88]]){
+  stroke(c,setting[2]+'a8',1.25,l=>{l.moveTo(x,y);l.quadraticCurveTo(x-3*sz,y-13*sz,x+1,y-20*sz);l.moveTo(x,y-5*sz);l.quadraticCurveTo(x+2*sz,y-10*sz,x+7*sz,y-11*sz);});
+ }
+ draw(c,{x:91,y:91,groundY:91,scale:setting[3],p,reduced:true});
+ c.restore();
+}
+return {draw,drawBird,portrait};
 })();

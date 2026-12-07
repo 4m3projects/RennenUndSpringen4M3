@@ -425,3 +425,14 @@ test('weighing is required after three races or when an unmeasured hamster may b
  assert.equal(care.weighStatus(care.weigh(cold,'Flocke'),'Flocke').due,false);
  assert.equal(care.weighStatus(h,'Ähre').due,false);
 });
+
+test('the hamster roster starts with Flocke and unlocks one species after each of the first three levels',()=>{
+ const {unlockedHamsters,applyFinish,emptyProgress}=require('./race.js');
+ let p=emptyProgress();
+ assert.deepEqual(unlockedHamsters(p.unlocked),['Flocke']);
+ for(const [course,name] of ['Pünktchen','Kiesel','Ähre'].entries()){
+  p=applyFinish(p,5,course,'easy','short');
+  assert.equal(unlockedHamsters(p.unlocked).at(-1),name);
+  assert.equal(unlockedHamsters(p.unlocked).length,course+2);
+ }
+});

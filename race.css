@@ -208,3 +208,23 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #board-players{--board-top:max(66px,calc(env(safe-area-inset-top) + 60px))}
  #game[data-race-focus] #duel-turn{display:none}
 }
+.hamster-gallery{min-inline-size:0;margin:0 0 12px;border:0;padding:0}
+.hamster-gallery legend,.hamster-gallery summary{font-weight:780;margin-bottom:5px}
+.hamster-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hamster-gallery .hamster-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer}
+.hamster-option canvas{aspect-ratio:2;width:100%;height:auto;max-height:none;min-height:0;border-radius:6px;pointer-events:none}
+.hamster-option strong,.hamster-option span,.hamster-option small{padding-inline:3px;overflow-wrap:anywhere;line-height:1.16}
+.hamster-option strong{font-size:.98rem}
+.hamster-option span{font-size:.80rem;font-weight:650}
+.hamster-option small,.hamster-gallery-caption{font-size:.76rem;color:var(--muted)}
+.hamster-gallery-caption{margin-top:5px}
+.hamster-option input{position:absolute;inset-block-start:9px;inset-inline-start:9px;width:17px;height:17px;accent-color:var(--accent);z-index:1}
+.hamster-option:has(input:checked){outline:2px solid var(--accent);outline-offset:-1px;background:var(--tile)}
+.hamster-option:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:1px}
+.hamster-option:has(input:disabled){cursor:default}
+.hamster-option:has(input:disabled) canvas{filter:saturate(.64)}
+.hamster-option .hamster-unlock{background:var(--tile);border-radius:5px;padding:3px 4px;margin:3px}
+.hamster-gallery-guest{grid-column:1/-1;min-width:0;flex:0 0 100%;margin:0}
+.hamster-gallery-guest summary{cursor:pointer;min-height:44px;padding-block:9px}
+.extra-racer{flex-wrap:wrap}
+@media(max-width:650px){.hamster-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
