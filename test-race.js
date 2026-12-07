@@ -404,3 +404,11 @@ test('care gate explains the exact reason, while species weights stay independen
  assert.deepEqual(HAMSTERS['Ähre'].range,[200,500]);
  for(let level=0;level<12;level++)assert.ok(idealTime(level,'short','Ähre')>0);
 });
+
+test('difficulty cannot go below the played level without a reset',()=>{
+ const {respectDifficultyFloor}=require('./race.js');
+ assert.equal(respectDifficultyFloor('easy',null),'easy');
+ assert.equal(respectDifficultyFloor('normal','hard'),'hard');
+ assert.equal(respectDifficultyFloor('extreme','hard'),'extreme');
+ assert.equal(respectDifficultyFloor('easy','extreme'),'extreme');
+});

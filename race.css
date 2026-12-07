@@ -193,3 +193,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #andy-after img{border-radius:6px;flex:none}
 #andy-after p{margin:0}
 #andy-after strong{font-size:inherit}
+#difficulty-floor-note,#reset-note{margin-top:7px}
+#reset-note{color:var(--fg);font-weight:740}
+#modal button.danger{color:#982a2a;border-color:#ab4949}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #modal button.danger{color:#ffb1ad;border-color:#ca736e}}
+:root[data-theme=dark] #modal button.danger{color:#ffb1ad;border-color:#ca736e}
