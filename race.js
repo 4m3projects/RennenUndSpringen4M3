@@ -445,7 +445,7 @@ const words={
  length:['Streckenlänge','Course length'],short:['Kurz','Short'],regular:['Mittel','Medium'],long:['Lang','Long'],veryLong:['Sehr lang','Very long'],
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
- stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work.'],
+ stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Quer siehst du nur die Strecke; drehe zurück für die Menüs.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. In landscape you see only the track; turn the phone upright to bring back the menus.'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
@@ -458,6 +458,7 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
 let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?new URLSearchParams(location.search).get('lang'):read('lang','de');
 const coarsePointer=matchMedia('(pointer:coarse)');
+const wideRace=matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)');
 let touchPref=read('touch-control','auto'), stickPointer=null, stickAction=null, stickRunner=-1;
 let view=read('view','side'), level=0, resultFocused=false, players=[], duel=null, replayIndex=0, lastReplayDraw=-1, inputs=Array.from({length:8},()=>new Set), taps=Array.from({length:8},()=>new Set), mode='solo', difficulty='normal', courseLength='short', countdown=0, goTimer=0, paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
@@ -610,9 +611,12 @@ function translate(){
  viewButtons();setupProgress();refresh();
 }
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
-function useStick(){return (duel||players.length<=1||players.filter(p=>!p.cpu).length===1)&&
- (touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
+function focusRace(){return !$('game').hidden&&hasSingleControl()&&wideRace.matches;}
+function useStick(){return hasSingleControl()&&(focusRace()||touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
 function syncTouch(){
+ const focused=focusRace(),game=$('game');
+ if(game.hasAttribute('data-landscape-race')!==focused)game.toggleAttribute('data-landscape-race',focused);
  const joystick=useStick(), toggle=$('touch-toggle'), name=t(joystick?'stick':'buttons'), hint=t('touchControls')+': '+name;
  if($('game').dataset.touch!==(joystick?'stick':'buttons'))$('game').dataset.touch=joystick?'stick':'buttons';
  toggle.hidden=players.length>1&&!duel&&players.filter(p=>!p.cpu).length>1;
@@ -666,6 +670,7 @@ function checkThumbstickOrientation(){
  wasLandscape=landscapeTouch.matches;resetStick();syncTouch();
 }
 landscapeTouch.addEventListener('change',checkThumbstickOrientation);
+wideRace.addEventListener('change',()=>{resetStick();syncTouch()});
 addEventListener('resize',checkThumbstickOrientation);
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
