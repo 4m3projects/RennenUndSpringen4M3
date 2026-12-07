@@ -55,7 +55,7 @@ test('wire is compact, validates bounds and does not project any private input',
  assert.match(encode({type:'ready',name:'Jens'}),/^h1:\["w"\]$/);
  for(const raw of ['h1:bad','h2:["w"]','h1:["w","Alice"]','h1:["p",0,10001,0,0]',
   'h1:["f",0,"out"]','h1:["p",0,1,1,9]','h1:["s",100,2,"0",0,0]',
-  'h1:["s",100,2,12,0,0]','h1:{"type":"ready"}']) assert.equal(decode(raw),null,raw);
+  'h1:["s",100,2,15,0,0]','h1:{"type":"ready"}']) assert.equal(decode(raw),null,raw);
  assert.throws(()=>encode({type:'progress',x:10,y:2,elapsedMs:0,pose:'invalid'}),/race_invalid_message/);
 });
 test('eight-seat host, anonymous progress and persistent spectator state without live calls',async()=>{

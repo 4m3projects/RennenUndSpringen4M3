@@ -7,7 +7,11 @@
  * the controller throttles actual network requests) and reads race.snapshot().
  * Host shares race.invitation() deliberately and calls race.start() when
  * canStart=true. Test/prototype expects a full room; no early start.
- * config = {level:0..11, length: 'short'|'regular'|'long'|'veryLong',
+ * Optional encrypted profile adapter: createController(client,{roomProfiles}),
+ * race.create(seats, config, selectedProfile), race.invitationLink(gamePage),
+ * race.join(roomProfiles.parseInvite(fragment), selectedProfile).
+ * Profiles are local to the session and displayed through snapshot().profiles.
+ * config = {level:0..14, length: 'short'|'regular'|'long'|'veryLong',
  * difficulty:'easy'|'normal'|'hard'|'extreme'}; clock is epoch milliseconds.
  * race.progress({elapsedMs,x,y,pose}) samples the local runner (never inputs).
  * race.result(elapsedMs, 'finished'|'out') submits a single terminal result.
@@ -24,7 +28,7 @@
  if (typeof module === 'object' && module.exports) module.exports = api;
  else root.HamsterRaceOnline = api;
 })(typeof globalThis === 'object' ? globalThis : this, function () {
- const VERSION = 1, WIRE = 'h1:', POLL_MS = 2200, IDLE_MS = 6000, PROGRESS_MS = 4500;
+ const VERSION = 1, LEVEL_COUNT = 15, WIRE = 'h1:', POLL_MS = 2200, IDLE_MS = 6000, PROGRESS_MS = 4500;
  const START_DELAY = 10000, MAX_ELAPSED = 20 * 60 * 1000;
  const LENGTHS = ['short','regular','long','veryLong'], DIFFICULTIES = ['easy','normal','hard','extreme'];
  const POSES = ['run','climb','drop','tunnel','hide','wheel','raft'];
@@ -34,7 +38,7 @@
  const seat = v => int(v, 1, 8);
  const time = v => int(v, 1, 8640000000000000);
  const elapsed = v => int(v, 0, MAX_ELAPSED);
- const validConfig = c => c && int(c.level, 0, 11) && LENGTHS.includes(c.length) && DIFFICULTIES.includes(c.difficulty);
+ const validConfig = c => c && int(c.level, 0, LEVEL_COUNT-1) && LENGTHS.includes(c.length) && DIFFICULTIES.includes(c.difficulty);
  const pickConfig = c => ({level:c.level, length:c.length, difficulty:c.difficulty});
  const validSample = p => p && elapsed(p.elapsedMs) && int(p.x, 0, 10000) &&
     int(p.y, -400, 400) && POSES.includes(p.pose);
@@ -87,13 +91,18 @@
   return {version:VERSION, seats, config, ready:[], readyQueued:false,
    startAt:0, localResult:null, resultQueued:false, runners:{}};
  }
- function restore(s, localSeat) {
+ function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
   if (localSeat === 1 && (!int(s.seats,2,8) || !validConfig(s.config)))
    throw Error('race_saved_state_invalid');
   if (s.startAt && (!time(s.startAt) || !int(s.seats,2,8) || s.seats<localSeat || !validConfig(s.config)))
    throw Error('race_saved_state_invalid');
   const d=initial(int(s.seats,2,8)?s.seats:0,validConfig(s.config)?pickConfig(s.config):null);
+  if(s.profileLobby!=null){
+   const lobby=roomProfiles?.restoreLobby(s.profileLobby,localSeat);
+   if(!lobby||lobby.seatCount!==d.seats||!d.config)throw Error('race_saved_state_invalid');
+   d.profileLobby=lobby;
+  }
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.readyQueued=s.readyQueued===true;
   d.startAt=s.startAt||0;
@@ -112,7 +121,7 @@
   }
   return d;
  }
- function createController(client,{now=Date.now}={}) {
+ function createController(client,{now=Date.now,roomProfiles=null}={}) {
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
   const session=()=>client.getSession();
   const assertIdle=()=>{if(busy)throw Error('race_busy');};
@@ -122,7 +131,7 @@
   function activate() {
    const s=session();
    if (!seat(s?.playerId)) throw Error('race_missing_session');
-   state=restore(s.gameState,s.playerId); reset(); active=true;
+   state=restore(s.gameState,s.playerId,roomProfiles); reset(); active=true;
   }
   async function enter(action, args) {
    assertIdle();
@@ -135,24 +144,41 @@
   const elapsedNow=t=>Math.max(0,t-state.startAt);
   function canStart(s) {
    return !!(active && s?.playerId===1 && s.ready && s.joined===state.seats &&
-    !s.pending && !state.startAt && state.ready.length===state.seats-1);
+    !s.pending && !state.startAt && state.ready.length===state.seats-1 &&
+    (!state.profileLobby||state.profileLobby.sent&&Object.keys(state.profileLobby.peers).length===state.seats-1));
   }
   function snapshot() {
    const s=active?session():null, t=now();
+   const display={};
+   if(s&&state?.profileLobby){
+    for(let i=1;i<=Math.min(state.seats,Math.max(s.joined,s.playerId));i++)
+     display[i]=roomProfiles.playerDisplay(s,i);
+   }
    return {active, issue, retryAt, seat:s?.playerId??null, joined:s?.joined??0,
     readyGuests:state?.ready.length??0, seats:state?.seats??0, startAt:state?.startAt??0,
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
     canStart:canStart(s), config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
-    localResult:state?.localResult?{...state.localResult}:null};
+    localResult:state?.localResult?{...state.localResult}:null,
+    ...(s&&state?.profileLobby?{profiles:display}:{})};
   }
-  function accept(m, s, t) {
-   const next=restore(state,s.playerId), from=m.from, event=decode(m.data);
+  async function accept(m, s, t) {
+   if(state.profileLobby&&roomProfiles.looksLike(m.data)){
+    const before=state;
+    const inbound=await roomProfiles.receiveProfile(s,m,before);
+    // result() may synchronously stage a local result while Web Crypto
+    // decrypts. Only merge the profile field into the latest live state.
+    const next={...state,profileLobby:inbound.profileLobby};
+    client.accept(m.id,next);state=next;return;
+   }
+   const next=restore(state,s.playerId,roomProfiles), from=m.from, event=decode(m.data);
    if (event && seat(from) && from!==s.playerId) {
     if (event.type==='ready' && s.playerId===1 && !next.startAt &&
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
     if (event.type==='start' && from===1 && !next.startAt && s.ready &&
         event.seats===s.joined && event.seats>=s.playerId &&
+        (!next.profileLobby||(event.seats===next.seats&&event.config.level===next.config.level&&
+          event.config.length===next.config.length&&event.config.difficulty===next.config.difficulty)) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
      next.startAt=event.startAt;next.seats=event.seats;next.config=event.config;
     }
@@ -184,14 +210,17 @@
     }
     if (t>=pollAt) {
      const response=await client.poll();s=session();
-     for(const m of response.messages) accept(m,s,now());
+     for(const m of response.messages) await accept(m,s,now());
      // A full batch remains throttled; large backlogs are deliberately
      // drained over subsequent steps rather than flooding the relay.
      pollAt=now()+(hidden?IDLE_MS:POLL_MS);
     }
     if(session().ackPending)await client.ackReceived();
+    s=session();
     if(s.ready&&!s.pending) {
-     if(s.playerId!==1&&!state.readyQueued&&!state.startAt)
+     if(roomProfiles&&state.profileLobby&&!state.startAt&&!state.profileLobby.sent&&await roomProfiles.queueProfile(client))
+      state=restore(session().gameState,s.playerId,roomProfiles);
+     else if(s.playerId!==1&&!state.readyQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent))
       queue({type:'ready'},{...state,readyQueued:true});
      else if(state.localResult&&!state.resultQueued)
       queue({type:'result',...state.localResult},{...state,resultQueued:true});
@@ -229,18 +258,35 @@
    finally {closing=false;busy=false;}
   }
   return Object.freeze({
-   create(seats, config) {
+   create(seats, config, selectedProfile) {
     if(!int(seats,2,8)||!validConfig(config))throw Error('race_invalid_config');
-    return enter('create',[seats,initial(seats,pickConfig(config))]);
+    const next=initial(seats,pickConfig(config));
+    if(roomProfiles)next.profileLobby=roomProfiles.host(seats,selectedProfile);
+    return enter('create',[seats,next]);
    },
-   join({gameId,joinKey}={}) {
-    // IDs and join keys are validated by the injected relay's public SDK.
-    return enter('join',[gameId,joinKey,initial()]);
+   join(invite={},selectedProfile) {
+    const {gameId,joinKey}=invite;
+    // The injected SDK validates standard relay IDs and separate join keys.
+    // In a profiled room the invite supplies the isolated profile key and
+    // the race configuration; never put the key into the API payload.
+    let next=initial();
+    if(roomProfiles){
+     const lobby=roomProfiles.guest(invite,selectedProfile);
+     const [,level,length,difficulty]=invite.rules;
+     const config={level,length,difficulty};
+     if(!validConfig(config))throw Error('race_invalid_config');
+     next={...initial(lobby.seatCount,config),profileLobby:lobby};
+    }
+    return enter('join',[gameId,joinKey,next]);
    },
    resume(){assertIdle();activate();return snapshot();},
    invitation(){
     const s=active?session():null;
-    return s?.playerId===1&&s.joinKey?{gameId:s.gameId,joinKey:s.joinKey}:null;
+    return s?.playerId===1&&s.joinKey&&!state.profileLobby?{gameId:s.gameId,joinKey:s.joinKey}:null;
+   },
+   invitationLink(page){
+    const s=active?session():null;
+    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page):null;
    },
    start(){
     assertIdle();
