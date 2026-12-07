@@ -561,3 +561,14 @@ test('both weight warnings slow actual running, fatigue stacks, and severe under
  assert.equal(care.blocked({weight:-7,energy:100}),true);
  assert.equal(care.pace({weight:-8,energy:0}),.78);
 });
+
+test('quick feeding shows an affordable, useful paid option independent of the free timer',()=>{
+ const care=require('./race-care.js'),h=(tokens,weight,energy)=>({tokens,care:{Flocke:{weight,energy}},freeRationAt:{Flocke:Date.now()}});
+ assert.equal(care.quickFood(h(2,-4,60),'Flocke',0),'mix');
+ assert.equal(care.feed(h(2,-4,60),'Flocke','basic'),null);
+ assert.equal(care.quickFood(h(1,-4,60),'Flocke',0),null);
+ assert.equal(care.quickFood(h(1,0,20),'Flocke',1),'greens');
+ assert.equal(care.quickFood(h(3,5,20),'Flocke',2),'greens');
+ assert.equal(care.quickFood(h(3,0,100),'Flocke',1),null);
+ assert.equal(care.quickFood(h(0,-7,15),'Flocke',0),null);
+});

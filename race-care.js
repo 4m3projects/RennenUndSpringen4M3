@@ -42,6 +42,13 @@ function feed(entry,fur,kind,now=Date.now()){
  return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
   ...(kind==='basic'?{freeRationAt:{...entry?.freeRationAt,[fur]:now}}:{})};
 }
+function quickFood(entry,fur,measuredBand){
+ const p=pet(entry,fur),needsWeight=measuredBand===0||gate(p).lowWeight;
+ if((needsWeight||p.energy<40)&&measuredBand!==2&&feed(entry,fur,'mix'))return 'mix';
+ // Vegetables restore energy without adding weight; they cannot fix underweight.
+ if(p.energy<40&&feed(entry,fur,'greens'))return 'greens';
+ return null;
+}
 const CHECK_AFTER_RACES=3;
 function weighStatus(entry,fur){
  const record=entry?.weighing?.[fur],races=clampInt(record?.races,0,0,CHECK_AFTER_RACES);
@@ -60,6 +67,6 @@ function raceResult(entry,fur,{courseLength,ratio,gain}){
  return {...entry,weighing,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
+return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,feed,quickFood,raceResult,rationWait,FREE_RATION_MS,weighStatus,weigh,CHECK_AFTER_RACES};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;

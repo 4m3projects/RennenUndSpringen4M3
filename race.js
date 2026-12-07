@@ -1457,12 +1457,17 @@ function renderDialog(k){
    };
    parent.append(b);
   };
-  if(!retired&&available&&!(houseRetry&&check.due)){
+  const showCareActions=!retired&&available&&!(houseRetry&&check.due);
+  const directFood=showCareActions?RaceCare.quickFood(h,fur,currentMeasurement?weightIndex:null):null;
+  if(showCareActions){
    const feeds=el('div',null,'house-feeds');
    const recommendFood=currentMeasurement&&weightIndex===0||state.energy<40&&(!currentMeasurement||weightIndex!==2);
-   if(recommendFood){action(feeds,'giveFeed','basic',true);action(feeds,'rest','rest');}
-   else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
-   if(houseRetry&&lowWeight){action(feeds,'mix','mix');}
+   if(recommendFood||directFood){
+    const rationAvailable=!!RaceCare.feed(h,fur,'basic');
+    action(feeds,'giveFeed','basic',rationAvailable);
+    if(directFood)action(feeds,directFood,directFood,!rationAvailable);
+    action(feeds,'rest','rest');
+   }else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
    card.append(feeds);
    const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
    const free=feeds.querySelector('[data-feed=basic]');
@@ -1483,8 +1488,10 @@ function renderDialog(k){
   goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(currentMeasurement?'house-back':'weigh')).focus();};m.append(goScale);
   const extra=panel('house-extra-food','houseExtras');
   extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
-  if(!retired&&available&&!(houseRetry&&check.due)){
-   const other=el('div',null,'house-feeds');if(!(houseRetry&&lowWeight))action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
+  if(showCareActions){
+   const other=el('div',null,'house-feeds');
+   for(const kind of ['mix','greens'])if(kind!==directFood)action(other,kind,kind);
+   extra.append(other);
   }
   const chambers=panel('house-chambers','chamberInfo');
   chambers.append(el('p',t('chamberRooms')),el('p',t('chamberSupport')),source('chamberSource','https://www.tierschutzbund.de/ueber-uns/material/bruschuere-haltung-von-goldhamstern/'));
