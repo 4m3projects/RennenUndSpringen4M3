@@ -580,20 +580,23 @@ function raceStandings(players,rules){
  const best=ranked.length?results.get(ranked[0]).adjusted:Infinity;
  return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>results.get(p).adjusted===best):[],...(rules?{results}:{})};
 }
-function sharedPlayerChoices(list,own,legacy){
+const validFigureId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,59}$/.test(value)?value:'';
+function sharedPlayerProfiles(list,own,legacy){
  const clean=name=>typeof name==='string'?name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,24).replace(/[\ud800-\udbff]$/,'').trim():'';
+ const parsed=(id,p)=>({id,name:clean(p?.name),figure:validFigureId(p?.figure)});
  const names=new Map;
- if(clean(own?.name))names.set('__self__',clean(own.name));
+ if(clean(own?.name))names.set('__self__',parsed('__self__',own));
  if(list?.version===1&&Array.isArray(list.profiles)){
-  for(const p of list.profiles)if(typeof p?.id==='string'&&/^[a-z0-9][a-z0-9-]{0,62}$/.test(p.id)&&!names.has(p.id)&&clean(p.name))names.set(p.id,clean(p.name));
+  for(const p of list.profiles)if(typeof p?.id==='string'&&/^[a-z0-9][a-z0-9-]{0,62}$/.test(p.id)&&!names.has(p.id)&&clean(p.name))names.set(p.id,parsed(p.id,p));
  }
  const order=[...(list?.version===1&&Array.isArray(list.order)?list.order:[]),...names.keys()],seen=new Set,out=[];
- const add=name=>{const key=profileKey(name);if(name&&!seen.has(key)){seen.add(key);out.push(name);}};
+ const add=p=>{const key=profileKey(p.name);if(p.name&&!seen.has(key)){seen.add(key);out.push(p);}};
  for(const id of order)if(names.has(id))add(names.get(id));
- if(legacy?.version===1&&Array.isArray(legacy.players))for(const p of legacy.players.slice(0,8))add(clean(p?.name));
+ if(legacy?.version===1&&Array.isArray(legacy.players))legacy.players.slice(0,8).forEach((p,i)=>add(parsed('@seat'+i,p)));
  return out;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -603,7 +606,7 @@ const words={
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
  replayHint:['Gleiche Rennzeit wie bei dir.','Same race time as yours.'],
- roundPoints:['Rennpunkte','Race points'],choosePerson:['Person auswählen','Choose a person'],guestName:['Name selbst eingeben','Enter a name'],startNamed:['startet','starts'],
+ roundPoints:['Rennpunkte','Race points'],choosePerson:['Person auswählen','Choose a person'],guestName:['Gastnamen eingeben','Enter a guest name'],ownProfile:['Eigenes 4M3-Profil','Your 4M3 profile'],playerProfile:['4M3-Spielerprofil','4M3 player profile'],people:['Wer spielt?','Who is playing?'],changePerson:['Person wechseln','Change person'],alreadyPlaying:['Schon vergeben','Already selected'],startNamed:['startet','starts'],
  pointsDiscount:['Jeder Rennpunkt zieht 0,50 s von der Wertungszeit ab.','Each race point takes 0.50 s off your ranked time.'],
  replayDetail:['Vergleichsfenster','Comparison window'],place:['Platz','Place'],scoredTime:['Wertungszeit','Ranked time'],rawTime:['Laufzeit','Run time'],courseProgress:['Strecke','Course'],
  out:['Ausgeschieden','Did not finish'],ranking:['Ergebnisse','Results'],
@@ -827,55 +830,103 @@ const nameId=i=>'name'+(i+1);
 const skinId=i=>i?'hamster'+(i+1):'hamster';
 const storageSlot=index=>index===0?'@local':'@local'+(index+1);
 const setupCount=()=>Math.min(8,Math.max(2,Number($('duel-count').value)||2));
-function sharedNames(){
+function localProfiles(){
  const local=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
- return sharedPlayerChoices(local('4m3-local-player-profiles-v1'),local('4m3-player-profile-v1')??local('4m3-schlag-profile-v1'),local('4m3-local-players-v1'));
+ return sharedPlayerProfiles(local('4m3-local-player-profiles-v1'),local('4m3-player-profile-v1')??local('4m3-schlag-profile-v1'),local('4m3-local-players-v1'));
+}
+let personSlot=0,figureCatalog=null;
+function figureFiles(){
+ if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')return Promise.resolve(null);
+ return figureCatalog??=fetch('/spiele-assets/figuren/katalog.json',{credentials:'same-origin'})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
+}
+function profileBadge(name,figure,cpu=false){
+ const badge=el('span',null,'profile-avatar');badge.setAttribute('aria-hidden','true');
+ const letters=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]||'').join('').toLocaleUpperCase();
+ const fallback=el('i',cpu?'▣':letters||'•');badge.append(fallback);
+ if(!cpu&&validFigureId(figure))figureFiles().then(catalog=>{
+  const file=Object.hasOwn(catalog||{},figure)?catalog[figure]?.file:'';
+  if(typeof file!=='string'||!/^[a-z0-9][a-z0-9-]*\.(svg|png|webp|jpg|jpeg)$/.test(file))return;
+  const img=el('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
+  img.onload=()=>{fallback.hidden=true;img.hidden=false;};img.hidden=true;
+  badge.append(img);img.src='/spiele-assets/figuren/'+file;
+ });
+ return badge;
+}
+function currentPerson(input,profiles=localProfiles()){
+ if(input.dataset.guest==='true')return null;
+ const chosen=input.dataset.person;
+ return profiles.find(p=>p.id===chosen&&p.name===input.value)??profiles.find(p=>p.name===input.value)??null;
+}
+function namesInUse(index){
+ if($('mode').value!=='duo')return new Set;
+ return new Set(Array.from({length:setupCount()},(_,j)=>j===index?'':identity($(nameId(j))?.value||'')));
+}
+function setPerson(input,p){
+ input.value=p?.name??'';
+ if(p){input.dataset.person=p.id;delete input.dataset.guest;}
+ else{delete input.dataset.person;input.dataset.guest='true';}
+ write(input.id,input.value);
+ write('person-'+input.id,p?.id??'guest');
+ clearNameValidity();setupProgress();
 }
 function updatePersonChoices(){
- const names=sharedNames(),multi=$('mode').value==='duo';
+ const profiles=localProfiles(),multi=$('mode').value==='duo';
  for(let i=0;i<setupCount();i++){
   const input=$(nameId(i));if(!input)continue;
-  const wrap=input.parentElement;
-  let choice=wrap.querySelector('.person-choice');
-  if(!choice){
-   choice=el('select',null,'person-choice');input.before(choice);
-   choice.onchange=()=>{
-    if(choice.value)input.value=choice.value;
-    else input.value='';
-    input.dispatchEvent(new Event('input'));
-    if(!choice.value&&!wrap.hidden)input.focus();
-   };
+  const label=input.parentElement;
+  let section=label.parentElement,button=section.querySelector(':scope > .person-choice');
+  if(!section.classList.contains('race-person-field')){
+   section=el('div',null,'race-person-field');label.before(section);section.append(label);
+   button=el('button',null,'person-choice');button.type='button';
+   button.onclick=e=>{personSlot=i;openDialog('people',e);};
+   section.append(button);
   }
-  choice.hidden=!multi||!names.length;
-  if(choice.hidden)continue;
-  choice.setAttribute('aria-label',t('choosePerson')+' · '+t('player')+' '+(i+1));
-  const selected=names.find(n=>n===input.value);
-  const used=new Set(Array.from({length:setupCount()},(_,j)=>j===i?'':identity($(nameId(j))?.value||'')));
-  const items=names.map(n=>{const o=el('option',n);o.value=n;o.disabled=n!==selected&&used.has(identity(n));return o;});
-  const guest=el('option',t('guestName'));guest.value='';
-  choice.replaceChildren(guest,...items);
-  choice.value=selected??'';
+  section.hidden=i>0&&!multi;
+  const selected=currentPerson(input,profiles);
+  button.hidden=!profiles.length;
+  button.replaceChildren();
+  if(selected)button.append(profileBadge(selected.name,selected.figure));
+  button.append(el('strong',selected?.name??t('choosePerson')));
+  if(selected)button.append(el('small',t('changePerson')));
+  button.setAttribute('aria-label',(selected?selected.name+' · '+t('changePerson'):t('choosePerson'))+' · '+t('player')+' '+(i+1));
+  input.hidden=!!selected;
+ }
+}
+function restorePerson(input){
+ const choice=read('person-'+input.id,null),profiles=localProfiles();
+ if(choice==='guest')input.dataset.guest='true';
+ else if(choice){
+  const found=profiles.find(p=>p.id===choice);
+  if(found){input.dataset.person=choice;input.value=found.name;}
  }
 }
 function defaultDuelNames(){
- if($('mode').value!=='duo')return;
- const names=sharedNames(),used=new Set();
- for(let i=0;i<setupCount();i++){const n=$(nameId(i))?.value;if(n)used.add(identity(n));}
- for(let i=0;i<setupCount();i++){
-  const field=$(nameId(i));if(!field||field.value||read(field.id,null)!==null)continue;
-  const name=names.find(n=>!used.has(identity(n)));if(name){field.value=name;used.add(identity(name));}
+ const profiles=localProfiles(),multi=$('mode').value==='duo',n=multi?setupCount():1;
+ const order=multi?profiles:[...profiles.filter(p=>p.id==='__self__')],used=new Set();
+ for(let i=0;i<n;i++){const value=$(nameId(i))?.value;if(value)used.add(identity(value));}
+ for(let i=0;i<n;i++){
+  const field=$(nameId(i));
+  if(!field||field.value||read(field.id,null)!==null||field.dataset.guest==='true')continue;
+  const person=order.find(p=>!used.has(identity(p.name)));
+  if(person){field.value=person.name;field.dataset.person=person.id;used.add(identity(person.name));}
  }
+}
+function manualName(input){
+ delete input.dataset.person;input.dataset.guest='true';
+ write(input.id,input.value);write('person-'+input.id,'guest');
+ clearNameValidity();setupProgress();
 }
 function setupProfile(index){return identity(($(nameId(index))?.value||'').trim())||storageSlot(index);}
 function setupGuests(){
  const wrap=$('extra-racers');wrap.replaceChildren();
  for(let i=2;i<setupCount();i++){
   const group=el('div',null,'extra-racer'), n=el('label',t('player')+' '+(i+1)), who=el('input');
-  who.id=nameId(i);who.type='text';who.maxLength=24;who.autocomplete='off';who.value=read(who.id,'');n.append(who);
+  who.id=nameId(i);who.type='text';who.maxLength=24;who.autocomplete='off';who.value=read(who.id,'');restorePerson(who);n.append(who);
   const avatar=el('label',t('runnerLabel')),s=el('select');s.id=skinId(i);
   for(const name of Object.keys(HAMSTERS)){const option=el('option',name);option.value=name;s.append(option);}
   s.value=skinFor(read(s.id,i%2?'Pünktchen':'Flocke'));avatar.append(s);
-  who.oninput=()=>{write(who.id,who.value);clearNameValidity();setupProgress();};
+  who.oninput=()=>manualName(who);
   s.onchange=()=>{write(s.id,s.value);setupProgress();};
   group.append(n,avatar);wrap.append(group);
  }
@@ -1053,7 +1104,7 @@ function translate(){
  for(const [id,k] of Object.entries({settings:'settings',download:'download',full:'full','exit-full':'exitFull',share:'share',close:'close',help:'help',scene:'ground',views:'view',language:lang==='en'?'Language':'Sprache'})){ $(id).setAttribute('aria-label',t(k));$(id).title=t(k); }
  $('setup-controls').textContent=t($('mode').value==='duo'?'duoKeys':'soloKeys');
  document.querySelectorAll('.extra-racer').forEach((group,i)=>{
-  group.firstElementChild.firstChild.textContent=t('player')+' '+(i+3);
+  group.querySelector('input[type=text]').parentElement.firstChild.textContent=t('player')+' '+(i+3);
   group.lastElementChild.firstChild.textContent=t('runnerLabel');
  });
  updateReplayMenu(false);
@@ -1068,7 +1119,7 @@ function viewButtons(){
   group.setAttribute('aria-label',t('view'));
   for(const button of group.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
  }
- $('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;
+ $('game').dataset.view=view;$('game').dataset.lanes=duel||mode==='cpu'?1:players.length;
 }
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
 function focusRace(){return !$('game').hidden&&players.length>0;}
@@ -1175,11 +1226,11 @@ function start(resume,restart=false){
  if(!resume){
   const used=new Set;
   for(let i=0;i<n;i++){
-   const owner=setupProfile(i),fur=preferredSkin(owner,skinFor($(skinId(i)).value)),typed=$(nameId(i)).value.trim();
+   const field=$(nameId(i)),owner=setupProfile(i),fur=preferredSkin(owner,skinFor($(skinId(i)).value)),typed=field.value.trim(),person=currentPerson(field);
    let name=typed||(requestedMode==='duo'?t('player')+' '+(i+1):fur);
-   if(typed&&used.has(identity(name))){$(nameId(i)).setCustomValidity(t('different'));$(nameId(i)).reportValidity();return;}
+   if(typed&&used.has(identity(name))){if(field.hidden){personSlot=i;openDialog('people');$('person-conflict').hidden=false;}else{field.setCustomValidity(t('different'));field.reportValidity();}return;}
    if(!typed)while(used.has(identity(name)))name=name.length>17?fur+' · '+(i+1):name+' · '+(i+1);
-   used.add(identity(name));named.push({...racer(name,false,fur),owner});
+   used.add(identity(name));named.push({...racer(name,false,fur),owner,figure:person?.figure||''});
   }
   if(requestedMode==='cpu'){const other=availableRoster(named[0].owner).find(name=>name!==named[0].fur)||named[0].fur;named.push(racer(other,true));}
  }
@@ -1238,9 +1289,10 @@ function updateBoardPlayers(done,handoff){
  const lanes=[[players[duel?.turn??0],duel?.turn??0,$('board-you-name'),$('race-points'),$('point-note')]];
  if(second)lanes.push([second,1,$('board-opponent-name'),$('race-points-opponent'),$('point-note-opponent')]);
  lanes.forEach(([p,index,title,badge,note],lane)=>{
-  const role=p.cpu?t('boardComputer'):duel?t('boardTurn'):lane||second&&!second.cpu?t('player')+' '+(lane+1):t('boardYou');
+  const role=p.cpu?t('boardComputer'):mode==='cpu'?t('boardYou'):duel?t('boardTurn'):lane||second&&!second.cpu?t('player')+' '+(lane+1):t('boardYou');
   const label=(duel&&racePlace?t('place')+' '+racePlace+' · ':role+' · ')+p.name+(p.fur!==p.name?' ('+p.fur+')':'');
-  if(title.textContent!==label)title.textContent=label;
+  const badgeKey=label+'|'+(p.cpu?'computer':p.figure||'');
+  if(title.dataset.label!==badgeKey){title.dataset.label=badgeKey;title.replaceChildren(profileBadge(p.name,p.figure,p.cpu),document.createTextNode(label));}
   badge.hidden=p.cpu;
   if(!p.cpu){
    const balance=RaceCare.balance(houseEntry(runnerProfile(p,index))),earned=p.rewards?.length||0;
@@ -1431,10 +1483,10 @@ $('course').onchange=updateSetupTarget;
 $('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
 $('duel-count').onchange=()=>{write('duel-count',setupCount());setupGuests();defaultDuelNames();translate();};
 $('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();defaultDuelNames();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
-for(const id of ['name1','name2'])$(id).oninput=()=>{write(id,$(id).value);clearNameValidity();setupProgress();};
+for(const id of ['name1','name2'])$(id).oninput=()=>manualName($(id));
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
-function raceAgain(course){start({mode,level:course,difficulty:$('difficulty').value,courseLength,players:players.map(p=>({...racer(p.name,p.cpu,p.fur),owner:p.owner})),elapsed:0},true);}
+function raceAgain(course){start({mode,level:course,difficulty:$('difficulty').value,courseLength,players:players.map(p=>({...racer(p.name,p.cpu,p.fur),owner:p.owner,figure:p.figure})),elapsed:0},true);}
 $('again').onclick=()=>raceAgain(level);
 $('finish-exit').onclick=leaveRace;
 function resetGame(){
@@ -1447,7 +1499,7 @@ function resetGame(){
  }
  progress.clear();houseStats.clear();difficultyFloor=null;countdown=0;elapsed=0;paused=false;
  $('mode').value='solo';$('duel-count').value='2';$('difficulty').value='normal';$('course-length').value='short';
- $('name1').value='';$('name2').value='';$('hamster').value='Flocke';$('hamster2').value='Pünktchen';
+ for(const id of ['name1','name2']){const field=$(id);field.value='';delete field.dataset.person;delete field.dataset.guest;}$('hamster').value='Flocke';$('hamster2').value='Pünktchen';
  setupGuests();leaveRace();$('course').value='0';translate();
  const note=$('reset-note');note.textContent=t('resetDone');note.hidden=false;
 }
@@ -1564,6 +1616,27 @@ function renderDialog(k){
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
  dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();$('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
+ if(k==='people'){
+  const input=$(nameId(personSlot)),profiles=localProfiles(),active=currentPerson(input,profiles),used=namesInUse(personSlot);
+  const conflict=el('p',t('different'));conflict.id='person-conflict';conflict.hidden=true;m.append(conflict);
+  const list=el('div',null,'person-list');
+  for(const profile of profiles){
+   const b=el('button',null,'person-row'),label=el('span');
+   const blocked=used.has(identity(profile.name));
+   b.type='button';b.disabled=blocked;b.setAttribute('aria-pressed',String(active?.id===profile.id));
+   label.append(el('strong',profile.name),el('small',blocked?t('alreadyPlaying'):profile.id==='__self__'?t('ownProfile'):t('playerProfile')));
+   b.append(profileBadge(profile.name,profile.figure),label);
+   b.onclick=()=>{setPerson(input,profile);$('dialog').close();};
+   list.append(b);
+  }
+  m.append(list);
+  button('guestName',()=>{
+   const value=active?'':input.value;
+   setPerson(input,null);input.value=value;manualName(input);
+   trigger=input;$('dialog').close();input.focus();
+  });
+  return;
+ }
  if(k==='andy'&&guide){
   const steps=COURSE_GUIDES[guide.course]||['run','goal'];
   const heading=el('h3',courseLabel(guide.course));m.append(heading);
@@ -1832,11 +1905,17 @@ function render(){
   });
   lastReplayDraw=elapsed;
  }
- drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[]);
+  if(mode==='cpu'&&players[1]){
+  const cpu=players[1],out=!!cpu.effect||cpu.caught;
+  const opponent=out?{...cpu,x:cpu.effect?cpu.failedAt:cpu.x,y:cpu.failedY??0,
+   moving:false,hidden:false,tunnel:-1,climb:-1,drop:-1,ledge:-1,wheel:-1,bridge:-1,effect:null,ghostOut:true,bib:1}:
+   {...cpu,bib:1};
+  drawRace(view,TRACK,level,[players[0]],elapsed,[opponent]);
+ }else drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[]);
 }
 $('andy-after-portrait').src=ANDY_PORTRAIT;
 $('mode').value=read('mode','solo');$('duel-count').value=String(read('duel-count',2));setupGuests();$('difficulty').value=difficultyFor(read('difficulty','normal'));$('course-length').value=lengthFor(read('course-length','short'));$('hamster').value=skinFor(read('hamster','Flocke'));$('hamster2').value=skinFor(read('hamster2','Pünktchen'));
-for(const id of ['name1','name2'])$(id).value=read(id,'');
+for(const id of ['name1','name2']){$(id).value=read(id,'');restorePerson($(id));}
 defaultDuelNames();
 $('resume').hidden=!validResume(read('current',null));setTheme(read('theme','auto'));translate();requestAnimationFrame(frame);
 }

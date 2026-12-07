@@ -717,3 +717,12 @@ test('replays keep a caught hamster at impact, calculate clock-aligned places an
  assert.deepEqual([...ghost.places([{i:0,x:190},{i:1,x:230,out:true},{i:2,x:210}])],[[2,1],[0,2],[1,3]]);
  assert.equal(ghost.places([{i:0,x:25},{i:1,x:25}]).get(1),1);
 });
+
+test('profile snapshots only take a device display name and known-format figure ID',()=>{
+ const {sharedPlayerProfiles,validFigureId}=require('./race.js');
+ assert.deepEqual(sharedPlayerProfiles({version:1,order:['__self__','isa'],profiles:[{id:'isa',name:'Isa',figure:'sun',retired:true}]},
+  {name:'Jens',figure:'kai',email:'not-for-a-race'},null),[{id:'__self__',name:'Jens',figure:'kai'},{id:'isa',name:'Isa',figure:'sun'}]);
+ assert.equal(validFigureId('../../asset.svg'),'');
+ assert.equal(validFigureId('https://example.test/portrait.svg'),'');
+ assert.equal(validFigureId('abc-123'),'abc-123');
+});

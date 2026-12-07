@@ -404,12 +404,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const z=8+(p.bib-1)*(isTop?3:5),[x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
   if(x<-45||x>w+45)continue;
   const s=hamsterScale(p,0,scale,iso)*.89;
-  ctx.save();ctx.globalAlpha=p.ghostOut?.30:.49;
+  ctx.save();ctx.globalAlpha=p.ghostOut?.30:p.cpu?.83:.49;
   if(!p.hidden)HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
   ctx.restore();
   const bx=clamp(x,12,w-12),by=y-(isTop?9:35)*s-(p.bib%3)*12;
-  oval(bx,by,9,9,p.ghostOut?'#703b2c':'#304870');font(10,800);ctx.fillStyle='#fff';
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.ghostOut?'×':String(p.place??p.bib),bx,by);
+  oval(bx,by,p.cpu&&!p.ghostOut?13:9,9,p.ghostOut?'#703b2c':'#304870');font(10,800);ctx.fillStyle='#fff';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.ghostOut?'×':p.cpu?'CPU':String(p.place??p.bib),bx,by);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
  }
  for(const {p,i} of [...group].reverse()){
