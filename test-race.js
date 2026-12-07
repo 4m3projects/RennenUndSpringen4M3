@@ -505,15 +505,20 @@ test('weighing is required after three races or when an unmeasured hamster may b
  assert.equal(care.weighStatus(h,'Ähre').due,false);
 });
 
-test('the hamster roster starts with Flocke and unlocks one species after each of the first three levels',()=>{
- const {unlockedHamsters,applyFinish,emptyProgress}=require('./race.js');
+test('hamsters unlock at levels 3, 6, and 9; existing rosters are grandfathered',()=>{
+ const {unlockedHamsters,preserveOldRoster,applyFinish,emptyProgress}=require('./race.js');
  let p=emptyProgress();
- assert.deepEqual(unlockedHamsters(p.unlocked),['Flocke']);
- for(const [course,name] of ['Pünktchen','Kiesel','Ähre'].entries()){
+ const names=['Flocke','Pünktchen','Kiesel','Ähre'];
+ assert.deepEqual(unlockedHamsters(p.unlocked),names.slice(0,1));
+ for(let course=0;course<12;course++){
   p=applyFinish(p,5,course,'easy','short');
-  assert.equal(unlockedHamsters(p.unlocked).at(-1),name);
-  assert.equal(unlockedHamsters(p.unlocked).length,course+2);
+  assert.deepEqual(unlockedHamsters(p.unlocked),names.slice(0,1+Math.min(3,Math.floor((course+1)/3))));
  }
+ const old=preserveOldRoster({...emptyProgress(),unlocked:2});
+ assert.deepEqual(unlockedHamsters(old.unlocked,old.priorHamsters),names.slice(0,3));
+ const next=applyFinish(old,5,2,'easy','short');
+ assert.deepEqual(unlockedHamsters(next.unlocked,next.priorHamsters),names.slice(0,3));
+ assert.deepEqual(unlockedHamsters(3,preserveOldRoster({...emptyProgress(),unlocked:3}).priorHamsters),names);
 });
 
 test('Andy previews use real obstacle rules on their own independent course',()=>{
@@ -537,4 +542,22 @@ test('Andy previews use real obstacle rules on their own independent course',()=
  assert.ok(simulated('goal').at(-1).finished!==null);
  assert.equal(simulated('tunnel','Ähre')[0].fur,'Ähre');
  assert.equal(run[0].x,165,'later frames cannot change the still image');
+});
+
+test('both weight warnings slow actual running, fatigue stacks, and severe underweight still blocks',()=>{
+ const care=require('./race-care.js'),{courseTrack}=require('./race.js'),track=courseTrack(0);
+ const conditions=[{weight:0,energy:100},{weight:-4,energy:100},{weight:5,energy:100},{weight:-4,energy:20}];
+ const steps=conditions.map(state=>{
+  const p=racer('Flocke');
+  p.raceFit=care.pace(state);
+  advance(p,.3,{right:true},track);
+  return p.x/track.speed/.3;
+ });
+ assert.equal(steps[0],1);
+ assert.ok(steps[1]<=.92&&steps[2]<=.90);
+ assert.ok(steps[3]<steps[1]);
+ assert.equal(care.blocked(conditions[1]),false);
+ assert.equal(care.blocked(conditions[2]),false);
+ assert.equal(care.blocked({weight:-7,energy:100}),true);
+ assert.equal(care.pace({weight:-8,energy:0}),.78);
 });

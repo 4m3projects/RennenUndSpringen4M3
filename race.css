@@ -159,10 +159,14 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .house-status p{margin-block:5px 8px;font-size:.92rem}
 #modal .house-meter{display:grid;gap:3px;margin:6px 0}
 .house-meter meter{width:100%;height:1.05rem}
-.house-weight{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center;font-size:.78rem}
-.house-weight span{padding:4px 2px;background:var(--card);border:1px solid var(--line);border-radius:6px}
-.house-weight span[data-selected]{font-weight:780;border-color:var(--accent)}
-.house-weight span:nth-child(2)[data-selected]{background:#e2f5e5;color:#164824;border-color:#1e6e3c}
+.weight-notice{margin:6px 0 8px;padding:8px 10px;border:1px solid var(--weight-edge);border-inline-start-width:5px;border-radius:10px;background:var(--weight-bg);color:var(--weight-ink)}
+.weight-notice[data-weight=light]{--weight-bg:#ffe8e9;--weight-ink:#721d29;--weight-edge:#a12c3c}
+.weight-notice[data-weight=heavy]{--weight-bg:#fff0d6;--weight-ink:#674009;--weight-edge:#995b0b}
+.weight-notice[data-weight=fine]{--weight-bg:#e2f5e5;--weight-ink:#164824;--weight-edge:#35774a}
+.weight-notice strong{display:flex;align-items:center;gap:7px}
+.weight-notice p{margin:4px 0;line-height:1.35}
+.weight-notice small{font-weight:750;color:inherit}
+.weight-symbol{display:inline-grid;place-items:center;min-width:24px;min-height:24px;border-radius:50%;background:var(--weight-edge);color:#fff}
 .house-extra{border-top:1px solid var(--line);padding-block:3px;font-size:.92rem}
 .house-extra summary{display:list-item;padding:10px 0;min-height:44px;font-weight:720;cursor:pointer}
 .house-extra p{margin-block:4px 8px}

@@ -175,10 +175,14 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .house-status p{margin-block:5px 8px;font-size:.92rem}
 #modal .house-meter{display:grid;gap:3px;margin:6px 0}
 .house-meter meter{width:100%;height:1.05rem}
-.house-weight{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center;font-size:.78rem}
-.house-weight span{padding:4px 2px;background:var(--card);border:1px solid var(--line);border-radius:6px}
-.house-weight span[data-selected]{font-weight:780;border-color:var(--accent)}
-.house-weight span:nth-child(2)[data-selected]{background:#e2f5e5;color:#164824;border-color:#1e6e3c}
+.weight-notice{margin:6px 0 8px;padding:8px 10px;border:1px solid var(--weight-edge);border-inline-start-width:5px;border-radius:10px;background:var(--weight-bg);color:var(--weight-ink)}
+.weight-notice[data-weight=light]{--weight-bg:#ffe8e9;--weight-ink:#721d29;--weight-edge:#a12c3c}
+.weight-notice[data-weight=heavy]{--weight-bg:#fff0d6;--weight-ink:#674009;--weight-edge:#995b0b}
+.weight-notice[data-weight=fine]{--weight-bg:#e2f5e5;--weight-ink:#164824;--weight-edge:#35774a}
+.weight-notice strong{display:flex;align-items:center;gap:7px}
+.weight-notice p{margin:4px 0;line-height:1.35}
+.weight-notice small{font-weight:750;color:inherit}
+.weight-symbol{display:inline-grid;place-items:center;min-width:24px;min-height:24px;border-radius:50%;background:var(--weight-edge);color:#fff}
 .house-extra{border-top:1px solid var(--line);padding-block:3px;font-size:.92rem}
 .house-extra summary{display:list-item;padding:10px 0;min-height:44px;font-weight:720;cursor:pointer}
 .house-extra p{margin-block:4px 8px}
@@ -336,8 +340,8 @@ const blocked=p=>{const {lowWeight,lowEnergy}=gate(p);return lowWeight||lowEnerg
 const weightBand=p=>p.weight<COMFORT_MIN?0:p.weight>COMFORT_MAX?2:1;
 const comfortRange=base=>[COMFORT_MIN,COMFORT_MAX].map(weight=>weightGrams({weight},base));
 function pace(p){
- const weightPenalty=p.weight>2?(p.weight-2)*.028:p.weight<-2?(-p.weight-2)*.018:0;
- const energyPenalty=Math.max(0,40-p.energy)*.003;
+ const weightPenalty=p.weight>COMFORT_MAX?(p.weight-COMFORT_MAX)*.036:p.weight<COMFORT_MIN?(COMFORT_MIN-p.weight)*.045:0;
+ const energyPenalty=Math.max(0,40-p.energy)*.004;
  return clamp(1-weightPenalty-energyPenalty,.78,1);
 }
 function weightGrams(p,base){return Math.round(base*(1+p.weight*.028)*10)/10;}
@@ -1288,8 +1292,13 @@ const HAMSTERS={
  Kiesel:{pace:1.07,climb:1.16,grams:133,range:[100,160],species:'syrian'},
  'Ähre':{pace:1.03,climb:1.10,grams:330,range:[200,500],species:'field'}
 };
-const HAMSTER_UNLOCKS=Object.freeze({Flocke:0,'Pünktchen':1,Kiesel:2,'Ähre':3});
-const unlockedHamsters=level=>Object.keys(HAMSTER_UNLOCKS).filter(name=>level>=HAMSTER_UNLOCKS[name]);
+const HAMSTER_UNLOCKS=Object.freeze({Flocke:0,'Pünktchen':3,Kiesel:6,'Ähre':9});
+const OLD_HAMSTER_ORDER=Object.freeze(['Flocke','Pünktchen','Kiesel','Ähre']);
+const unlockedHamsters=(level,prior=[])=>Object.keys(HAMSTER_UNLOCKS).filter(name=>level>=HAMSTER_UNLOCKS[name]||prior.includes(name));
+function preserveOldRoster(profile){
+ const earned=OLD_HAMSTER_ORDER.filter((name,index)=>profile.unlocked>=index&&profile.unlocked<HAMSTER_UNLOCKS[name]);
+ return earned.length?{...profile,priorHamsters:earned}:profile;
+}
 const legacyHamsters={Bobby:'Flocke',Andy:'Pünktchen'};
 const skinFor=fur=>Object.hasOwn(HAMSTERS,fur)?fur:legacyHamsters[fur]||'Flocke';
 function migrateName(name){return Object.hasOwn(legacyHamsters,name)?legacyHamsters[name]:name;}
@@ -1318,7 +1327,7 @@ function migratePoints(scores){
 }
 const recordKey=(difficulty,courseLength)=>lengthFor(courseLength)==='short'?difficultyFor(difficulty):lengthFor(courseLength)+':'+difficultyFor(difficulty);
 function applyFinish(previous,seconds,level,difficulty,courseLength){
- const next={unlocked:previous.unlocked,best:{...previous.best}};
+ const next={...previous,best:{...previous.best}};
  const key=recordKey(difficulty,courseLength),times=[...(next.best[key]||[])];
  const prior=times[level],time=hundredths(seconds)/100;
  if(prior==null||time<prior)times[level]=time;
@@ -1651,7 +1660,7 @@ function raceStandings(players){
  const best=ranked.length?time(ranked[0]):Infinity;
  return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1688,7 +1697,10 @@ const words={
  houseStep1:['1 · Auf die Waage','1 · Step on the scale'],houseStep2:['2 · Was braucht dein Hamster?','2 · What does your hamster need?'],
  houseWeighPrompt:['Tippe auf „Wiegen“. So siehst du, ob dein Hamster fürs Rennen genug auf den Rippen hat.','Tap “Weigh” to see whether your hamster is in its racing weight range.'],
  houseFine:['Das Spielgewicht passt. Extra Futter ist dafür nicht nötig.','Your hamster is in range. No extra food is needed for its weight.'],
- houseLow:['Dein Hamster ist zu leicht. Gib ihm im Mehrkammernhaus eine Portion Futter.','Your hamster is too light. Give it a portion of food in the multi-chamber house.'],
+ weightSlowLight:['Zu wenig Gewicht kostet Tempo. Mit wenig Kraft läuft dein Hamster noch langsamer. Eine Portion Futter hilft.','Low weight reduces speed. Low energy slows your hamster further. A portion of food helps.'],
+ weightSlowHeavy:['Das zusätzliche Gewicht macht deinen Hamster langsamer. Lass Futter zum Zunehmen erst mal weg.','The extra weight slows your hamster down. Skip food that adds weight for now.'],
+ weightRacePace:['Lauftempo im nächsten Rennen','Running speed in the next race'],
+ weightRaceStop:['Für den Start braucht dein Hamster erst Futter.','Your hamster needs food before it can race.'],
  rationWait:['Gratisportion wieder in','Free ration available in'],
  rationReady:['Die Gratisportion ist wieder bereit.','The free ration is ready again.'],
  rationHint:['Pro Hamster alle fünf Minuten eine Gratisportion. Futter für Punkte und Ausruhen gehen auch zwischendurch.','Each hamster gets a free ration every five minutes. Food for points and rest are still available in between.'],
@@ -1811,18 +1823,27 @@ function migrateDefaultProfiles(){
   const goals=read('goals',null);
   if(goals?.v===1&&Array.isArray(goals.profiles)){
    const records=new Map(goals.profiles);
-   if(records.has(old)&&!records.has(next)){records.set(next,records.get(old));records.delete(old);write('goals',{v:1,profiles:[...records]});}
+   if(records.has(old)&&!records.has(next)){records.set(next,records.get(old));records.delete(old);write('goals',{...goals,profiles:[...records]});}
   }
  }
  write('hamster-names-2',true);
 }
 migrateDefaultProfiles();
+function saveProgress(records){write('goals',{v:1,rosterVersion:2,profiles:[...records]});}
 function loadProgress(){
  const stored=read('goals',null);
- if(stored?.v===1&&Array.isArray(stored.profiles))return new Map(stored.profiles);
+ if(stored?.v===1&&Array.isArray(stored.profiles)){
+  const records=new Map(stored.profiles);
+  if(stored.rosterVersion!==2){
+   for(const [owner,profile] of records)if(profile)records.set(owner,preserveOldRoster(profile));
+   saveProgress(records);
+  }
+  return records;
+ }
  // Preserve courses that were already unlocked under the previous points rule.
  const legacy=migratePoints(read('scores',[]));
- write('goals',{v:1,profiles:[...legacy]});return legacy;
+ for(const [owner,profile] of legacy)legacy.set(owner,preserveOldRoster(profile));
+ saveProgress(legacy);return legacy;
 }
 const progress=loadProgress();
 let difficultyFloor=read('difficulty-floor',null);
@@ -1881,12 +1902,13 @@ function profileData(owner){
    const merged=emptyProgress();
    for(const e of old){
     merged.unlocked=Math.max(e.unlocked,merged.unlocked);
+    if(e.priorHamsters?.length)merged.priorHamsters=[...new Set([...(merged.priorHamsters||[]),...e.priorHamsters])];
     for(const [key,values] of Object.entries(e.best))for(const [i,time] of values.entries())if(time!=null){
      if(!merged.best[key])merged.best[key]=[];
      const best=merged.best[key][i];if(best==null||time<best)merged.best[key][i]=time;
     }
    }
-   progress.set(owner,merged);write('goals',{v:1,profiles:[...progress]});
+   progress.set(owner,merged);saveProgress(progress);
    const scores=new Map(read('scores',[]));
    if(!scores.has(owner)){const n=Math.max(0,...Object.keys(HAMSTERS).map(name=>scores.get(identity(name))||0));if(n){scores.set(owner,n);write('scores',[...scores]);}}
   }
@@ -1906,8 +1928,11 @@ function updateCareNote(){
  const who=setupProfile(0),fur=skinFor($('hamster').value);
  $('care-note').textContent=careText(who,fur);
 }
-function availableSkin(owner,name){return profileData(owner).unlocked>=HAMSTER_UNLOCKS[name]&&!houseEntry(owner).retired.includes(name);}
-function availableRoster(owner){return unlockedHamsters(profileData(owner).unlocked).filter(name=>!houseEntry(owner).retired.includes(name));}
+function availableSkin(owner,name){return availableRoster(owner).includes(name);}
+function availableRoster(owner){
+ const profile=profileData(owner),retired=houseEntry(owner).retired;
+ return unlockedHamsters(profile.unlocked,profile.priorHamsters).filter(name=>!retired.includes(name));
+}
 function preferredSkin(owner,desired){
  const roster=availableRoster(owner);return roster.includes(desired)?desired:roster[0]||'Flocke';
 }
@@ -2289,7 +2314,7 @@ function refresh(){
    if(finished)house.runs={...house.runs,[p.fur]:(house.runs[p.fur]||0)+1};
    houseStats.set(k,house);
   }
-  write('goals',{v:1,profiles:[...progress]});write('scores',[...scores]);write('house',[...houseStats]);setupProgress();
+  saveProgress(progress);write('scores',[...scores]);write('house',[...houseStats]);setupProgress();
   const h=read('history',[]);write('history',[{mode,level,difficulty,courseLength,players:players.map(({name,finished,caught,failure})=>({name,finished,caught,failure}))},...h].slice(0,20));clearInputs();
  }
  if(done){
@@ -2456,12 +2481,14 @@ function releaseGuide(){
  if(guide?.automatic)write(guideSeenKey(guide.course),true);
  guide=null;$('dialog').close();
 }
-function drawScale(picture,fur,weighed,state){
+const WEIGHT_STATES=['light','fine','heavy'];
+const WEIGHT_LABELS=['weightLight','weightFine','weightHeavy'];
+function drawScale(picture,fur,weighed,state,current){
  const c=picture.getContext('2d');c.clearRect(0,0,picture.width,picture.height);
  c.fillStyle='#ddeddb';c.fillRect(0,0,picture.width,picture.height);
  c.fillStyle='#6b9679';c.fillRect(29,74,182,38);
  c.fillStyle='#acc9a7';c.fillRect(20,68,200,12);
- c.fillStyle='#243b31';c.fillRect(90,83,60,21);
+ c.fillStyle=current?['#8d2633','#225644','#7b490c'][RaceCare.weightBand(state)]:'#243b31';c.fillRect(90,83,60,21);
  c.font='15px system-ui';c.textAlign='center';c.fillStyle='#d5fff3';
  c.fillText(weighed?localNumber(RaceCare.weightGrams(state,HAMSTERS[fur].grams))+' g':'—',120,99);
  HamsterArt.draw(c,{x:118,y:68,groundY:68,scale:fur==='Ähre'?1.17:fur==='Kiesel'?1.09:.86,p:racer(fur),reduced:true});
@@ -2503,8 +2530,19 @@ function renderDialog(k){
  if(k==='house'){
   const owner=houseOwner??setupProfile(0),h=houseEntry(owner);
   const fur=houseSelected,doc=HAMSTERS[fur],state=RaceCare.pet(h,fur),retired=h.retired.includes(fur),available=availableSkin(owner,fur);
-  const check=RaceCare.weighStatus(h,fur),measuredWeight={weight:check.lastWeight},currentMeasurement=check.fresh&&check.lastWeight===state.weight,weightIndex=RaceCare.weightBand(measuredWeight),weightNames=['weightLight','weightFine','weightHeavy'];
+  const check=RaceCare.weighStatus(h,fur),measuredWeight={weight:check.lastWeight},currentMeasurement=check.fresh&&check.lastWeight===state.weight,weightIndex=RaceCare.weightBand(measuredWeight);
   const targetRange=RaceCare.comfortRange(doc.grams).map(localNumber).join('–')+' g';
+  const weightNotice=()=>{
+   const notice=el('div',null,'weight-notice');
+   notice.dataset.weight=WEIGHT_STATES[weightIndex];
+   const symbol=el('span',weightIndex===0?'↓':weightIndex===2?'↑':'✓','weight-symbol');symbol.setAttribute('aria-hidden','true');
+   const label=el('strong');label.append(symbol,t(WEIGHT_LABELS[weightIndex]));
+   notice.append(label,el('p',t(weightIndex===0?'weightSlowLight':weightIndex===2?'weightSlowHeavy':'houseFine')));
+   const {lowWeight,lowEnergy}=RaceCare.gate(state);
+   if(lowWeight)notice.append(el('small',t('weightRaceStop')));
+   else if(!lowEnergy)notice.append(el('small',t('weightRacePace')+': '+Math.round(RaceCare.pace(state)*100)+' %'));
+   return notice;
+  };
   const wild=doc.species==='field',source=(key,href)=>{const a=el('a',t(key));a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;};
   const profileSource='https://ffh-arten.naturschutzinformationen.nrw.de/ffh-arten/de/arten/gruppe/saeugetiere/kurzbeschreibung/152014';
   const studySource='https://onlinelibrary.wiley.com/doi/full/10.1111/jsap.13527';
@@ -2514,15 +2552,15 @@ function renderDialog(k){
    const reading=el('div',null,'house-reading'),instructions=el('section',null,'house-instructions');page.append(reading,instructions);
    reading.append(el('h3',fur+' · '+t(doc.species)));
    const picture=el('canvas');picture.width=240;picture.height=115;picture.className='house-scale';picture.setAttribute('aria-hidden','true');
-   reading.append(picture,el('small',t('gameWeightBand')+': '+targetRange));drawScale(picture,fur,check.checked,measuredWeight);
+   reading.append(picture,el('small',t('gameWeightBand')+': '+targetRange));drawScale(picture,fur,check.checked,measuredWeight,currentMeasurement);
    const comparison=el('details',null,'house-extra');comparison.append(el('summary',t('scaleRanges')),realWeight(),source('weightRef',wild?profileSource:studySource));m.append(comparison);
    const status=el('div');status.setAttribute('role','status');
    status.append(el('h3',t(currentMeasurement?'houseStep2':'houseStep1')));
    if(check.checked){
-    status.append(el('p',t(currentMeasurement?'weight':'checkLast')+': '+localNumber(RaceCare.weightGrams(measuredWeight,doc.grams))+' g'+(currentMeasurement?' · '+t(weightNames[weightIndex]):''),'scale-result'));
+    status.append(el('p',t(currentMeasurement?'weight':'checkLast')+': '+localNumber(RaceCare.weightGrams(measuredWeight,doc.grams))+' g','scale-result'));
     reading.append(el('small',t(wild?'fieldWeight':'petWeight')+': '+doc.range.map(localNumber).join('–')+' g · '+t('weightCompareNote')));
    }
-   status.append(el('p',t(currentMeasurement?(weightIndex===0?'houseLow':weightIndex===2?'houseHeavy':'houseFine'):check.checked?'reweighHint':'houseWeighPrompt')));
+   status.append(currentMeasurement?weightNotice():el('p',t(check.checked?'reweighHint':'houseWeighPrompt')));
    const actions=el('div',null,'house-feeds');
    const weigh=el('button',t(check.checked?'reweigh':'weigh'),'primary'),back=el('button',t('houseBack'),currentMeasurement?'primary':null);
    weigh.id='weigh';back.id='house-back';weigh.hidden=currentMeasurement;
@@ -2568,10 +2606,7 @@ function renderDialog(k){
    const strength=el('label',t('energy')+' · '+state.energy+' %','house-meter'),meter=el('meter');
    meter.min=0;meter.max=100;meter.low=40;meter.high=72;meter.optimum=100;meter.value=state.energy;strength.append(meter);card.append(strength);
    if(currentMeasurement){
-    const scale=el('div',null,'house-weight');scale.setAttribute('role','img');scale.setAttribute('aria-label',t('weight')+': '+t(weightNames[weightIndex]));
-    for(const [i,key] of weightNames.entries()){const cell=el('span',t(key));if(i===weightIndex){cell.setAttribute('data-selected','');cell.prepend('● ');}scale.append(cell);}
-    card.append(el('small',t('weight')),scale);
-    card.append(el('p',t(weightIndex===0?'houseFeed':weightIndex===2?'houseHeavy':state.energy>=72?'houseFull':'houseRest')));
+    card.append(el('p',t('weight')+': '+localNumber(RaceCare.weightGrams(measuredWeight,doc.grams))+' g','scale-result'),weightNotice());
    }else{
     card.append(el('p',check.checked?t('checkLast')+': '+localNumber(RaceCare.weightGrams({weight:check.lastWeight},doc.grams))+' g':t('checkUntested')));
    }

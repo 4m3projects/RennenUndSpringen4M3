@@ -22,8 +22,8 @@ const blocked=p=>{const {lowWeight,lowEnergy}=gate(p);return lowWeight||lowEnerg
 const weightBand=p=>p.weight<COMFORT_MIN?0:p.weight>COMFORT_MAX?2:1;
 const comfortRange=base=>[COMFORT_MIN,COMFORT_MAX].map(weight=>weightGrams({weight},base));
 function pace(p){
- const weightPenalty=p.weight>2?(p.weight-2)*.028:p.weight<-2?(-p.weight-2)*.018:0;
- const energyPenalty=Math.max(0,40-p.energy)*.003;
+ const weightPenalty=p.weight>COMFORT_MAX?(p.weight-COMFORT_MAX)*.036:p.weight<COMFORT_MIN?(COMFORT_MIN-p.weight)*.045:0;
+ const energyPenalty=Math.max(0,40-p.energy)*.004;
  return clamp(1-weightPenalty-energyPenalty,.78,1);
 }
 function weightGrams(p,base){return Math.round(base*(1+p.weight*.028)*10)/10;}
