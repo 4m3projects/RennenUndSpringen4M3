@@ -160,7 +160,7 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
   const shared=isTop||iso,lanes=shared&&group.length===2?[0,1]:[group[0].i];
   for(const i of [...lanes].reverse()){
    const z=shared?lane(i):0,active=players[i]?.bridge===k;
-   const center=pose.x,rise=0,w=Math.min(67,(b-a)*.45);
+   const center=pose.x,rise=0,w=pose.width;
    if(isTop||iso){
     poly([sc(center-w/2,z-12,rise),sc(center+w/2,z-12,rise),sc(center+w/2,z+12,rise),sc(center-w/2,z+12,rise)],'#d39a61','#67462e');
     for(let j=1;j<5;j++){const v=center-w/2+w*j/5;line('#875a3a',1.1,t=>{t.moveTo(...sc(v,z-12,rise));t.lineTo(...sc(v,z+12,rise));});}
@@ -221,7 +221,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed,carry){
    y-=Math.max(0,cruiseY-sky)*(1-q*q);
   }
   if(engaged){
-   const {p}=engaged,[px,py]=sc(carrying?p.x:p.eagleAim,z,carrying?p.y:0);
+   const {p}=engaged,[px,py]=sc(carrying?p.x:p.eagleAim,z,p.y);
    // At the end of the dive the feet meet the hamster's shoulder; on
    // ascent they follow that same shoulder without moving the race state.
    const lock=carrying?1:Math.pow(q,4);
@@ -252,9 +252,10 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  const window= w/(scale*(iso?.86:1));
  const cam=clamp((left+right)/2-window*.36,-82,TRACK.finish-window*.72);
  const lane=i=>i*44;
+ const overheadDepth=Math.max(scale*1.65,h*.57/88);
  const project=(x,z,y=0)=>{
   if(iso){const dep=1-z*.002, base=(x-cam)*scale*.90, depth=z*scale;return [w*.10+base*dep+depth*.39,ground-depth*.96-y*scale*dep-base*.11];}
-  if(isTop)return [(x-cam)*scale,h*.67-z*scale*1.65-y*scale*.30];
+  if(isTop)return [(x-cam)*scale,h*.67-z*overheadDepth-y*scale*.30];
   return [(x-cam)*scale,ground-z*scale*.33-y*scale];
  };
  const sc=(x,z,y)=>project(x,z,y);

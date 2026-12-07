@@ -8,7 +8,7 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
  {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
- {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay']],hides:[680,1425,1764,2498],speed:188}
+ {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],speed:188}
 
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
@@ -80,14 +80,15 @@ const WHEEL_TAP_GAP=.12;
 const BRIDGE_PERIOD=3.55;
 const BRIDGE_OPEN=1.15;
 const bridgePhase=(sec,k)=>(sec+k*1.17)%BRIDGE_PERIOD;
-const bridgeReady=(sec,k)=>bridgePhase(sec,k)<BRIDGE_OPEN;
 function raftPose(sec,k,a,b){
  const phase=bridgePhase(sec,k),left=a+7,right=b-7, arrive=BRIDGE_OPEN+.82,leave=arrive+.46;
  let x=left;
  if(phase>=leave)x=mix(right,left,ease(clamp((phase-leave)/(BRIDGE_PERIOD-leave),0,1)));
  else if(phase>=arrive)x=right;
  else if(phase>=BRIDGE_OPEN)x=mix(left,right,ease((phase-BRIDGE_OPEN)/(arrive-BRIDGE_OPEN)));
- return {phase,x,left:phase<BRIDGE_OPEN,right:phase>=arrive&&phase<leave};
+ // The same deck edge drives both the visible signal and the boarding rule.
+ const width=Math.min(67,(b-a)*.45);
+ return {phase,x,width,left:x-width/2<=a+2,right:phase>=arrive&&phase<leave};
 }
 function atGate(x,g){return Math.abs(x-(g-WALL_DISTANCE))<.055;}
 const TARGETS=Object.freeze({
@@ -159,7 +160,7 @@ function validResume(a){
  const index=(n,length)=>Number.isInteger(n)&&n>=-1&&n<length;
  for(const p of a.players){
   if(!p||typeof p.name!=='string'||p.name.length>24||!isSkin(p.fur)||
-     !Number.isFinite(p.x)||!between(p.x,0,track.finish)||!Number.isFinite(p.y)||!between(p.y,-55,100)||
+     !Number.isFinite(p.x)||!between(p.x,0,track.finish)||!Number.isFinite(p.y)||!between(p.y,-55,p.effect==='eagle'?145:100)||
      !Number.isFinite(p.elapsed)||p.elapsed<0||!Number.isFinite(p.slow)||p.slow<0||
      !(p.finished===null||(Number.isFinite(p.finished)&&p.finished>=0))||
      !index(p.tunnel,track.tunnels.length)||!['climb','ledge','drop'].every(k=>index(p[k],track.ledges.length)))return null;
@@ -170,6 +171,7 @@ function validResume(a){
   if(p.eagle>=0&&!['eagleTime','eagleAim','eagleFrom'].every(k=>Number.isFinite(p[k])))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
   if(p.effect!=null&&(!['eagle','water'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
+  if(p.failedY!=null&&(!Number.isFinite(p.failedY)||!between(p.failedY,0,100)))return null;
   if(['climb','ledge','drop','tunnel','wheel','bridge'].filter(k=>p[k]>=0).length>1)return null;
  }
  return a;
@@ -259,16 +261,17 @@ function safeForBirds(p,track,pace){
  return true;
 }
 function safeForBridge(p,track,pace){
- for(const [k,[a]] of (track.bridges||[]).entries()){
+ for(const [k,[a,b]] of (track.bridges||[]).entries()){
   const distance=a-WALL_DISTANCE-p.x;
   if(distance>=-.06&&distance<=19){
-   const phase=bridgePhase(p.elapsed,k);
-   if(phase>=BRIDGE_OPEN-.20)return false;
+   const atBank=p.elapsed+Math.max(0,distance)/(track.speed*pace);
+   if(!raftPose(atBank,k,a,b).left)return false;
   }
  }
  return true;
 }
 function beginFailure(p,kind){
+ if(kind==='eagle'&&p.y>0)p.failedY=p.y;
  p.effect=kind;p.effectTime=0;p.failedAt=p.x;p.bridge=-1;p.climb=-1;p.ledge=-1;p.drop=-1;p.wheel=-1;
 }
 function animateFailure(p,dt){
@@ -276,7 +279,7 @@ function animateFailure(p,dt){
  const water=p.effect==='water',duration=water?.65:EAGLE_EXIT_TIME;
  const q=clamp(p.effectTime/duration,0,1);
  if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
- else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=42*lift;}
+ else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=(p.failedY??0)+42*lift;}
  if(q>=1){p.failure=p.effect;p.caught=true;}
 }
 function watchEagle(p,dt,track){
@@ -385,9 +388,13 @@ function advance(p,dt,i,track=TRACK){
  }
  const bridge=track.bridges?.findIndex(([a])=>approaches(a))??-1;
  if(bridge>=0){
-  p.x=track.bridges[bridge][0]-WALL_DISTANCE;
-  if(i.right){
-   if(bridgeReady(p.elapsed,bridge)){p.bridge=bridge;p.motion=0;p.face=1;}
+  const [a,b]=track.bridges[bridge];
+  // Check when the runner reaches the edge, including the frame that showed the green arrow.
+  const step=Math.max(0,a-WALL_DISTANCE-p.x)/speed;
+  const arrival=p.elapsed-dt+Math.min(dt,step);
+  p.x=a-WALL_DISTANCE;
+  if(dir>0||(!i.left&&i.pulseRight)){
+   if(raftPose(arrival,bridge,a,b).left||raftPose(p.elapsed,bridge,a,b).left){p.bridge=bridge;p.motion=0;p.face=1;}
    else beginFailure(p,'water');
   }
   return;
@@ -461,7 +468,7 @@ function raceStandings(players){
  const best=ranked.length?time(ranked[0]):Infinity;
  return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -573,7 +580,7 @@ const words={
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
 
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
- bridgeWait:['Steg fehlt · rechtzeitig anhalten','No bridge · stop at the edge'],bridgeReady:['→ Jetzt auf den Steg','→ Take the footbridge now'],bridgeCross:['Auf dem Steg …','Crossing …'],
+ bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],drowned:['Im Wasser ertrunken','Drowned in the water'],carried:['Der Adler trägt den Hamster davon','The eagle is carrying the hamster away'],
  fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
 
@@ -844,7 +851,7 @@ function translate(){
  for(const b of document.querySelectorAll('[data-drive]')){b.lastElementChild.textContent=t(b.dataset.drive);b.setAttribute('aria-label',`${players[Number(b.dataset.player)]?.name}: ${t(b.dataset.drive)}`);}
  viewButtons();syncDifficultyFloor();setupProgress();refresh();
 }
-function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+function viewButtons(){$('views').setAttribute('aria-label',t('view'));$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('#views button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
 function focusRace(){return raceFocusEnabled&&!$('game').hidden&&players.length>0;}
 function useStick(){return prefersStick(touchPref,hasSingleControl(),coarsePointer.matches);}
@@ -1039,7 +1046,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=p.failure==='water'?'drowned':'caught';
-  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(bridgeReady(p.elapsed,crossing)?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -1214,7 +1221,7 @@ $('next-course').onclick=()=>{
   $('course').value=level+1;raceAgain(level+1);
  }
 };
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();});
+document.querySelectorAll('#views button[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();lastReplayDraw=-1;render();});
 $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$('language').value;write('lang',lang);translate();if(open)renderDialog(title)};
 let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){

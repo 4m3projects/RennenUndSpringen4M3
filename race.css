@@ -67,7 +67,13 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  background:var(--bg);
 }
 #game[data-race-focus] .game-head{grid-area:head;margin:0}
-#game[data-race-focus] #views{display:none}
+#game[data-race-focus] #views{flex:none}
+#game[data-race-focus] #views button{min-height:44px;background:var(--card)}
+#game[data-race-focus] #views button[aria-pressed=true]{background:var(--tile);border-color:var(--solid)}
+@media(max-width:540px){
+ #game[data-race-focus] .game-head{flex-wrap:wrap}
+ #game[data-race-focus] #views{order:1}
+}
 #game[data-race-focus] .race-tools{margin:0;flex:1}
 #game[data-race-focus] .race-timing{justify-items:start;order:-1;margin-inline-end:auto}
 #game[data-race-focus] #duel-turn{grid-area:turn;margin:0;font-size:.84rem}
@@ -101,7 +107,7 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
   position:absolute;z-index:2;inset:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));
   padding:0;pointer-events:none;
  }
- #game[data-race-focus][data-touch="stick"] .race-tools>:is(button,.race-timing){pointer-events:auto}
+ #game[data-race-focus][data-touch="stick"] :is(#views,.race-tools>:is(button,.race-timing)){pointer-events:auto}
  #game[data-race-focus][data-touch="stick"] .race-timing{
   border-radius:11px;padding:5px 8px;background:var(--card);
  }
@@ -227,3 +233,11 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .hamster-gallery-guest summary{cursor:pointer;min-height:44px;padding-block:9px}
 .extra-racer{flex-wrap:wrap}
 @media(max-width:650px){.hamster-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* With arrow controls in a short landscape window, keep the controls beside the status. */
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus][data-touch="buttons"] .runner-card:has(.runner-control){
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;
+ }
+ #game[data-race-focus][data-touch="buttons"] .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
+}

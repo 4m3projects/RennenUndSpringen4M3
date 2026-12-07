@@ -41,3 +41,5 @@ Eine tatsächlich gestartete Schwierigkeit setzt die Untergrenze dieses lokalen 
 Spielernamen und Punkte stehen oben in der eigenen Spielfeldansicht. Bei geteiltem 2D-Feld erhält jede sichtbare Bahn ihre eigene Beschriftung, Punktgewinne werden nur auf der Bahn des menschlichen Läufers angezeigt. Im lokalen Mehrspielerbetrieb kennzeichnet der Bildschirm den aktuell laufenden Spieler.
 
 Die Hamsterauswahl zeigt barrierearme, lokal gezeichnete Spielporträts mit Artennamen. Flocke steht sofort bereit. Pünktchen, Kiesel und Ähre folgen nach den Levels 1, 2 und 3; im Auswahlbild steht das Level, keine Zielzeit. Vorhandener Level-Fortschritt gilt weiterhin. Laufende gespeicherte Rennen bleiben unabhängig von der Auswahl fortsetzbar.
+
+Am Floß ist das Erreichen der sichtbaren Brettkante maßgeblich; Warnsignal, Status und Spielregel verwenden dieselbe Position. Ein kurzer Rechts-Tipp an der Uferkante zählt. Seitenansicht, Draufsicht und 3D verwenden denselben Renn-Vollbildmodus und bleiben darin wechselbar. Kisten bieten keinen Schutz vor Adlern: Beim Griff beginnt der Abflug auf der tatsächlichen Höhe der Figur.

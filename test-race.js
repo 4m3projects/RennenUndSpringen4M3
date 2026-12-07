@@ -198,7 +198,7 @@ test('the raft moves continuously through the entire cycle, including docking an
 });
 test('at a missing raft waiting is safe; stepping forward ends the run',()=>{
  const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
- const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.10;
+ const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.42;
  tick(p,25,{});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);assert.equal(p.caught,false);
  tick(p,1,{right:true});assert.equal(p.effect,'water');assert.equal(p.caught,false);
  tick(p,73);assert.equal(p.caught,true);assert.equal(p.failure,'water');
@@ -208,6 +208,29 @@ test('boarding in the last safe moment carries the hamster across before return'
  const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN-.04;
  tick(p,1,{right:true});assert.equal(p.bridge,0);tick(p,250);
  assert.equal(p.bridge,-1);assert.equal(p.x,575+15);assert.equal(p.caught,false);
+});
+test('a visibly reachable raft remains boardable on touch-sized frame steps',()=>{
+ const {courseTrack,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN}=require('./race.js');
+ const track=courseTrack(4,'short'),[a,b]=track.bridges[0];
+ for(const dt of [1/120,1/60,1/30,.035]){
+  for(const time of [BRIDGE_OPEN+.12,BRIDGE_PERIOD-.09]){
+   const pose=raftPose(time,0,a,b);assert.equal(pose.left,true);
+   assert.ok(pose.x-pose.width/2<=a+2);
+   const p=racer('Flocke');p.x=a-18;p.elapsed=time;
+   advance(p,dt,{right:true},track);
+   assert.equal(p.bridge,0);assert.equal(p.effect,null);
+   for(let j=0;j<Math.ceil(3/dt);j++)advance(p,dt,{},track);
+   assert.equal(p.bridge,-1);assert.equal(p.x,b+15);assert.equal(p.caught,false);
+  }
+  const lastGreen=Array.from({length:820},(_,j)=>BRIDGE_OPEN+j/1000).find(time=>!raftPose(time,0,a,b).left)-.001;
+  const p=racer('Flocke');p.x=a-18;p.elapsed=lastGreen;
+  assert.equal(raftPose(lastGreen+dt,0,a,b).left,false);
+  advance(p,dt,{right:true},track);
+  assert.equal(p.bridge,0,'input on the last rendered green frame must not drown');
+  const tap=racer('Flocke');tap.x=a-18;tap.elapsed=lastGreen;
+  advance(tap,dt,{pulseRight:true},track);
+  assert.equal(tap.bridge,0,'a short touch pulse at the bank must also board');
+ }
 });
 test('in-wheel progress and a bridge crossing survive validation and restore',()=>{
  let p=racer('Pünktchen');p.x=471;setCourse(3);tick(p,1,{up:true});tick(p,25,{right:true});
@@ -395,6 +418,30 @@ test('two staggered late patrols have separate zones, safe cover and vulnerable 
  assert.ok(shorter[0]>t.finish,'original extension index precedes newly added patrols');
 });
 
+test('a late patrol can take a hamster directly off a crate without snapping it to the ground',()=>{
+ const {birdFlight,courseTrack,DIVE_TIME}=require('./race.js');
+ const t=courseTrack(11);
+ const k=t.birds.length-1,[a,b,pattern]=t.birds[k],ledge=2,[l,r,height]=t.ledges[ledge],x=(Math.max(a,l)+Math.min(b,r))/2;
+ assert.ok(x>a&&x<b);
+ const p=racer('Flocke');Object.assign(p,{x,y:height,ledge});
+ while(Math.abs(birdFlight(p.elapsed,k,a,b,pattern).x-x)>1)p.elapsed+=.005;
+ advance(p,.01,{down:true},t);
+ assert.equal(p.eagle,k);assert.equal(p.hidden,false);
+ const stillExposed=!p.caught;
+ assert.ok(stillExposed);
+ for(let n=0;n<Math.ceil((DIVE_TIME+.2)*100);n++){
+  advance(p,.01,{},t);
+  assert.ok(p.y>=height,'the eagle must lift the hamster from crate height');
+ }
+ assert.equal(p.effect,'eagle');assert.equal(p.ledge,-1);assert.ok(p.y>height);
+ const save={v:1,mode:'solo',level:11,elapsed:p.elapsed,players:[p]};
+ assert.equal(validResume(save),save);
+ const resumed=restoreRacer(p);
+ advance(resumed,.5,{},t);
+ assert.ok(resumed.y>height+40);assert.equal(validResume({...save,players:[resumed]}).players[0],resumed);
+ advance(resumed,2,{},t);
+ assert.equal(resumed.failure,'eagle');
+});
 test('running directly through a hunting shadow is not enough to escape a dive',()=>{
  const {birdFlight,courseTrack}=require('./race.js');
  const t=courseTrack(2),[a,b,pattern]=t.birds[0];
