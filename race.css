@@ -241,3 +241,17 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  }
  #game[data-race-focus][data-touch="buttons"] .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
 }
+
+
+.game-dock:has(.dock-start:not([hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:4px;
+}
+.game-dock .dock-start{min-height:44px;min-width:44px;padding-inline:5px;font-weight:800;color:#fff;background:#215ca7;border-color:#215ca7}
+@media(max-width:350px){
+ .game-dock:has(.dock-start:not([hidden])){column-gap:1px;padding-inline:max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-right))}
+ .game-dock:has(.dock-start:not([hidden])) .dock-side{gap:1px}
+ .game-dock:has(.dock-start:not([hidden])) .dock-side>:is(button,a){width:44px;min-width:44px;padding-inline:0;justify-content:center}
+ .game-dock .dock-start{width:44px;padding-inline:0;font-size:.81rem}
+}
+
+.game-dock:has(.dock-start:not([hidden])) .dock-right{justify-content:flex-end}
