@@ -3,10 +3,10 @@ const RaceSound=(()=>{
  'use strict';
  const cues={
   count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
-  step:[[110,0,.044,'triangle',.09,65]],
+  step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
   climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
   land:[[114,0,.07,'triangle',.18,62]],
-  dig:[[190,0,.11,'sawtooth',.09,70],[95,.06,.10,'sine',.12,45]],
+  dig:[[130,0,.11,'sine',.19,64]],tunnelOut:[[158,0,.075,'sine',.13,92]],
   hide:[[365,0,.08,'sine',.15,190]],
   wheel:[[140,0,.07,'triangle',.12],[285,.055,.08,'triangle',.10]],
   raft:[[185,0,.08,'sine',.15],[130,.052,.11,'sine',.14]],
@@ -15,22 +15,48 @@ const RaceSound=(()=>{
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
  };
+ // Filtered noise adds texture without downloading samples.
+ const textures={
+  step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
+  dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
+  tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
+  land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
+  wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
+  dive:[[0,.20,2500,.16]],
+ };
  function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
-  let ctx=null,master=null,enabled=false;
+  let ctx=null,master=null,noise=null,enabled=false;
   function arm(){
    if(!enabled)return;
    try{
     if(!ctx){ctx=makeContext();master=ctx.createGain();master.gain.value=.44;master.connect(ctx.destination);}
-    if(ctx.state==='suspended')Promise.resolve(ctx.resume()).catch(()=>{});
+    if(ctx.state==='suspended')return Promise.resolve(ctx.resume()).catch(()=>{});
    }catch{}
   }
   function setEnabled(on){
    enabled=!!on;
    if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(enabled?.44:0,ctx.currentTime,.01);}
   }
+  function rustle(offset,duration,frequency,volume){
+   if(!ctx.createBuffer||!ctx.createBufferSource||!ctx.createBiquadFilter)return;
+   if(!noise){
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.32),ctx.sampleRate);
+    const samples=noise.getChannelData(0);let seed=1209;
+    for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;samples[i]=seed/2147483648;}
+   }
+   const start=ctx.currentTime+offset, source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+   source.buffer=noise;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.75;
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(volume,start+.007);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+   source.connect(filter);filter.connect(gain);gain.connect(master);
+   source.start(start);source.stop(start+duration+.01);
+   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+  }
   function play(name){
    if(!enabled||!master||ctx.state!=='running')return;
    const now=ctx.currentTime;
+   for(const cue of textures[name]||[])rustle(...cue);
    for(const [hz,offset,duration,type,volume,end] of cues[name]||[]){
     const o=ctx.createOscillator(),g=ctx.createGain(),start=now+offset;
     o.type=type;o.frequency.setValueAtTime(hz,start);
@@ -50,13 +76,22 @@ const RaceSound=(()=>{
   if(before.eagle<0&&p.eagle>=0)return ['dive'];
   if(!before.hidden&&p.hidden)return ['hide'];
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
+  if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];
   if(before.bridge<0&&p.bridge>=0)return ['raft'];
+  if(before.bridge>=0&&p.bridge<0)return ['raftOff'];
   if(before.land<=0&&p.land>0)return ['land'];
+  if(p.moving&&!p.effect&&!p.hidden&&p.climb<0&&p.drop<0&&p.bridge<0){
+   const underground=p.tunnel>=0,onWheel=p.wheel>=0;
+   const beat=underground?Math.PI*2:onWheel?Math.PI*1.35:Math.PI;
+   if(p.step>before.step&&Math.floor(p.step/beat)>Math.floor(before.step/beat)){
+    return [underground?'tunnelStep':onWheel?'wheelStep':p.ledge>=0?'woodStep':'step'];
+   }
+  }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land};}
+ function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;

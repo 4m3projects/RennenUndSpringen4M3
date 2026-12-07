@@ -356,3 +356,16 @@ test('two staggered late patrols have separate zones, safe cover and vulnerable 
  const [shorter]=courseTrack(9,'regular').birds.slice(1);
  assert.ok(shorter[0]>t.finish,'original extension index precedes newly added patrols');
 });
+
+test('running directly through a hunting shadow is not enough to escape a dive',()=>{
+ const {birdFlight,courseTrack}=require('./race.js');
+ const t=courseTrack(2),[a,b,pattern]=t.birds[0];
+ for(const dir of ['left','right']){
+  const p=racer('Kiesel'),x=(a+b)/2;
+  p.x=x;p.elapsed=0;
+  while(Math.abs(birdFlight(p.elapsed,0,a,b,pattern).x-x)>1)p.elapsed+=.005;
+  advance(p,.01,{[dir]:true},t);assert.equal(p.eagle,0);
+  for(let n=0;n<65;n++)advance(p,.01,{[dir]:true},t);
+  assert.equal(p.effect,'eagle');
+ }
+});

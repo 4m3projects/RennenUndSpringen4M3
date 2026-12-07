@@ -17,3 +17,15 @@ test('a scene cue only happens on entry, with a celebratory signal at the finish
   const n={...p,[k]:v};assert.deepEqual(sound.transitions(p,n),[name]);assert.deepEqual(sound.transitions(n,n),[]);
  }
 });
+test('movement cadence follows paw animation and changes with the surface',()=>{
+ const p={finished:null,effect:null,eagle:-1,hidden:false,tunnel:-1,climb:-1,wheel:-1,bridge:-1,drop:-1,ledge:-1,land:0,step:6,moving:true};
+ assert.deepEqual(sound.transitions(sound.snapshot(p),{...p,step:6.4}),['step']);
+ assert.deepEqual(sound.transitions(sound.snapshot(p),{...p,step:6.4,ledge:0}),['woodStep']);
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,tunnel:0}),{...p,step:6.4,tunnel:0}),['tunnelStep']);
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,step:4,wheel:0}),{...p,step:4.4,wheel:0}),['wheelStep']);
+ for(const extra of [{moving:false},{drop:0},{hidden:true},{bridge:0},{climb:0}]){
+  assert.deepEqual(sound.transitions(sound.snapshot({...p,...extra}),{...p,...extra,step:6.4}),[]);
+ }
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,tunnel:0}),p),['tunnelOut']);
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,bridge:0}),p),['raftOff']);
+});

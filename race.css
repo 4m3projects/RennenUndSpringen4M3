@@ -13,7 +13,7 @@
 #finish-detail{color:#e9f1fb;font-size:.81rem;max-width:min(100%,40rem);text-align:center;line-height:1.2}
 #finish-detail:empty{display:none}
 .finish-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-#again{color:var(--fg)}
+#overlay button:not(.primary){color:var(--fg)}
 .andy-guide{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:start;gap:12px;margin:12px 0}
 .andy-guide img{width:100%;height:auto;border-radius:12px;background:var(--tile);border:1px solid var(--line);display:block}
 .andy-bubble{position:relative;background:var(--tile);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:8px 11px}
@@ -26,7 +26,7 @@
 #overlay.start-count strong{font-size:clamp(1.3rem,5vw,2.4rem)}
 #care-note{margin-top:.25rem;font-weight:650}.finish-care{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.finish-care span{font-size:.87rem;font-weight:750}.house-feeds{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.house-feeds button{font-size:.88rem}.house-feeds button+button{margin-inline-start:0!important}
 .duel-turn{margin:.25rem 0 .4rem;font-weight:780}#extra-racers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:7px;margin-top:8px}.extra-racer{display:flex;align-items:end;gap:6px;min-width:0}.extra-racer label{display:grid;gap:2px;min-width:0;font-size:.86rem;font-weight:650}.extra-racer label:first-child{flex:1;min-width:0}.extra-racer input{width:100%;min-width:0}.replay-panel{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.replay-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:6px}.replay-head strong{font-size:.92rem}.replay-head select{min-width:0;max-width:60%;padding-inline:6px}.replay-panel canvas{width:100%;height:auto;max-height:180px;min-height:84px;aspect-ratio:3.35;border-radius:8px}.replay-panel #duel-rank-list{margin:.4em 0;padding-inline-start:1.75rem}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(min-width:950px){#game:has(#duel-spectator:not([hidden])){display:grid;gap:6px 12px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "care replay" "runners replay" "rank rank"}#game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race;width:100%}#progress{grid-area:progress}#finish-care{grid-area:care}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0}#duel-rank{grid-area:rank}#race-board canvas{min-height:150px}#duel-spectator canvas{min-height:100px}}
+@media(min-width:950px){#game:not([data-race-result]):has(#duel-spectator:not([hidden])){display:grid;gap:6px 12px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "runners replay"}#game .game-head{grid-area:head}#duel-turn{grid-area:turn}#race-board{grid-area:race;width:100%}#progress{grid-area:progress}#runners{grid-area:runners}#duel-spectator{grid-area:replay;align-self:start;margin:0}#race-board canvas{min-height:150px}#duel-spectator canvas{min-height:100px}}
 
 /* The touch control shares the same input pipeline as the arrow buttons. */
 .race-tools{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
@@ -80,11 +80,11 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #race-keys{font-weight:620;white-space:nowrap;margin-inline:4px}
 #race-confetti{position:absolute;inset:0;pointer-events:none}
 @media(min-width:950px){
- #game[data-race-focus]:has(#duel-spectator:not([hidden])){
+ #game[data-race-focus]:not([data-race-result]):has(#duel-spectator:not([hidden])){
   grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);
   grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "runners replay";
  }
- #game[data-race-focus] #duel-spectator:not([hidden]){display:block}
+ #game[data-race-focus]:not([data-race-result]) #duel-spectator:not([hidden]){display:block}
  #game[data-race-focus] .runner-card:has(.runner-control){grid-template-columns:1fr minmax(0,2fr);align-items:center}
  #game[data-race-focus] .runner-card:has(.runner-control) .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
 }
@@ -129,3 +129,47 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--r)) scale(.85)}
 }
 @media (prefers-reduced-motion:reduce){#race-confetti{display:none}}
+
+/* The finish actions and ranking belong to the race itself, not the page below it. */
+#game[data-race-result] #overlay{
+ grid-template-columns:minmax(0, min(100%, 34rem));place-content:safe center;
+ overflow:auto;overscroll-behavior:contain;
+}
+#game[data-race-result] #overlay .finish-actions{width:100%}
+#game[data-race-result] #finish-care{margin:0;gap:8px;max-width:100%;flex-wrap:wrap;justify-content:center}
+#game[data-race-result] #duel-rank{
+ width:min(100%,26rem);max-height:min(28dvh,10rem);overflow:auto;
+ margin:0;color:var(--fg);overscroll-behavior:contain;
+}
+#duel-rank h3{margin:0;font-size:1rem}
+#game[data-race-result]:not([data-race-focus]) #scene{min-height:320px}
+#game[data-race-result] #duel-spectator,
+#game[data-race-result][data-race-focus] :is(#duel-turn,#progress,#runners){display:none}
+#game[data-race-result][data-race-focus]{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "race";grid-template-rows:auto minmax(0,1fr)}
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+}
+
+.house-status{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tile);margin-block:8px 12px}
+.house-status p{margin-block:5px 8px;font-size:.92rem}
+#modal .house-meter{display:grid;gap:3px;margin:6px 0}
+.house-meter meter{width:100%;height:1.05rem}
+.house-weight{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center;font-size:.78rem}
+.house-weight span{padding:4px 2px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.house-weight span[data-selected]{font-weight:780;border-color:var(--accent)}
+.house-weight span:nth-child(2)[data-selected]{background:#e2f5e5;color:#164824;border-color:#1e6e3c}
+.house-extra{border-top:1px solid var(--line);padding-block:3px;font-size:.92rem}
+.house-extra summary{display:list-item;padding:10px 0;min-height:44px;font-weight:720;cursor:pointer}
+.house-extra p{margin-block:4px 8px}
+#dialog[data-house]{
+ inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#dialog[data-house] .dialog-body{width:min(100%,42rem);margin-inline:auto}
+#house-scale-open{margin-bottom:10px}
+.house-scale-screen h3{margin:0 0 4px}
+.house-scale-screen p{margin-block:5px 8px}
+.house-scale-screen .house-feeds{margin-block:8px}
+@media(min-width:570px){
+ .house-scale-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+}

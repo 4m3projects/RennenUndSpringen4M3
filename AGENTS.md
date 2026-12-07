@@ -26,6 +26,8 @@ Mehrspieler am selben Gerät bedeutet 2 bis 8 getrennte Läufe mit Übergabe und
 
 Auf Touchgeräten kann wahlweise ein Daumenstick im Spielfeld oder die Pfeiltastenleiste genutzt werden. Beide erzeugen dieselben Aktionen wie die Tastatur. Beim Loslassen, Drehen, Pausieren und bei Geräteübergabe dürfen keine Richtungen hängen bleiben. Hoch- und Querformat ohne erzwungenes Vollbild prüfen.
 
-Die Rennansicht ist ab Start im Hoch- und Querformat sichtbar. Natives Vollbild nur bei erlaubter Benutzergeste versuchen; die CSS-Rennansicht bleibt ohne Berechtigung nutzbar. Nur nötige Renninfos und Steuerung im Blick halten. Beenden der Rennansicht, Pause und Rückkehr zur Ergebnisliste ohne Drehen testen. Eine persönliche Touch-Einstellung wird nicht überschrieben.
+Die Rennansicht ist ab Start im Hoch- und Querformat sichtbar. Natives Vollbild nur bei erlaubter Benutzergeste versuchen; die CSS-Rennansicht bleibt ohne Berechtigung nutzbar. Nur nötige Renninfos und Steuerung im Blick halten. Zieleinlauf, Konfetti und Ergebnis bleiben in der gewählten Rennansicht. Nochmal und nächste Stufe behalten die Ansicht; Beenden führt zur Einrichtung zurück. Pause, Beenden und die Ergebnisliste auch quer ohne Drehen testen. Eine persönliche Touch-Einstellung wird nicht überschrieben.
 
 Sound ist optional und lokal gespeichert. Sound und Konfetti brauchen keine externen Dateien. Effekte nur bei Zustandswechseln des aktiven menschlichen Laufs, nicht beim bloßen Neuzeichnen erzeugen; bei reduzierter Bewegung kein Konfetti.
+
+Bei Greifvögeln markieren die Bodenschatten den gefährlichen Bereich. Die Flugpose darf auf hohen Spielflächen weiter oben liegen. Kollisionsregeln, Sturzflug und Schutz durch Verstecke bleiben von der Bildschirmgröße unabhängig. Das Hamsterhaus und die Waage sind eigenständige bildschirmfüllende Ansichten. Wiegen erklärt den Spielwert Schritt für Schritt, ist aber keine Voraussetzung fürs Füttern.

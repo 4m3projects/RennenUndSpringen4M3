@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,raftPose}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -207,6 +207,10 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
   if(shx<-155||shx>w+155)continue;
   const height=high*(1-q*q)+q*q*(isTop?30:37);
   let [x,y]=sc(at,z,height);
+  if(h>w&&!isTop){
+   const cruiseY=sc(at,z,high)[1],sky=h*(.41-.16*altitude);
+   y-=Math.max(0,cruiseY-sky)*(1-q*q);
+  }
   if(engaged){
    const {p}=engaged,[px,py]=sc(carrying?p.x:p.eagleAim,z,carrying?p.y:0);
    // At the end of the dive the feet meet the hamster's shoulder; on
@@ -217,8 +221,9 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    x+=(cx-x)*lock;y+=(cy-y)*lock;
   }
   ctx.save();
-  ctx.globalAlpha=carrying?.27:(engaged?.60+.20*q:.38-.10*altitude);
-  oval(shx,shy+2,(27+7*altitude+5*q)*scale,(4.6+1.9*q)*scale,'#2c221f');
+  const hunting=engaged||fly.x+EAGLE_SHADOW>=a&&fly.x-EAGLE_SHADOW<=b;
+  ctx.globalAlpha=carrying?.27:(engaged?.60+.20*q:hunting?.57:.25);
+  oval(shx,shy+2,(Math.max(14,EAGLE_SHADOW)+5*q)*scale,(4.6+1.9*q)*scale,hunting?'#5c3221':'#2c221f');
   ctx.restore();
   air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
    dive:q,carrying,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:engaged?1:1-.23*altitude});
