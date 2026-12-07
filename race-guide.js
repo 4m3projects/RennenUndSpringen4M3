@@ -9,10 +9,11 @@ const ANDY_GUIDE={
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster ins Wasser.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft your hamster falls in.'],
  flax:['An den blauen Flachsblüten hält dein Hamster kurz an und knabbert. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei, ohne zu stoppen.','At the blue flax flowers your hamster stops to nibble. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath without stopping.'],
  sand:['Tippe an der Sandkuhle einmal ↓. Dein Hamster wälzt sich kurz im Sand und spart so etwas Kraft für den nächsten Lauf. Ohne ↓ läuft er einfach weiter.','Tap ↓ once at the sand hollow. Your hamster rolls in the sand and saves a little energy for its next run. Without ↓ it simply keeps running.'],
+ cat:['Die Katze schleicht, duckt sich und springt. Geschwindigkeit allein reicht nicht. Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis sie sich abwendet, und läufst mit → weiter.','The cat stalks, crouches, and pounces. Speed alone will not save you. Press ↓ at a tunnel entrance or green shelter. In the shelter, wait for the cat to turn away, then press → to run.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
  ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','tunnel'],
  ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','returningBird','bridge'],
- ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge']
+ ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge'],['cat','tunnel'],['cat','sand','wheel'],['cat','returningBird','flax']
 ];

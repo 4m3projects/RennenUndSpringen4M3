@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -270,9 +270,50 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed,carry){
  }
  return air;
 }
+function catArtwork(track,group,project,lane,scale,view,w,elapsed){
+ const top=view==='top',projected=top||view==='3d';
+ for(const [k,[a,b,spot]] of (track.cats||[]).entries()){
+  for(const {p,i} of group){
+   const z=projected?lane(i)+3:0;
+   if(p.caught&&p.cat===k&&p.failure==='cat')continue;
+   const taking=p.cat===k&&p.effect==='cat',active=p.cat===k&&!taking;
+   const turning=p.catCover===k||(p.catPassed?.includes(k)&&p.x<b+70);
+   const idleX=a+(b-a)*.64+Math.sin(elapsed*1.65+k)*42;
+   let at=idleX,lift=0,style='stalk',face=Math.cos(elapsed*1.65+k)>0?1:-1;
+   if(active){
+    const age=p.elapsed-p.catAt,leap=clamp((age-CAT_POUNCE+CAT_LEAP)/CAT_LEAP,0,1);
+    const creep=clamp(age/(CAT_POUNCE-CAT_LEAP),0,1),from=Math.max(a+35,idleX);
+    at=leap?p.x+72*(1-leap)+16*leap:from+(p.x+72-from)*creep;
+    lift=Math.sin(leap*Math.PI)*36;style=leap?'jump':age<.32?'stalk':'crouch';face=-1;
+   }else if(turning){
+    const q=p.catCover===k?clamp(1-(p.catHideUntil-p.elapsed)/.72,0,1):1;
+    at=spot+86+q*115;face=1;
+   }
+   let [x,y]=project(at,z,lift);
+   if(active){
+    const [warnX,warnY]=project(p.x,z,top?8:73);
+    const sy=warnY-(top?19:0),r=Math.max(9,11*scale);
+    oval(warnX,sy,r,r,'#773c26');font(Math.max(13,17*scale),850);
+    ctx.fillStyle='#ffebae';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',warnX,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+   }
+   if(taking){
+    const exit=clamp((p.effectTime-.15)/(CAT_EXIT_TIME-.18),0,1);
+    [x,y]=project(p.failedAt,z,0);x+=16*scale+(w+115-x)*exit;
+    if(exit>.04)face=1;else face=-1;
+    style='carry';
+   }
+   if(x<-140||x>w+140)continue;
+   HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
+   if(taking){
+    const s=Math.max(.69,scale*1.05);
+    HamsterArt.draw(ctx,{x:x+face*42*s,y:y-(top?0:26*s),groundY:y,scale:s*.52,p:{...p,face:-face,land:0},view,reduced:true});
+   }
+  }
+ }
+}
 function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
- const anchor=({p})=>p.effect==='eagle'?p.failedAt:p.x;
+ const anchor=({p})=>p.effect==='eagle'||p.effect==='cat'?p.failedAt:p.x;
  const left=Math.min(...group.map(anchor)),right=Math.max(...group.map(anchor));
  let scale=clamp(w/670,.50,1.3);
  const window= w/(scale*(iso?.86:1));
@@ -285,7 +326,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   return [(x-cam)*scale,ground-z*scale*.33-y*scale];
  };
  const sc=(x,z,y)=>project(x,z,y);
- const b=meadow[level]||meadow[0],x0=cam-180,x1=cam+window*1.8;
+ const b=meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0],x0=cam-180,x1=cam+window*1.8;
  terrainSky(w,h,cam,ground,isTop,b);
  if(isTop||iso){
   if(iso)poly([sc(x0,-19,-4),sc(x1,-19,-4),sc(x1,-19,-51),sc(x0,-19,-51)],gradient(0,ground-20,0,h,[[0,b.dirt[0]],[1,b.dirt[2]]]));
@@ -362,7 +403,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    ctx.globalAlpha=Math.max(0,1-q);ctx.beginPath();ctx.ellipse(wx,wy,(7+28*q)*scale,(2+6*q)*scale,0,0,Math.PI*2);
    ctx.strokeStyle='#e2ffff';ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1;
   }
-  if(!p.caught&&!p.hidden&&!(p.effect==='water'&&p.effectTime>.36)){
+  if(!p.caught&&!p.hidden&&p.effect!=='cat'&&!(p.effect==='water'&&p.effectTime>.36)){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(departure){ctx.translate(departure.dx,departure.dy);ctx.globalAlpha*=departure.alpha;}
@@ -381,6 +422,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   }
 
  }
+ catArtwork(TRACK,group,sc,lane,scale,view,w,elapsed);
  for(const bird of birds){
   ctx.save();ctx.globalAlpha=bird.alpha;HamsterArt.drawBird(ctx,bird);ctx.restore();
   if(bird.warning){

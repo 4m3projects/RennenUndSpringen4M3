@@ -11,6 +11,7 @@ const RaceDemo = (() => {
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
   flax:['Oben hält der Hamster an den blauen Blüten zum Knabbern an.','On the surface the hamster stops at the blue flowers to nibble.'],
   sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
+  cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
  function make(key,fur,{racer,advance,birdFlight}){
@@ -49,6 +50,9 @@ const RaceDemo = (() => {
   }
   if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=3.2;}
   if(key==='sand'){level=7;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
+  if(key==='cat'){level=12;seconds=3.3;track.cats=[[195,362,232]];track.hides=[232];
+   input=()=>({right:!(p.cat>=0&&Math.abs(p.x-232)<13),down:p.cat>=0&&Math.abs(p.x-232)<13});
+  }
   if(key==='goal'){track.finish=310;}
   for(let i=0;i<=Math.ceil(seconds*fps);i++){
    const time=p.elapsed;

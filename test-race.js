@@ -318,7 +318,7 @@ test('CPU difficulty changes reaction and leaves a realistic lead on Easy',()=>{
  assert.ok(times[0]-times[1]>2);
 });
 
-test('each CPU difficulty finishes all 12 courses in all four lengths',()=>{
+test('each CPU difficulty finishes all courses in all four lengths',()=>{
  const {raceBot,LENGTHS}=require('./race.js');
  for(const length of Object.keys(LENGTHS))for(let level=0;level<TRACKS.length;level++){
   setCourse(level,length);
@@ -542,6 +542,8 @@ test('Andy previews use real obstacle rules on their own independent course',()=
  assert.ok(simulated('goal').at(-1).finished!==null);
  assert.ok(simulated('flax').some(p=>p.flaxUntil!=null));
  assert.ok(simulated('sand').some(p=>p.sandUntil!=null));
+ assert.ok(simulated('cat').some(p=>p.hidden&&p.catCover===0));
+ assert.ok(!simulated('cat').at(-1).caught&&simulated('cat').at(-1).catPassed.includes(0));
  assert.equal(simulated('tunnel','Ähre')[0].fur,'Ähre');
  assert.equal(run[0].x,165,'later frames cannot change the still image');
 });
@@ -611,4 +613,28 @@ test('the sand hollow is optional, animates once, and restores energy without ad
  const h={care:{Flocke:{energy:70,weight:-2}}},opts={courseLength:'short',ratio:1,gain:0};
  const bath=care.pet(care.raceResult(h,'Flocke',{...opts,tookSandBath:true}),'Flocke'),normal=care.pet(care.raceResult(h,'Flocke',opts),'Flocke');
  assert.equal(bath.weight,normal.weight);assert.equal(bath.energy-normal.energy,7);
+});
+
+test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep it safe',()=>{
+ const api=require('./race.js'),track=api.courseTrack(12),[a,,spot]=track.cats[0],[enter,leave]=track.tunnels[0];
+ const exposed={...racer('Flocke'),x:a};
+ advance(exposed,.01,{},track);assert.equal(exposed.cat,0);
+ for(let i=0;i<80;i++)advance(exposed,.01,{right:true},track);
+ assert.equal(exposed.effect,null);assert.ok(exposed.elapsed-exposed.catAt>api.CAT_POUNCE-api.CAT_LEAP);
+ for(let i=0;i<26;i++)advance(exposed,.01,{right:true},track);
+ assert.equal(exposed.effect,'cat');assert.equal(exposed.caught,false);
+ const save={v:1,mode:'solo',level:12,elapsed:exposed.elapsed,players:[exposed]};
+ assert.equal(validResume(save),save);
+ advance(exposed,.5,{},track);assert.equal(exposed.caught,false);
+ advance(exposed,api.CAT_EXIT_TIME,{},track);assert.equal(exposed.failure,'cat');
+ const hidden={...racer('Flocke'),x:spot};
+ advance(hidden,.02,{},track);advance(hidden,.02,{down:true},track);
+ assert.ok(hidden.hidden&&hidden.catCover===0);
+ advance(hidden,.15,{right:true},track);assert.ok(hidden.hidden);
+ for(let i=0;i<65;i++)advance(hidden,.02,{right:true},track);
+ assert.ok(hidden.x>spot&&!hidden.hidden&&!hidden.caught&&hidden.catPassed.includes(0));
+ const underground={...racer('Flocke'),x:enter};advance(underground,.02,{down:true},track);
+ for(let i=0;i<65;i++)advance(underground,.02,{right:true},track);
+ assert.ok(underground.x>=leave&&underground.cat==null&&!underground.caught);
+ assert.equal(api.TRACKS.length,15);
 });

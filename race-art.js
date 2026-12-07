@@ -162,6 +162,43 @@ function eagleTalons(c,side,grip){
  stroke(c,'#37302f',1.8,t=>{t.moveTo(8,13);t.quadraticCurveTo(12,13,10,16);t.moveTo(grip?14:17,grip?14:11);t.lineTo(grip?12:16,grip?17:14);});
  c.restore();
 }
+function drawCat(c,{x,y,scale:s,face,style,view,time,reduced}){
+ const top=view==='top',stretch=style==='jump',low=style==='crouch',walk=style==='stalk'||style==='carry';
+ const beat=reduced||!walk?0:Math.sin(time*16),coat='#ad7755',cream='#eed6aa',ink='#543a36';
+ c.save();c.translate(x,y);c.scale(s*face,s);
+ if(view==='3d')c.transform(.96,-.065,.10,.9,0,0);
+ if(!top)circle(c,0,3,44,5,'#30201e38');
+ stroke(c,ink,9,p=>{p.moveTo(-33,top?-5:low?-19:-27);p.bezierCurveTo(-52,-16,-64,top?-29:-48,-59,-46+beat*2)});
+ stroke(c,coat,6,p=>{p.moveTo(-33,top?-5:low?-19:-27);p.bezierCurveTo(-52,-16,-64,top?-29:-48,-59,-46+beat*2)});
+ if(top){
+  for(const k of [-1,1])for(const a of [-20,20])circle(c,a+beat*5*k,k*17,13,5,ink);
+  circle(c,-7,0,38,19,ink);circle(c,-7,0,36,17,coat);
+ }else{
+  const bodyY=low?-21:stretch?-19:-29;
+  for(const [x0,sign] of [[-25,1],[19,-1],[-29,-1],[24,1]]){
+   const dx=stretch?sign*17:beat*8*sign,endY=stretch?-6:-1;
+   stroke(c,ink,8,p=>{p.moveTo(x0,bodyY+5);p.lineTo(x0+dx,endY);});
+   circle(c,x0+dx+3,endY,8,4,cream);
+  }
+  circle(c,-9,bodyY,stretch?45:37,low?13:15,ink);
+  circle(c,-9,bodyY,stretch?43:35,low?11:13,coat);
+  circle(c,11,bodyY+9,13,6,'#e5bf8d',-.3);
+ }
+ const hy=top?0:low?-22:stretch?-25:-33;
+ for(const d of [-1,1]){
+  const ex=top?23:27+d*8,ey=hy+(top?d*12:-12);
+  c.beginPath();c.moveTo(ex-6,ey);c.lineTo(ex-3,ey-12);c.lineTo(ex+8,ey+1);c.closePath();
+  c.fillStyle=ink;c.fill();c.fillStyle='#d99585';
+  c.beginPath();c.moveTo(ex-2,ey);c.lineTo(ex-2,ey-8);c.lineTo(ex+5,ey);c.closePath();c.fill();
+ }
+ circle(c,28,hy,18,14,ink);circle(c,29,hy,16,12,coat);
+ circle(c,38,hy+5,8,5.5,cream);circle(c,44,hy+4,3.8,2.4,'#65383b');
+ circle(c,35,hy-2,3.4,2.8,'#ecdb84');circle(c,35.6,hy-2,.85,2.2,ink);
+ if(top){circle(c,35,hy+8,3.4,2.8,'#ecdb84');circle(c,35.6,hy+8,.85,2.2,ink);}
+ stroke(c,ink,.9,p=>{p.moveTo(40,hy+7);p.lineTo(52,hy+4);p.moveTo(40,hy+8);p.lineTo(51,hy+11)});
+ for(const dx of [-19,-8,3])stroke(c,'#714c40',2,p=>{const base=top?-13:hy-11;p.moveTo(dx,base);p.quadraticCurveTo(dx+5,base+5,dx+2,base+9)});
+ c.restore();
+}
 function drawBird(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=false,view='side',reduced=false}){
  const top=view==='top',iso=view==='3d',turn=clamp(bank,0,1),q=clamp(dive,0,1);
  // One strong downstroke, a softer upstroke and a glide. The near and far
@@ -220,5 +257,5 @@ function portrait(c,p){
  draw(c,{x:91,y:91,groundY:91,scale:setting[3],p,reduced:true});
  c.restore();
 }
-return {draw,drawBird,portrait};
+return {draw,drawBird,drawCat,portrait};
 })();

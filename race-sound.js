@@ -15,12 +15,14 @@ const RaceSound=(()=>{
   // Two falling, slightly raspy calls at the start of the dive.
   dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
     [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
+  catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
  };
  // Filtered noise adds texture without downloading samples.
  const textures={
+  catAlert:[[0,.32,3300,.18],[.23,.16,2200,.13]],
   sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
   step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
   dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
@@ -77,7 +79,8 @@ const RaceSound=(()=>{
  }
  function transitions(before,p){
   if(before.finished===null&&p.finished!==null)return ['finish'];
-  if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':'caught'];
+  if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
+  if(!(before.cat>=0)&&p.cat>=0)return ['catAlert'];
   if(before.eagle<0&&p.eagle>=0)return ['dive'];
   if(!before.hidden&&p.hidden)return ['hide'];
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
@@ -98,7 +101,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil};}
+ function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;

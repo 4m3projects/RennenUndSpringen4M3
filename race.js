@@ -8,8 +8,10 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
  {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
- {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],speed:188}
-
+ {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],speed:188},
+ {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678]},
+ {finish:3130,speed:188,ledges:[[215,305,60],[1290,1390,70],[2810,2920,77]],tunnels:[[870,1190],[2490,2720]],wheels:[500,2280],bridges:[[1510,1695]],cats:[[900,1130,928],[1900,2130,1932]],hides:[928,1932],sand:738},
+ {finish:3720,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2550,2830]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:790}
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
 const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
@@ -21,7 +23,7 @@ const EXTENSIONS=[
  {span:1050,ledges:[[150,240,62],[825,907,73]],bridges:[[357,535]],tunnels:[[586,783]]},
  {span:1320,ledges:[[143,242,65],[1104,1193,72]],wheels:[379],bridges:[[849,1033]],tunnels:[[515,768]],birds:[[570,705]],hides:[551,700]}
 ];
-const extraStyles=[0,1,2,3,4,5,3,4,2,5,4,5];
+const extraStyles=[0,1,2,3,4,5,3,4,2,5,4,5,3,4,5];
 const permutations=[0,24,-14,12];
 const layoutCache=new Map;
 function addPatrolCover(track){
@@ -93,10 +95,10 @@ function raftPose(sec,k,a,b){
 }
 function atGate(x,g){return Math.abs(x-(g-WALL_DISTANCE))<.055;}
 const TARGETS=Object.freeze({
- easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82]),
- normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67]),
- hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58]),
- extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49])
+ easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82,37,55,69]),
+ normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67,30,46,57]),
+ hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58,24,38,47]),
+ extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49,19.5,32,39])
 });
 const difficultyFor=value=>Object.hasOwn(TARGETS,value)?value:'normal';
 const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
@@ -175,12 +177,16 @@ function validResume(a){
   if(p.bridge>=0&&(!Number.isFinite(p.motion)||!between(p.motion,0,1)))return null;
   if(!index(p.eagle??-1,track.birds?.length||0))return null;
   if(p.eagle>=0&&!['eagleTime','eagleAim','eagleFrom'].every(k=>Number.isFinite(p[k])))return null;
+  if(!index(p.cat??-1,track.cats?.length||0)||!index(p.catCover??-1,track.cats?.length||0))return null;
+  if(p.cat>=0&&!Number.isFinite(p.catAt))return null;
+  if(p.catCover>=0&&(!p.hidden||!Number.isFinite(p.catHideUntil)))return null;
+  if(p.catPassed!=null&&(!Array.isArray(p.catPassed)||p.catPassed.length>(track.cats?.length||0)||!p.catPassed.every(k=>k>=0&&index(k,track.cats.length))))return null;
   if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
   if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
   if(p.sandBathed!=null&&(!Number.isFinite(track.sand)||p.sandBathed!==true))return null;
   if(p.flaxEaten!=null&&(!Number.isFinite(track.flax)||p.flaxEaten!==true))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
-  if(p.effect!=null&&(!['eagle','water'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
+  if(p.effect!=null&&(!['eagle','water','cat'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
   if(p.failedY!=null&&(!Number.isFinite(p.failedY)||!between(p.failedY,0,100)))return null;
   if(['climb','ledge','drop','tunnel','wheel','bridge'].filter(k=>p[k]>=0).length>1)return null;
  }
@@ -227,6 +233,7 @@ function restoreRacer(p){
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
+const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=.72,CAT_EXIT_TIME=1.62;
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=2.15;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
@@ -280,15 +287,30 @@ function safeForBridge(p,track,pace){
  }
  return true;
 }
+function catCoverAt(p,track){
+ return (track.cats||[]).findIndex(([, ,spot],k)=>!p.catPassed?.includes(k)&&Math.abs(p.x-spot)<18);
+}
+function watchCat(p,track){
+ if(p.cat>=0){
+  if(p.elapsed-p.catAt+1e-8>=CAT_POUNCE){beginFailure(p,'cat');return true;}
+  return false;
+ }
+ const zone=(track.cats||[]).findIndex(([a,b],k)=>!p.catPassed?.includes(k)&&between(p.x,a,b));
+ if(zone>=0){p.cat=zone;p.catAt=p.elapsed;}
+ return false;
+}
+function failureKey(p){return p.failure==='cat'?'catCaught':p.failure==='water'?'drowned':'caught';}
 function beginFailure(p,kind){
  if(kind==='eagle'&&p.y>0)p.failedY=p.y;
+ delete p.flaxUntil;delete p.sandUntil;
  p.effect=kind;p.effectTime=0;p.failedAt=p.x;p.bridge=-1;p.climb=-1;p.ledge=-1;p.drop=-1;p.wheel=-1;
 }
 function animateFailure(p,dt){
  p.effectTime+=dt;p.moving=false;
- const water=p.effect==='water',duration=water?.65:EAGLE_EXIT_TIME;
+ const water=p.effect==='water',duration=water?.65:p.effect==='cat'?CAT_EXIT_TIME:EAGLE_EXIT_TIME;
  const q=clamp(p.effectTime/duration,0,1);
  if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
+ else if(p.effect==='cat'){p.x=p.failedAt+8*ease(q);}
  else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=(p.failedY??0)+42*lift;}
  if(q>=1){p.failure=p.effect;p.caught=true;}
 }
@@ -347,15 +369,21 @@ function advance(p,dt,i,track=TRACK){
  if(p.wheel>=0){advanceWheel(p,dt,i,track);return;}
  if(p.bridge>=0){advanceBridge(p,dt,track);return;}
  if(p.hidden){
-  if(i.right&&!i.down){p.hidden=false;}else return;
+  if(p.catCover>=0&&p.elapsed+1e-8<p.catHideUntil)return;
+  if(i.right&&!i.down){
+   p.hidden=false;
+   if(p.catCover>=0){(p.catPassed??=[]).push(p.catCover);delete p.catCover;delete p.catHideUntil;}
+  }else return;
  }else if(p.tunnel<0&&p.y===0&&i.down&&shelterNear(p,track)){
+  const cover=catCoverAt(p,track);
+  if(cover>=0){p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;delete p.cat;delete p.catAt;}
   p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
  }
  if(p.tunnel>=0){
   const [a,b]=track.tunnels[p.tunnel];p.x=Math.min(b,p.x+dt*420);p.y=-46*Math.pow(Math.sin(Math.PI*(p.x-a)/(b-a)),.55);p.moving=true;p.step+=dt*31;
   if(p.x>=b){p.y=0;p.tunnel=-1}return;
  }
- if(watchEagle(p,dt,track))return;
+ if(watchEagle(p,dt,track)||watchCat(p,track))return;
  if(p.flaxUntil!=null){
   if(p.elapsed>=p.flaxUntil){delete p.flaxUntil;p.flaxEaten=true;}
   return;
@@ -387,7 +415,7 @@ function advance(p,dt,i,track=TRACK){
    p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
   }
   const t=track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
-  if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);p.eagle=-1;return;}
+  if(t>=0){p.tunnel=t;p.x=Math.max(p.x,track.tunnels[t][0]);p.eagle=-1;delete p.cat;delete p.catAt;return;}
  }
  const dir=Number(!!i.right)-Number(!!i.left), speed=track.speed*HAMSTERS[skinFor(p.fur)].pace*(p.raceFit??1)*(p.slow?.37:1)*(i.pace||1);
  if(p.ledge>=0){
@@ -445,9 +473,9 @@ function idealTime(level,courseLength,fur='Flocke'){
  for(let n=0;n<110000&&p.finished===null&&!p.caught;n++){
   if(p.wheel>=0){advance(p,step,{...scriptedWheel(p,step),right:true},track);continue;}
   const edge=p.ledge>=0&&p.x>=track.ledges[p.ledge][1]-EDGE_DISTANCE;
-  const entry=p.ledge<0&&track.tunnels.some(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
+  const entry=!p.hidden&&p.ledge<0&&track.tunnels.some(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
   const pace=HAMSTERS[skinFor(p.fur)].pace;
-  const cover=(p.eagle>=0||p.hidden)&&shelterNear(p,track)&&birdAhead(p,track);
+  const cover=!p.hidden&&p.y===0&&(catCoverAt(p,track)>=0||p.eagle>=0&&shelterNear(p,track)&&birdAhead(p,track));
   const right=!edge&&!cover&&safeForBirds(p,track,pace)&&safeForBridge(p,track,pace);
   advance(p,step,{right,up:true,down:edge||entry||cover},track);
  }
@@ -456,11 +484,11 @@ function idealTime(level,courseLength,fur='Flocke'){
 function bot(p,paceFactor=.8){
  if(p.wheel>=0)return {right:true,...scriptedWheel(p,.005)};
  const pace=paceFactor*HAMSTERS[skinFor(p.fur)].pace;
- const protect=p.eagle>=0&&shelterNear(p,TRACK);
+ const protect=!p.hidden&&p.y===0&&(catCoverAt(p,TRACK)>=0||p.eagle>=0&&shelterNear(p,TRACK));
  const edge=p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE;
  const route={right:p.climb<0&&!edge&&!protect&&safeForBirds(p,TRACK,pace)&&safeForBridge(p,TRACK,pace),
  up:p.climb>=0||TRACK.ledges.some(([a])=>p.x>=a-WALL_DISTANCE-3&&p.x<a)||TRACK.wheels?.some(a=>atGate(p.x,a)),
- down:protect||edge||TRACK.tunnels.some(([a,b],i)=>i!==1&&between(p.x,a+6,Math.min(a+18,b-8))),pace:paceFactor};
+ down:protect||edge||!p.hidden&&TRACK.tunnels.some(([a,b],i)=>i!==1&&between(p.x,a+6,Math.min(a+18,b-8))),pace:paceFactor};
  return route;
 }
 // Opponents have their own pace and reaction time. Player physics stay unchanged.
@@ -493,7 +521,7 @@ function raceStandings(players){
  const best=ranked.length?time(ranked[0]):Infinity;
  return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -584,6 +612,11 @@ const words={
  speciesInside:['Dazu gehören ein Schlafhaus, Verstecke, ein Sandbad, frisches Wasser und ein ausreichend großes Laufrad mit geschlossener Lauffläche. Der Rücken soll beim Laufen gerade bleiben.','Provide a sleeping house, hiding places, a sand bath, fresh water and a wheel large enough to keep the back straight, with a solid running surface.'],
  speciesSources:['Haltungsempfehlung','Housing guidance'],fieldSource:['Mehr zum Feldhamster beim BfN','More about the European hamster from BfN'],
  andyWater:['Am Ufer anhalten und aufs Floß warten. Ohne Floß ist das Wasser im Spiel kein sicherer Weg.','Stop at the bank and wait for the raft. Without it, the water is not a safe route in this game.'],
+ catWarning:['Katze! ↓ ins Versteck oder in den Tunnel','Cat! ↓ Duck into a hideout or tunnel'],
+ catWaiting:['Warten, bis die Katze abdreht …','Wait for the cat to turn away …'],
+ catClear:['Katze weg · mit → weiter','Cat has turned away · → to continue'],
+ catPouncing:['Die Katze springt!','The cat pounces!'],catCarries:['Die Katze trägt den Hamster weg …','The cat carries the hamster off …'],catCaught:['Von der Katze erwischt','Caught by the cat'],
+ andyCat:['Bei der Katze nicht auf der Strecke bleiben: Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis die Katze abdreht.','Do not stay out on the track with the cat around. Press ↓ at a tunnel or green shelter, then wait in the shelter until the cat turns away.'],
  andyEagle:['Achte auf den Schatten. Drück ↓ an einer grünen Schutznische, bevor der Adler zugreift. Echte Feldhamster können in ihren Bau flüchten.','Watch the shadow. Press ↓ at a green shelter before the eagle grabs you. Real European hamsters can rush into their burrows.'],
  roborovski:['Roborowski-Zwerghamster','Roborovski dwarf hamster'],djungarian:['Dsungarischer Zwerghamster','Djungarian dwarf hamster'],syrian:['Goldhamster','Syrian hamster'],
  weightInfo:['Die Waage zeigt das Gewicht der Spielfigur. Der Vergleichswert ist die mittlere Hälfte der Erwachsenengewichte aus einer britischen Tierarztstudie, kein Idealgewicht.','The scale shows the character’s fictional weight. The comparison is the middle half of adult weights in a UK veterinary study, not an ideal weight.'],
@@ -607,6 +640,7 @@ const words={
  course4:['Laufradgarten','Wheel garden'],course5:['Bachwiese','Brook meadow'],course6:['Abenteuerpfad','Adventure trail'],
  course7:['Heckenlabyrinth','Hedge maze'],course8:['Wasserrad','Water wheel'],course9:['Pilzwald','Mushroom forest'],
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
+ course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
 
  flaxNibbling:['Knabbert Flachs …','Nibbling flax …'],flaxAte:['Flachs geknabbert','Ate flax'],
  sandEnter:['↓ In die Sandkuhle','↓ Enter the sand hollow'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
@@ -676,10 +710,20 @@ function loadProgress(){
  const stored=read('goals',null);
  if(stored?.v===1&&Array.isArray(stored.profiles)){
   const records=new Map(stored.profiles);
-  if(stored.rosterVersion!==2){
-   for(const [owner,profile] of records)if(profile)records.set(owner,preserveOldRoster(profile));
-   saveProgress(records);
+  const migrateRoster=stored.rosterVersion!==2;
+  let changed=migrateRoster;
+  for(const [owner,profile] of records){
+   if(!profile)continue;
+   const previous=migrateRoster?preserveOldRoster(profile):profile;
+   // Old saves capped progression at Level 12, even when its target was met.
+   const finishedRally=previous.unlocked===11&&Object.entries(previous.best||{}).some(([key,times])=>{
+    const [length,difficulty]=key.includes(':')?key.split(':'):['short',key];
+    return !!times&&meetsTarget(times[11],11,difficulty,length);
+   });
+   if(finishedRally){records.set(owner,{...previous,unlocked:12});changed=true;}
+   else if(previous!==profile)records.set(owner,previous);
   }
+  if(changed)saveProgress(records);
   return records;
  }
  // Preserve courses that were already unlocked under the previous points rule.
@@ -1105,8 +1149,8 @@ function refresh(){
  $('progress').value=(duel?players[duel.turn].x:Math.max(...players.map(p=>p.x)))/TRACK.finish;
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
-  const failureText=p.failure==='water'?'drowned':'caught';
-  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const failureText=failureKey(p);
+  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.effect==='cat'?'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -1125,12 +1169,12 @@ function refresh(){
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
  const runner=players[duel?.turn??0];
- const advice=(done||handoff)&&runner.caught&&!runner.cpu?t(runner.failure==='water'?'andyWater':'andyEagle'):'';
+ const advice=(done||handoff)&&runner.caught&&!runner.cpu?t(runner.failure==='water'?'andyWater':runner.failure==='cat'?'andyCat':'andyEagle'):'';
  $('andy-after').hidden=!advice;if($('andy-after-tip').textContent!==advice)$('andy-after-tip').textContent=advice;
  updateBoardPlayers(done,handoff);
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
- const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):leaders.length>1?t('tie')+' · '+leaders.map(p=>p.name).join(' / '):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
+ const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?failureKey(players[0]):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):leaders.length>1?t('tie')+' · '+leaders.map(p=>p.name).join(' / '):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
  if($('overlay-text').textContent!==overlayText)$('overlay-text').textContent=overlayText;
  const humans=players.filter(p=>!p.cpu), finishDetail=$('finish-detail');
  if(handoff&&duel.completedTurn!==duel.turn){
@@ -1162,7 +1206,7 @@ function refresh(){
  if(done){
   $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
   const result=humans.map(p=>{
-   const note=p.caught?t(p.failure==='water'?'drowned':'caught'):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
+   const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
    const extra=p.flaxEaten?' · '+t('flaxAte'):p.sandBathed?' · '+t('sandSpent'):'';
    return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
@@ -1287,7 +1331,7 @@ $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$(
 let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', retirementConfirm=false, houseOwner=null, houseNotice='',houseRetry=null;
 function guideSeenKey(course){
  const track=TRACKS[course];
- return (track?.flax?'andy-seen-flax-':track?.sand?'andy-seen-sand-':track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
+ return (track?.cats?.length?'andy-seen-cat-':track?.flax?'andy-seen-flax-':track?.sand?'andy-seen-sand-':track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
 }
 const guideSound=RaceSound.create();
 let disposeExample=()=>{};
@@ -1302,7 +1346,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -1593,7 +1637,7 @@ function renderDialog(k){
   const error=el('p');error.id='reset-error';error.setAttribute('role','alert');m.append(error);
  }
  if(k==='end'){p(t('confirm'));button('end',leaveRace,true);}
- if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(courseLabel(r.level||0)+' · '+t(r.mode)+(r.difficulty?' · '+t(r.difficulty):'')+(r.courseLength?' · '+t(r.courseLength):'')+': '+r.players.map(x=>migrateName(x.name)+' '+(x.caught?t(x.failure==='water'?'drowned':'caught'):fmt(x.finished))).join(' · '));}
+ if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(courseLabel(r.level||0)+' · '+t(r.mode)+(r.difficulty?' · '+t(r.difficulty):'')+(r.courseLength?' · '+t(r.courseLength):'')+': '+r.players.map(x=>migrateName(x.name)+' '+(x.caught?t(failureKey(x)):fmt(x.finished))).join(' · '));}
  if(k==='download'){p(t('downloadText'));const b=button('downloadNow',()=>download(b),true);}
  if(k==='share'){
   const url=location.protocol==='file:'?new URL('https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html'):new URL('./hamsterrennen.html',location.href);url.searchParams.set('lang',lang);
@@ -1621,8 +1665,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME});
 function render(){
  drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed);
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
