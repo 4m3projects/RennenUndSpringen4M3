@@ -52,9 +52,8 @@
 .thumbstick[data-direction=left] .stick-left,.thumbstick[data-direction=right] .stick-right,
 .thumbstick[data-direction=up] .stick-up,.thumbstick[data-direction=down] .stick-down{color:#ffe28b}
 /* Compact race-only screen, with or without browser-level fullscreen. */
-#pause .resume-icon,#pause.is-paused .pause-icon,#focus-toggle .focus-collapse,
-#game[data-race-focus] #focus-toggle .focus-expand{display:none}
-#pause.is-paused .resume-icon,#game[data-race-focus] #focus-toggle .focus-collapse{display:inline}
+#pause .resume-icon,#pause.is-paused .pause-icon{display:none}
+#pause.is-paused .resume-icon{display:inline}
 body:has(#game[data-race-focus]:not([hidden])){overflow:hidden;overscroll-behavior:none}
 body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none}
 #game[data-race-focus]{

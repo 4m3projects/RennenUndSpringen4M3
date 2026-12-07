@@ -600,7 +600,7 @@ const words={
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
  raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
- raceFocus:['Bildschirmfüllende Rennansicht','Expanded race view'],normalRaceView:['Normale Ansicht','Standard view'],
+ raceNativeFullscreen:['Browser-Vollbild wieder öffnen','Restore browser fullscreen'],
  stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
  sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
@@ -617,7 +617,7 @@ let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?
 const coarsePointer=matchMedia('(pointer:coarse)');
 const wideRace=matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)');
 let touchPref=read('touch-control','auto'), stickPointer=null, stickAction=null, stickRunner=-1;
-let raceFocusEnabled=false,raceFullscreenAttempted=false,raceFullscreenOwned=false;
+let raceFullscreenPending=false;
 let view=read('view','side'), level=0, resultFocused=false, players=[], duel=null, replayIndex=0, lastReplayDraw=-1, inputs=Array.from({length:8},()=>new Set), taps=Array.from({length:8},()=>new Set), mode='solo', difficulty='normal', courseLength='short', countdown=0, goTimer=0, paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
 const names={left:'←',right:'→',up:'↑',down:'↓'};
@@ -884,7 +884,8 @@ function viewButtons(){
  $('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;
 }
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
-function focusRace(){return raceFocusEnabled&&!$('game').hidden&&players.length>0;}
+function focusRace(){return !$('game').hidden&&players.length>0;}
+function nativeRaceFullscreenAvailable(){return typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false;}
 function useStick(){return prefersStick(touchPref,hasSingleControl(),coarsePointer.matches);}
 function setButtonHint(button,hint){
  if(button.getAttribute('aria-label')===hint)return;
@@ -893,8 +894,14 @@ function setButtonHint(button,hint){
 function syncTouch(){
  const focused=focusRace(),game=$('game'),done=players.length>0&&players.every(terminal);
  if(game.hasAttribute('data-race-focus')!==focused)game.toggleAttribute('data-race-focus',focused);
- setButtonHint($('focus-toggle'),t(focused?'normalRaceView':'raceFocus'));
- $('focus-toggle').hidden=players.length===0;
+ setButtonHint($('focus-toggle'),t('raceNativeFullscreen'));
+ const restore=$('focus-toggle'),hideRestore=!focused||!!document.fullscreenElement||!nativeRaceFullscreenAvailable();
+ if(hideRestore&&document.activeElement===restore){
+  const next=done?$('finish-exit'):$('race-exit');if(!next.hidden)next.focus({preventScroll:true});
+ }
+ restore.hidden=hideRestore;
+ setButtonHint($('race-exit'),t('end'));
+ $('race-exit').hidden=!focused||done;
  game.toggleAttribute('data-race-result',done);
  $('race-keys').hidden=!focused||done||coarsePointer.matches||!hasSingleControl();
  const joystick=useStick(), toggle=$('touch-toggle'), name=t(joystick?'stick':'buttons'), hint=t('touchControls')+': '+name;
@@ -953,28 +960,21 @@ landscapeTouch.addEventListener('change',checkThumbstickOrientation);
 wideRace.addEventListener('change',()=>{resetStick();syncTouch()});
 addEventListener('resize',checkThumbstickOrientation);
 function exitRaceFullscreen(){
- if(!raceFullscreenOwned)return;
- raceFullscreenOwned=false;
  if(document.fullscreenElement)document.exitFullscreen?.()?.catch(()=>{});
 }
 function attemptRaceFullscreen(){
- // A denied or unsupported native request leaves the CSS view fully usable.
- const root=document.documentElement;
- if(raceFullscreenAttempted||document.fullscreenElement||document.fullscreenEnabled===false||
-    !root.requestFullscreen||(navigator.userActivation&&!navigator.userActivation.isActive))return;
- raceFullscreenAttempted=true;
+ // A real tap can restore native fullscreen; CSS never depends on its result.
+ if(!focusRace()||raceFullscreenPending||document.fullscreenElement||!nativeRaceFullscreenAvailable()||
+    (navigator.userActivation&&!navigator.userActivation.isActive))return;
+ raceFullscreenPending=true;
  try{
-  root.requestFullscreen({navigationUI:'hide'}).then(()=>{
-   raceFullscreenOwned=!!document.fullscreenElement;
+  document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{
    if(!focusRace())exitRaceFullscreen();
-  },()=>{});
- }catch{}
+  },()=>{}).finally(()=>{raceFullscreenPending=false;});
+ }catch{raceFullscreenPending=false;}
 }
-function chooseRaceView(focused){
- raceFocusEnabled=focused;clearInputs();syncTouch();
- if(!focused)exitRaceFullscreen();
-}
-$('focus-toggle').onclick=()=>chooseRaceView(!focusRace());
+$('focus-toggle').onclick=attemptRaceFullscreen;
+$('race-exit').onclick=e=>openDialog('end',e);
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
@@ -1023,9 +1023,9 @@ function start(resume,restart=false){
 
  countdown=!resume||restart?3:0;goTimer=0;
  listed=false;resultFocused=false;paused=false;savedAt=elapsed;$('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
- if(!restart){raceFocusEnabled=true;window.scrollTo(0,0);}
+ if(!restart)window.scrollTo(0,0);
  buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
- if(!restart&&raceFocusEnabled)attemptRaceFullscreen();
+ attemptRaceFullscreen();
  if((!resume||restart)&&!read(guideSeenKey(level),false))openGuide(level,true);
 }
 function buildRunners(){
@@ -1169,14 +1169,14 @@ function handOver(){
  pointNoticeUntil=[0,0];
  clearInputs();duel.turn++;elapsed=0;last=0;savedAt=0;countdown=3;goTimer=0;paused=false;
  RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],0,true);
- updateReplayMenu();buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
+ updateReplayMenu();buildRunners();translate();save();$('pause').focus({preventScroll:true});render();attemptRaceFullscreen();
 }
 $('pass-device').onclick=handOver;
 $('replay-select').onchange=()=>{
  const next=Number($('replay-select').value);
  if(duel&&next>=0&&next<duel.turn){replayIndex=next;lastReplayDraw=-1;render();}
 };
-function togglePause(){if(!players.length||needsHandoff()||players.every(terminal))return;paused=!paused;clearInputs();save();refresh();}
+function togglePause(){if(!players.length||needsHandoff()||players.every(terminal))return;paused=!paused;clearInputs();save();refresh();if(!paused)attemptRaceFullscreen();}
 function press(index,action,source){
  inputs[index].add(action+':'+source);
  taps[index].add(action);
@@ -1209,7 +1209,7 @@ function keyFor(code){
  const k=keys[code];if(!k)return null;
  return duel?[duel.turn,k[1]]:hasSingleControl()?[0,k[1]]:k;
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusRace()&&!document.fullscreenElement&&!$('dialog').open){e.preventDefault();chooseRaceView(false);return;}const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusRace()&&!document.fullscreenElement&&!$('dialog').open){e.preventDefault();openDialog('end');return;}const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
 document.addEventListener('keyup',e=>{const k=keyFor(e.code);if(k)inputs[k[0]].delete(k[1]+':'+e.code)});
 function away(){clearInputs();if(canControl()){paused=true;refresh();}save();}
 addEventListener('blur',away);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
@@ -1240,10 +1240,10 @@ function resetGame(){
 }
 function leaveRace(){
  // Leaving the finished race is explicit; restarting or advancing keeps the current view.
- raceFullscreenOwned=!!document.fullscreenElement;
- chooseRaceView(false);raceFullscreenAttempted=false;
+ clearInputs();
  players=[];duel=null;write('current',null);
  $('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;
+ syncTouch();exitRaceFullscreen();
  if($('dialog').open)$('dialog').close();
  setupProgress();$('setup-form').querySelector('button').focus();
 }
@@ -1569,7 +1569,7 @@ $('full').onclick=async ()=>{try{if(document.fullscreenElement)await document.ex
 $('exit-full').onclick=()=>document.exitFullscreen().catch(()=>{});
 document.addEventListener('fullscreenchange',()=>{
  $('exit-full').hidden=!document.fullscreenElement;$('full').setAttribute('aria-pressed',String(!!document.fullscreenElement));
- if(!document.fullscreenElement&&raceFullscreenOwned){raceFullscreenOwned=false;chooseRaceView(false);}
+ syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
 const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
