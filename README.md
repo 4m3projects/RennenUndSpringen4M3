@@ -2,7 +2,7 @@
 
 [Hamsterrennen im Browser spielen](https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html)
 
-Steuerung: Pfeiltasten oder WASD, auf Touchgeräten Daumenstick oder Pfeiltasten auf dem Bildschirm. Beim Rennstart blendet die Rennansicht die Startmenüs aus; zum Ziel erscheinen Ergebnis und Hamsterhaus. Ton ist über das Lautsprechersymbol oder die Einstellungen zuschaltbar und funktioniert offline. Kletter an Kisten hoch, nimm Tunnelabkürzungen und versteck dich vor kreisenden Adlern. Bis zu acht Personen laufen am selben Gerät nacheinander. Der Spielfortschritt bleibt im verwendeten Browser, kein Spielserver nötig.
+Steuerung: Pfeiltasten oder WASD, auf Touchgeräten Daumenstick oder Pfeiltasten auf dem Bildschirm. Beim Rennstart blendet die Rennansicht die Startmenüs aus; zum Ziel erscheinen Ergebnis und Mehrkammernhaus. Ton ist über das Lautsprechersymbol oder die Einstellungen zuschaltbar und funktioniert offline. Kletter an Kisten hoch, nimm Tunnelabkürzungen und versteck dich vor kreisenden Adlern. Bis zu acht Personen laufen am selben Gerät nacheinander. Der Spielfortschritt bleibt im verwendeten Browser, kein Spielserver nötig.
 
 ## Entwicklung und Veröffentlichung
 

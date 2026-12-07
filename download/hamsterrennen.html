@@ -1492,7 +1492,7 @@ const words={
 
  tokens:['Futterpunkte','Food points'],pointsShort:['Punkte','Points'],runPoints:['in diesem Lauf','this run'],pointGain:['Futterpunkte verdient','food points earned'],
  climbPoint:['Kiste geschafft','Crate cleared'],tunnelPoint:['Tunnel geschafft','Tunnel cleared'],wheelPoint:['Laufrad geschafft','Wheel cleared'],bridgePoint:['Floß geschafft','Raft crossed'],
- pointsGuide:['Pro Kiste, Tunnel, Laufrad oder Floß gibt es einmal +1 Punkt. Im Ziel bekommst du +2, für die erreichte Zielzeit zusätzlich +2. Am Rennende wandern die Punkte ins Hamsterhaus.','Earn +1 once for each crate, tunnel, wheel or raft crossed; +2 at the finish and +2 more for meeting the target time. Your points go to the hamster house when the race ends.'],
+ pointsGuide:['Pro Kiste, Tunnel, Laufrad oder Floß gibt es einmal +1 Punkt. Im Ziel bekommst du +2, für die erreichte Zielzeit zusätzlich +2. Am Rennende wandern die Punkte ins Mehrkammernhaus.','Earn +1 once for each crate, tunnel, wheel or raft crossed; +2 at the finish and +2 more for meeting the target time. Your points go to the multi-chamber house when the race ends.'],
  pointSpend:['Körnermischung und Gemüse ziehen Punkte vom Vorrat ab. Die Grundportion und Ausruhen sind kostenlos.','Seed mix and vegetables use your points. A basic ration and resting are free.'],
  foodSpent:['Punkte ausgegeben','points spent'],
  energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
@@ -1501,7 +1501,7 @@ const words={
  basic:['Grundportion · kostenlos','Basic ration · free'],mix:['Körnermischung · 2 Punkte','Seed mix · 2 points'],
  greens:['Gemüse · 1 Punkt','Vegetables · 1 point'],rest:['Ausruhen · kostenlos','Rest · free'],
  careGate:['braucht erst Futter oder eine Pause. Danach kannst du weiterrennen.','needs food or a rest first. After that you can race again.'],
- afterCare:['Zum Hamsterhaus','To the hamster house'],
+ afterCare:['Zum Mehrkammernhaus','To the multi-chamber house'],
  dietInfo:['Für echte Hamster: artgerechtes Grundfutter, kleine Mengen geeignetes Gemüse wie Gurke oder Zucchini und immer frisches Wasser. Zuckerhaltige Leckerli sind gerade für Zwerghamster keine gute Wahl. Die Portionen im Spiel sind keine Fütterungsanleitung.','For real hamsters, use suitable food for the species, small amounts of vegetables such as cucumber or courgette, and fresh water at all times. Avoid sugary treats, especially for dwarf hamsters. Game portions are not feeding instructions.'],
  dietSource:['Futtertipps vom Zürcher Tierschutz','Diet guidance from Zurich Animal Welfare'],
 
@@ -1513,7 +1513,7 @@ const words={
  houseStep1:['1 · Auf die Waage','1 · Step on the scale'],houseStep2:['2 · Was braucht dein Hamster?','2 · What does your hamster need?'],
  houseWeighPrompt:['Tippe auf „Wiegen“. So siehst du, ob dein Hamster fürs Rennen genug auf den Rippen hat.','Tap “Weigh” to see whether your hamster is in its racing weight range.'],
  houseFine:['Das Spielgewicht passt. Extra Futter ist dafür nicht nötig.','Your hamster is in range. No extra food is needed for its weight.'],
- houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine Portion Futter.','Your hamster is too light. Give it a portion of food in the hamster house.'],
+ houseLow:['Dein Hamster ist zu leicht. Gib ihm im Mehrkammernhaus eine Portion Futter.','Your hamster is too light. Give it a portion of food in the multi-chamber house.'],
  rationWait:['Gratisportion wieder in','Free ration available in'],
  rationReady:['Die Gratisportion ist wieder bereit.','The free ration is ready again.'],
  rationHint:['Pro Hamster alle fünf Minuten eine Gratisportion. Futter für Punkte und Ausruhen gehen auch zwischendurch.','Each hamster gets a free ration every five minutes. Food for points and rest are still available in between.'],
@@ -1522,7 +1522,7 @@ const words={
  houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
  houseFed:['Futter gegeben.','Fed your hamster.'],houseRested:['Ausgeruht.','Your hamster rested.'],
  retireSeparate:['Ausruhen gibt Kraft fürs nächste Rennen. Ruhestand ist etwas anderes: Dann bleibt dein Hamster im Haus und läuft keine Rennen mehr. Das ist freiwillig.','Rest gives your hamster energy for another race. Retirement is different: your hamster stays at home and no longer races. It is optional.'],
- house:['Hamsterhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
+ house:['Mehrkammernhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
  difficultyFloor:['Mindeststufe für diesen Spielstand','Minimum difficulty for this save'],
  difficultyRaise:['Schwierigkeit für den nächsten Lauf','Difficulty for the next run'],
  difficultyLockHint:['Sobald du auf einer Stufe startest, geht es nur noch schwerer. Leichter geht erst nach einem Spiel-Reset.','Once you start on a difficulty, you can only raise it. To play on an easier difficulty, reset the game.'],
@@ -1537,6 +1537,10 @@ const words={
  careTooTired:['hat zu wenig Kraft. Lass ihn ausruhen oder gib ihm Futter.','does not have enough energy. Let it rest or give it food.'],
  careWait:['Wenn deine Punkte nicht reichen, warte auf die nächste Gratisportion.','If you do not have enough points, wait for the next free ration.'],
  careNoWeigh:['Wiegen ist dafür nicht nötig.','You do not need to weigh your hamster to continue.'],
+ chamberInfo:['Warum ein Mehrkammernhaus?','Why a multi-chamber house?'],
+ chamberRooms:['Das Haus hat mehrere getrennte Kammern. So kann der Hamster in einer Kammer schlafen und in einer anderen seine Vorräte lagern.','The house has separate chambers, so the hamster can sleep in one and store its food in another.'],
+ chamberSupport:['Das Haus darf beim Buddeln nicht absacken oder kippen. Bei tiefer Einstreu sind feste Stützen bis zur Bodenplatte eine Möglichkeit. So trägt die Einstreu nicht das Gewicht.','The house should not sink or tip while the hamster digs. With deep bedding, secure supports resting on the enclosure base are one option. The bedding then does not bear the weight.'],
+ chamberSource:['Mehr zur Einrichtung beim Deutschen Tierschutzbund','More about enclosure setup from the German Animal Welfare Federation'],
  speciesInfo:['Steckbrief und Haltung','Species and care'],scaleRanges:['Gewichtsbereiche und Quelle','Weight ranges and source'],
  weightRef:['Quelle','Source'],gameWeightBand:['Im Spiel grün','Green zone in the game'],weightCompareNote:['Vergleichswerte, kein Idealgewicht und keine Gesundheitsgrenzen.','Reference values, not an ideal weight or a health threshold.'],
  field:['Feldhamster','European hamster'],fieldWeight:['Gewicht laut Artenporträt NRW','Weight in the NRW species profile'],
@@ -1554,7 +1558,7 @@ const words={
  weightInfo:['Die Waage zeigt das Gewicht der Spielfigur. Der Vergleichswert ist die mittlere Hälfte der Erwachsenengewichte aus einer britischen Tierarztstudie, kein Idealgewicht.','The scale shows the character’s fictional weight. The comparison is the middle half of adult weights in a UK veterinary study, not an ideal weight.'],
  measured:['Studienbereich','Range in the study'],weightSource:['Tierarztstudie: Gewichte nach Hamsterart','Veterinary study: weights by species'],
  retire:['In den Ruhestand schicken','Retire'],retireConfirm:['Ruhestand bestätigen','Confirm retirement'],retired:['Im Ruhestand','Retired'],
- retireStory:['ist älter geworden und läuft keine Rennen mehr. Jetzt macht es sich im Hamsterhaus gemütlich.','has grown older and no longer races. Home is a cosy place to rest.'],
+ retireStory:['ist älter geworden und läuft keine Rennen mehr. Jetzt macht es sich im Mehrkammernhaus gemütlich.','has grown older and no longer races. Home is a cosy place to rest.'],
  retirementAfterRace:['Beende erst das laufende Rennen dieses Hamsters.','Finish this hamster’s current race first.'],retirementNeedsOther:['Ein anderer Hamster muss zum Rennen zur Verfügung stehen.','Keep another hamster available for racing.'],
  goldLocked:['Kiesel kommt dazu, sobald du die Zielzeit der Wiesenrunde schaffst.','Kiesel joins once you meet the target time on Meadow loop.'],
  lock:['Gesperrt','Locked'],races:['Rennen beendet','Races finished'],older:['Erfahrener Rennhamster','Veteran racer'],
@@ -2317,6 +2321,8 @@ function renderDialog(k){
   if(!retired&&available){
    const other=el('div',null,'house-feeds');if(!(houseRetry&&lowWeight))action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
   }
+  const chambers=panel('house-chambers','chamberInfo');
+  chambers.append(el('p',t('chamberRooms')),el('p',t('chamberSupport')),source('chamberSource','https://www.tierschutzbund.de/ueber-uns/material/bruschuere-haltung-von-goldhamstern/'));
   const species=panel('house-species','speciesInfo');
   species.append(el('p',t({field:'speciesField',syrian:'speciesGold',roborovski:'speciesRobo',djungarian:'speciesDjung'}[doc.species])));
   if(wild)species.append(source('fieldSource','https://www.bfn.de/artenportraits/cricetus-cricetus'));
