@@ -228,9 +228,14 @@ test('feeding uses earned tokens but the free ration can recover a tired or unde
  let entry={tokens:0,care:{Flocke:{energy:0,weight:-8}},runs:{},retired:[]};
  assert.ok(care.blocked(care.pet(entry,'Flocke')));
  assert.equal(care.feed(entry,'Flocke','mix'),null);
- entry=care.feed(entry,'Flocke','basic');assert.equal(care.blocked(care.pet(entry,'Flocke')),true);
- entry=care.feed(entry,'Flocke','basic');assert.equal(care.blocked(care.pet(entry,'Flocke')),false);
- for(let i=0;i<8;i++){const next=care.feed(entry,'Flocke','basic');if(next)entry=next;}
+ let now=600000;
+ entry=care.feed(entry,'Flocke','basic',now);assert.equal(care.blocked(care.pet(entry,'Flocke')),true);
+ assert.equal(care.rationWait(entry,'Flocke',now),300000);
+ assert.equal(care.feed(entry,'Flocke','basic',now+299999),null);
+ assert.ok(care.feed(entry,'Pünktchen','basic',now)===null,'a healthy second hamster does not need food');
+ assert.equal(care.rationWait(entry,'Pünktchen',now),0);
+ now+=300000;entry=care.feed(entry,'Flocke','basic',now);assert.equal(care.blocked(care.pet(entry,'Flocke')),false);
+ for(let i=0;i<8;i++){now+=300000;const next=care.feed(entry,'Flocke','basic',now);if(next)entry=next;}
  assert.deepEqual(care.pet(entry,'Flocke'),{energy:72,weight:0});assert.equal(care.balance(entry),0);
  assert.equal(care.feed(entry,'Flocke','basic'),null);
 });

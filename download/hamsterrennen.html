@@ -198,6 +198,9 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
 }
 
+.ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
+.ration-status:empty{display:none}
+
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
@@ -238,6 +241,7 @@ const MENU=Object.freeze({
  greens:{cost:1,weight:0,energy:22},
  rest:{cost:0,weight:0,energy:26}
 });
+const FREE_RATION_MS=5*60*1000;
 const DRAIN=Object.freeze({short:13,regular:17,long:22,veryLong:26});
 function pet(entry,fur){
  const p=entry?.care?.[fur];
@@ -251,15 +255,20 @@ function pace(p){
  return clamp(1-weightPenalty-energyPenalty,.78,1);
 }
 function weightGrams(p,base){return Math.round(base*(1+p.weight*.028)*10)/10;}
-function feed(entry,fur,kind){
+function rationWait(entry,fur,now=Date.now()){
+ const last=entry?.freeRationAt?.[fur],age=now-last;
+ return Number.isFinite(last)&&age>=0?Math.max(0,FREE_RATION_MS-age):0;
+}
+function feed(entry,fur,kind,now=Date.now()){
  const item=MENU[kind];if(!item||!Object.hasOwn(MENU,kind))return null;
  const old=pet(entry,fur),tokens=balance(entry);
- if(tokens<item.cost)return null;
+ if(tokens<item.cost||(kind==='basic'&&rationWait(entry,fur,now)>0))return null;
  let energy=clamp(old.energy+item.energy,0,100),weight=clamp(old.weight+item.weight,-8,8);
  if(kind==='basic'){energy=Math.max(old.energy,Math.min(energy,72));weight=Math.max(old.weight,Math.min(weight,0));}
  if(kind==='rest')energy=Math.max(old.energy,Math.min(energy,72));
  if(weight===old.weight&&energy===old.energy)return null;
- return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}}};
+ return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
+  ...(kind==='basic'?{freeRationAt:{...entry?.freeRationAt,[fur]:now}}:{})};
 }
 function raceResult(entry,fur,{courseLength,ratio,gain}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
@@ -268,7 +277,7 @@ function raceResult(entry,fur,{courseLength,ratio,gain}){
  return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult};
+return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult,rationWait,FREE_RATION_MS};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;
 
@@ -1478,7 +1487,10 @@ const words={
  houseStep1:['1 · Auf die Waage','1 · Step on the scale'],houseStep2:['2 · Was braucht dein Hamster?','2 · What does your hamster need?'],
  houseWeighPrompt:['Tippe auf „Wiegen“. So siehst du, ob dein Hamster fürs Rennen genug auf den Rippen hat.','Tap “Weigh” to see whether your hamster is in its racing weight range.'],
  houseFine:['Das Spielgewicht passt. Extra Futter ist dafür nicht nötig.','Your hamster is in range. No extra food is needed for its weight.'],
- houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine kostenlose Portion.','Your hamster is too light. Give it a free ration in the hamster house.'],
+ houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine Portion Futter.','Your hamster is too light. Give it a portion of food in the hamster house.'],
+ rationWait:['Gratisportion wieder in','Free ration available in'],
+ rationReady:['Die Gratisportion ist wieder bereit.','The free ration is ready again.'],
+ rationHint:['Pro Hamster alle fünf Minuten eine Gratisportion. Futter für Punkte und Ausruhen gehen auch zwischendurch.','Each hamster gets a free ration every five minutes. Food for points and rest are still available in between.'],
  houseScaleHint:['Wiegen ist freiwillig. Füttern geht auch ohne Waage.','Weighing is optional. You can feed without using the scale.'],
  weightLight:['Zu leicht','Too light'],weightFine:['Im grünen Bereich','In the green zone'],weightHeavy:['Zu schwer','Too heavy'],
  houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
@@ -2051,7 +2063,7 @@ $('next-course').onclick=()=>{
 };
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();});
 $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$('language').value;write('lang',lang);translate();if(open)renderDialog(title)};
-let dialogKey='', trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='';
+let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='';
 function guideSeenKey(course){
  const track=TRACKS[course];
  return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
@@ -2078,6 +2090,7 @@ function drawScale(picture,fur,weighed,state){
 
 function openDialog(k,e){if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
 $('dialog').addEventListener('close',()=>{
+ clearInterval(rationTicker);rationTicker=0;
  if(dialogKey==='andy'&&guide?.automatic){write(guideSeenKey(guide.course),true);guide=null;}
  if(trigger?.isConnected&&!trigger.closest('[hidden]'))trigger.focus();
 });
@@ -2087,6 +2100,7 @@ function openHouse(owner,fur,notice='',event){
  hasWeighed=false;retirementConfirm=false;openDialog('house',event);
 }
 function renderDialog(k){
+ clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
  dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();$('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
@@ -2164,6 +2178,16 @@ function renderDialog(k){
    if(recommendFood){action(feeds,'giveFeed','basic',true);action(feeds,'rest','rest');}
    else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
    card.append(feeds);
+   const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
+   const free=feeds.querySelector('[data-feed=basic]');
+   let waiting=RaceCare.rationWait(h,fur)>0;
+   const updateRation=()=>{
+    const now=Date.now(), wait=RaceCare.rationWait(h,fur,now), seconds=Math.ceil(wait/1000);
+    free.disabled=!RaceCare.feed(h,fur,'basic',now);
+    ration.textContent=wait?t('rationWait')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):waiting?t('rationReady'):'';
+    if(wait===0){clearInterval(rationTicker);rationTicker=0;}
+   };
+   updateRation();if(waiting&&RaceCare.rationWait(h,fur)>0)rationTicker=setInterval(updateRation,1000);
   }
   const panel=(id,key)=>{
    const details=el('details',null,'house-extra');details.id=id;details.open=openPanels.has(id);

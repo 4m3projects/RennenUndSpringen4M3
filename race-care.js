@@ -9,6 +9,7 @@ const MENU=Object.freeze({
  greens:{cost:1,weight:0,energy:22},
  rest:{cost:0,weight:0,energy:26}
 });
+const FREE_RATION_MS=5*60*1000;
 const DRAIN=Object.freeze({short:13,regular:17,long:22,veryLong:26});
 function pet(entry,fur){
  const p=entry?.care?.[fur];
@@ -22,15 +23,20 @@ function pace(p){
  return clamp(1-weightPenalty-energyPenalty,.78,1);
 }
 function weightGrams(p,base){return Math.round(base*(1+p.weight*.028)*10)/10;}
-function feed(entry,fur,kind){
+function rationWait(entry,fur,now=Date.now()){
+ const last=entry?.freeRationAt?.[fur],age=now-last;
+ return Number.isFinite(last)&&age>=0?Math.max(0,FREE_RATION_MS-age):0;
+}
+function feed(entry,fur,kind,now=Date.now()){
  const item=MENU[kind];if(!item||!Object.hasOwn(MENU,kind))return null;
  const old=pet(entry,fur),tokens=balance(entry);
- if(tokens<item.cost)return null;
+ if(tokens<item.cost||(kind==='basic'&&rationWait(entry,fur,now)>0))return null;
  let energy=clamp(old.energy+item.energy,0,100),weight=clamp(old.weight+item.weight,-8,8);
  if(kind==='basic'){energy=Math.max(old.energy,Math.min(energy,72));weight=Math.max(old.weight,Math.min(weight,0));}
  if(kind==='rest')energy=Math.max(old.energy,Math.min(energy,72));
  if(weight===old.weight&&energy===old.energy)return null;
- return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}}};
+ return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
+  ...(kind==='basic'?{freeRationAt:{...entry?.freeRationAt,[fur]:now}}:{})};
 }
 function raceResult(entry,fur,{courseLength,ratio,gain}){
  const old=pet(entry,fur),base=DRAIN[courseLength]||DRAIN.short;
@@ -39,6 +45,6 @@ function raceResult(entry,fur,{courseLength,ratio,gain}){
  return {...entry,tokens:Math.min(9999,balance(entry)+Math.max(0,gain||0)),
   care:{...entry?.care,[fur]:{weight:clamp(old.weight-used,-8,8),energy:clamp(old.energy-spent,0,100)}}};
 }
-return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult};
+return {MENU,pet,balance,blocked,pace,weightGrams,feed,raceResult,rationWait,FREE_RATION_MS};
 })();
 if(typeof module!=='undefined')module.exports=RaceCare;

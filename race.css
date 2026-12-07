@@ -181,3 +181,6 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-focus] #point-note{inset:auto auto max(56px,calc(env(safe-area-inset-bottom) + 52px)) max(8px,env(safe-area-inset-left))}
  #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
 }
+
+.ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
+.ration-status:empty{display:none}

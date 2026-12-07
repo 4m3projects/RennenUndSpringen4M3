@@ -482,7 +482,10 @@ const words={
  houseStep1:['1 · Auf die Waage','1 · Step on the scale'],houseStep2:['2 · Was braucht dein Hamster?','2 · What does your hamster need?'],
  houseWeighPrompt:['Tippe auf „Wiegen“. So siehst du, ob dein Hamster fürs Rennen genug auf den Rippen hat.','Tap “Weigh” to see whether your hamster is in its racing weight range.'],
  houseFine:['Das Spielgewicht passt. Extra Futter ist dafür nicht nötig.','Your hamster is in range. No extra food is needed for its weight.'],
- houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine kostenlose Portion.','Your hamster is too light. Give it a free ration in the hamster house.'],
+ houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine Portion Futter.','Your hamster is too light. Give it a portion of food in the hamster house.'],
+ rationWait:['Gratisportion wieder in','Free ration available in'],
+ rationReady:['Die Gratisportion ist wieder bereit.','The free ration is ready again.'],
+ rationHint:['Pro Hamster alle fünf Minuten eine Gratisportion. Futter für Punkte und Ausruhen gehen auch zwischendurch.','Each hamster gets a free ration every five minutes. Food for points and rest are still available in between.'],
  houseScaleHint:['Wiegen ist freiwillig. Füttern geht auch ohne Waage.','Weighing is optional. You can feed without using the scale.'],
  weightLight:['Zu leicht','Too light'],weightFine:['Im grünen Bereich','In the green zone'],weightHeavy:['Zu schwer','Too heavy'],
  houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
@@ -1055,7 +1058,7 @@ $('next-course').onclick=()=>{
 };
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();});
 $('language').onchange=()=>{const open=$('dialog').open, title=dialogKey;lang=$('language').value;write('lang',lang);translate();if(open)renderDialog(title)};
-let dialogKey='', trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='';
+let dialogKey='', rationTicker=0, trigger, guide=null, houseSelected='Flocke', houseScreen='overview', hasWeighed=false, retirementConfirm=false, houseOwner=null, houseNotice='';
 function guideSeenKey(course){
  const track=TRACKS[course];
  return (track?.birds?.length||track?.bridges?.length?'andy-seen-patrol-':'andy-seen-')+course;
@@ -1082,6 +1085,7 @@ function drawScale(picture,fur,weighed,state){
 
 function openDialog(k,e){if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
 $('dialog').addEventListener('close',()=>{
+ clearInterval(rationTicker);rationTicker=0;
  if(dialogKey==='andy'&&guide?.automatic){write(guideSeenKey(guide.course),true);guide=null;}
  if(trigger?.isConnected&&!trigger.closest('[hidden]'))trigger.focus();
 });
@@ -1091,6 +1095,7 @@ function openHouse(owner,fur,notice='',event){
  hasWeighed=false;retirementConfirm=false;openDialog('house',event);
 }
 function renderDialog(k){
+ clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
  dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();$('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
@@ -1168,6 +1173,16 @@ function renderDialog(k){
    if(recommendFood){action(feeds,'giveFeed','basic',true);action(feeds,'rest','rest');}
    else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
    card.append(feeds);
+   const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
+   const free=feeds.querySelector('[data-feed=basic]');
+   let waiting=RaceCare.rationWait(h,fur)>0;
+   const updateRation=()=>{
+    const now=Date.now(), wait=RaceCare.rationWait(h,fur,now), seconds=Math.ceil(wait/1000);
+    free.disabled=!RaceCare.feed(h,fur,'basic',now);
+    ration.textContent=wait?t('rationWait')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):waiting?t('rationReady'):'';
+    if(wait===0){clearInterval(rationTicker);rationTicker=0;}
+   };
+   updateRation();if(waiting&&RaceCare.rationWait(h,fur)>0)rationTicker=setInterval(updateRation,1000);
   }
   const panel=(id,key)=>{
    const details=el('details',null,'house-extra');details.id=id;details.open=openPanels.has(id);
