@@ -422,6 +422,8 @@ function stickDirection(x,y,previous){
 if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
+const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
+if(document.currentScript?.src)offlineDownloadUrl.search=new URL(document.currentScript.src).search;
 const words={
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
@@ -1131,7 +1133,7 @@ function setTheme(v){write('theme',v);if(v==='auto')delete document.documentElem
 async function download(b){
  b.disabled=true;
  try{
-  const response=await fetch('download/hamsterrennen.html?v=12');if(!response.ok)throw Error();
+  const response=await fetch(offlineDownloadUrl,{cache:'no-cache'});if(!response.ok)throw Error();
   const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='hamsterrennen.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch{$('modal').append(el('p',t('downFail')))}finally{b.disabled=false;}
 }
