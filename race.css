@@ -89,30 +89,29 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-focus] .runner-card:has(.runner-control) .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
 }
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]){display:block;padding:0}
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #race-board{
+ #game[data-race-focus][data-touch="stick"]{display:block;padding:0}
+ #game[data-race-focus][data-touch="stick"] #race-board{
   position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;
  }
  #game[data-race-focus] .thumbstick{
   --pad:clamp(86px,27dvh,118px);
   right:max(14px,env(safe-area-inset-right));bottom:max(13px,env(safe-area-inset-bottom));
  }
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .game-head{
+ #game[data-race-focus][data-touch="stick"] .game-head{
   position:absolute;z-index:2;inset:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));
   padding:0;pointer-events:none;
  }
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-tools>:is(button,.race-timing){pointer-events:auto}
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-timing{
+ #game[data-race-focus][data-touch="stick"] .race-tools>:is(button,.race-timing){pointer-events:auto}
+ #game[data-race-focus][data-touch="stick"] .race-timing{
   border-radius:11px;padding:5px 8px;background:var(--card);
  }
- #game[data-race-focus] #touch-toggle{display:none}
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #duel-turn{
+ #game[data-race-focus][data-touch="stick"] #duel-turn{
   position:absolute;z-index:1;top:max(57px,calc(env(safe-area-inset-top) + 52px));left:max(8px,env(safe-area-inset-left));padding:2px 6px;border-radius:8px;background:var(--card);
  }
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #runners{
+ #game[data-race-focus][data-touch="stick"] #runners{
   position:absolute;z-index:1;bottom:max(12px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));max-width:65%;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));pointer-events:none;
  }
- #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #progress{
+ #game[data-race-focus][data-touch="stick"] #progress{
   position:absolute;z-index:1;bottom:0;left:0;right:0;height:5px;pointer-events:none;
  }
  #game[data-race-focus] #count-go{inset-block-start:56px}

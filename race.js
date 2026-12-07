@@ -452,7 +452,16 @@ function stickDirection(x,y,previous){
  if(previous===v&&ay>=ax*.82)return v;
  return ax>=ay?h:v;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+function prefersStick(preference,singleControl,coarse){
+ return singleControl&&(preference==='stick'||preference==='auto'&&coarse);
+}
+function raceStandings(players){
+ const time=p=>p.finished!==null&&!p.caught?hundredths(p.finished):Infinity;
+ const ranked=[...players].sort((a,b)=>time(a)-time(b));
+ const best=ranked.length?time(ranked[0]):Infinity;
+ return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
+}
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -838,7 +847,7 @@ function translate(){
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
 function focusRace(){return raceFocusEnabled&&!$('game').hidden&&players.length>0;}
-function useStick(){return hasSingleControl()&&(focusRace()&&wideRace.matches||touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function useStick(){return prefersStick(touchPref,hasSingleControl(),coarsePointer.matches);}
 function setButtonHint(button,hint){
  if(button.getAttribute('aria-label')===hint)return;
  button.setAttribute('aria-label',hint);button.title=hint;
@@ -1026,7 +1035,7 @@ function refresh(){
  const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
  $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty,courseLength)));
- $('progress').value=Math.max(...players.map(p=>p.x))/TRACK.finish;
+ $('progress').value=(duel?players[duel.turn].x:Math.max(...players.map(p=>p.x)))/TRACK.finish;
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=p.failure==='water'?'drowned':'caught';
@@ -1041,7 +1050,7 @@ function refresh(){
   const title=t('attemptOf')+' '+(duel.turn+1)+' '+t('of')+' '+players.length+' · '+players[duel.turn].name;
   if($('duel-turn').textContent!==title)$('duel-turn').textContent=title;
  }
- const done=players.every(terminal), winner=players.filter(p=>p.finished!==null).sort((a,b)=>a.finished-b.finished)[0];
+ const done=players.every(terminal),{leaders}=raceStandings(players),winner=leaders[0];
  $('finish-care').hidden=!done;
  $('overlay').hidden=!done&&!handoff&&!paused&&countdown<=0;$('continue').hidden=done||handoff||!paused;$('again').hidden=!done;$('finish-exit').hidden=!done;$('next-course').hidden=true;
  $('overlay').classList.toggle('start-count',!done&&!paused&&countdown>0);
@@ -1054,7 +1063,7 @@ function refresh(){
  updateBoardPlayers(done,handoff);
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
- const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):players.every(p=>p.finished!==null)&&Math.abs(players[0].finished-players[1].finished)<.001?t('tie'):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
+ const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):leaders.length>1?t('tie')+' · '+leaders.map(p=>p.name).join(' / '):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
  if($('overlay-text').textContent!==overlayText)$('overlay-text').textContent=overlayText;
  const humans=players.filter(p=>!p.cpu), finishDetail=$('finish-detail');
  if(handoff&&duel.completedTurn!==duel.turn){
@@ -1101,7 +1110,7 @@ function refresh(){
 }
 function showRank(){
  const list=$('duel-rank-list');
- const sorted=[...players].sort((a,b)=>(a.finished??Infinity)-(b.finished??Infinity));
+ const {ranked:sorted}=raceStandings(players);
  list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort'))));
 }
 function updateReplayMenu(reset=true){

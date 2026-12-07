@@ -4,6 +4,8 @@
 
 Steuerung: Pfeiltasten oder WASD, auf Touchgeräten Daumenstick oder Pfeiltasten auf dem Bildschirm. Beim Rennstart blendet die Rennansicht die Startmenüs aus; zum Ziel erscheinen Ergebnis und Mehrkammernhaus. Ton ist über das Lautsprechersymbol oder die Einstellungen zuschaltbar und funktioniert offline. Kletter an Kisten hoch, nimm Tunnelabkürzungen und versteck dich vor kreisenden Adlern. Bis zu acht Personen laufen am selben Gerät nacheinander. Der Spielfortschritt bleibt im verwendeten Browser, kein Spielserver nötig.
 
+Die gewählte Touch-Steuerung bleibt auch im Querformat erhalten und lässt sich im Rennen umschalten. Im lokalen Mehrspielerbetrieb zeigt der Fortschrittsbalken den aktuellen Lauf. Für Gleichstände zählt die angezeigte Zeit auf Hundertstelsekunden; alle gemeinsam Schnellsten werden genannt, auch wenn andere ausgeschieden sind.
+
 ## Entwicklung und Veröffentlichung
 
 `node --test test-race.js test-sound.js` prüft die Spielregeln; `python3 build.py` erzeugt die autarke HTML-Datei. Ein lokaler statischer Webserver reicht für die Webversion.

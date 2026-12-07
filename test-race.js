@@ -315,6 +315,38 @@ test('thumbstick has a neutral centre, four directions and stable diagonal trans
  assert.equal(d(.35,-.65,'right'),'up');assert.equal(d(.02,.19,'up'),null);
 });
 
+test('explicit touch preferences survive device changes; only Auto follows the pointer',()=>{
+ const {prefersStick}=require('./race.js');
+ for(const coarse of [false,true]){
+  assert.equal(prefersStick('buttons',true,coarse),false,'arrow buttons remain selected');
+  assert.equal(prefersStick('stick',true,coarse),true,'stick remains selected');
+  assert.equal(prefersStick('auto',true,coarse),coarse);
+  for(const pref of ['buttons','stick','auto'])assert.equal(prefersStick(pref,false,coarse),false,'legacy two-human races keep separate arrow buttons');
+ }
+});
+
+test('a slower tie between the first two players does not hide a later winner',()=>{
+ const {raceStandings}=require('./race.js');
+ const players=[18,18,12,16,19,21,15,20].map((finished,i)=>({...racer('Player '+(i+1)),finished}));
+ const original=[...players],{ranked,leaders}=raceStandings(players);
+ assert.deepEqual(leaders,[players[2]]);
+ assert.deepEqual(ranked.map(p=>p.finished),[12,15,16,18,18,19,20,21]);
+ assert.deepEqual(players,original,'ranking must preserve turn order');
+});
+
+test('all joint winners share the displayed best time, even if another player did not finish',()=>{
+ const {raceStandings}=require('./race.js');
+ const players=[{...racer('First'),finished:18},{...racer('Second'),finished:12.001},
+  {...racer('Third'),finished:12.004},{...racer('Fourth'),finished:12.003},
+  {...racer('Fifth'),caught:true}];
+ const {ranked,leaders}=raceStandings(players);
+ assert.deepEqual(leaders,players.slice(1,4));
+ assert.deepEqual(ranked,[...players.slice(1,4),players[0],players[4]]);
+ assert.deepEqual(raceStandings([{...racer('Solo'),finished:12}]).leaders.map(p=>p.name),['Solo']);
+ assert.deepEqual(raceStandings([racer('Running'),{...racer('Out'),caught:true}]).leaders,[]);
+ assert.deepEqual(raceStandings([]),{ranked:[],leaders:[]});
+});
+
 test('later patrols turn around and the returning eagle can catch or be avoided in cover',()=>{
  const {birdFlight,courseTrack,DIVE_TIME}=require('./race.js');
  const t=courseTrack(8),k=1,[a,b,pattern]=t.birds[k];
