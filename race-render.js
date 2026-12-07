@@ -176,6 +176,55 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
   }
  }
 }
+function hamsterScale(p,i,scale,iso){
+ if(p.tunnel>=0)return Math.min(.57,scale*.73);
+ return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+}
+function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
+ const isTop=view==='top',iso=view==='3d',projected=isTop||iso,air=[];
+ const highAt=(distance)=>Math.min((isTop?66:109)+(isTop?32:53)*distance,h*(isTop?.66:.51)/scale);
+ for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
+  const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
+  const fly=birdFlight(elapsed,k,a,b,pattern);
+  if(!engaged&&!fly.visible)continue;
+  const z=projected?lane(engaged?.i??group[0].i):0;
+  let flight=fly,at=fly.x,q=0,carrying=false,direction=fly.direction??1;
+  if(engaged){
+   const {p}=engaged;
+   carrying=p.effect==='eagle';
+   q=carrying?1:clamp(p.eagleTime/DIVE_TIME,0,1);
+   // Freeze the cruise altitude at the dive's initial pose; a later patrol
+   // turn must never make this eagle flip in the middle of a strike.
+   flight=birdFlight(Math.max(0,p.elapsed-p.eagleTime),k,a,b,pattern);
+   direction=p.eagleDir??flight.direction??1;
+   at=carrying?p.x:(1-q)*p.eagleFrom+q*p.eagleAim;
+  }
+  const altitude=clamp(flight.altitude??.72,0,1),high=highAt(altitude);
+  const av=engaged?hamsterScale(engaged.p,engaged.i,scale,iso):0;
+  const farSize=scale*(.78-.32*altitude),closeSize=Math.min(av*1.48,Math.max(1.06,h/118));
+  const size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
+  const [shx,shy]=sc(at,z,0);
+  if(shx<-155||shx>w+155)continue;
+  const height=high*(1-q*q)+q*q*(isTop?30:37);
+  let [x,y]=sc(at,z,height);
+  if(engaged){
+   const {p}=engaged,[px,py]=sc(carrying?p.x:p.eagleAim,z,carrying?p.y:0);
+   // At the end of the dive the feet meet the hamster's shoulder; on
+   // ascent they follow that same shoulder without moving the race state.
+   const lock=carrying?1:Math.pow(q,4);
+   const cx=px-(isTop?(p.face<0?-1:1)*12:direction*5)*av;
+   const cy=py-av*(isTop?24:31)-size*(isTop?14:22);
+   x+=(cx-x)*lock;y+=(cy-y)*lock;
+  }
+  ctx.save();
+  ctx.globalAlpha=carrying?.27:(engaged?.60+.20*q:.38-.10*altitude);
+  oval(shx,shy+2,(27+7*altitude+5*q)*scale,(4.6+1.9*q)*scale,'#2c221f');
+  ctx.restore();
+  air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
+   dive:q,carrying,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:engaged?1:1-.23*altitude});
+ }
+ return air;
+}
 function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
  const left=Math.min(...group.map(({p})=>p.x)),right=Math.max(...group.map(({p})=>p.x));
@@ -229,27 +278,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    font(13*scale);ctx.fillStyle='#214830';ctx.fillText('↓',x-4,y-15*scale);
   }
  }
- for(const [k,[a,b]] of (TRACK.birds||[]).entries()){
-  if(b+130<x0||a-110>x1)continue;
-  const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
-  const fly=birdFlight(elapsed,k,a,b);
-  if(!engaged&&!fly.visible)continue;
-  const z=(iso||isTop)?lane(engaged?.i??group[0].i):0;
-  let at=fly.x, height=isTop?23:104;
-  if(engaged){
-   const {p}=engaged;
-   if(p.effect==='eagle'){at=p.x+5;height=p.y+43;}
-   else{
-    const q=clamp(p.eagleTime/DIVE_TIME,0,1);
-    at=(1-q)*p.eagleFrom+q*p.eagleAim;height=height*(1-q*q)+42*q*q;
-   }
-  }
-  const [shx,shy]=sc(at,z,0);
-  oval(shx,shy+2,29*scale,5*scale,engaged?'#332431a8':'#3e2e235e');
-  if(engaged&&!engaged.p.effect){font(Math.max(12,21*scale));ctx.fillStyle='#ffeca0';ctx.fillText('!',shx-3,shy-9);}
-  const [ex,ey]=sc(at,z,height);
-  HamsterArt.drawBird(ctx,ex,ey,scale*1.25,elapsed,reduced.matches);
- }
+ const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed);
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
   crate(sc,a,b,he,scale,isTop,iso);
@@ -267,7 +296,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   const surface=p.ledge>=0?TRACK.ledges[p.ledge][2]:p.bridge>=0?p.y-4:0;
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
-  const spriteSize=underground?Math.min(.57,scale*.73):clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+  const spriteSize=hamsterScale(p,i,scale,iso);
   if(p.effect==='water'&&!p.caught){
    const [wx,wy]=sc(p.failedAt+14,z,0),q=clamp(p.effectTime/.65,0,1);
    if(q<.5){
@@ -290,6 +319,16 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   }
 
  }
+ for(const bird of birds){
+  ctx.save();ctx.globalAlpha=bird.alpha;HamsterArt.drawBird(ctx,bird);ctx.restore();
+  if(bird.warning){
+   const [wx,wy]=bird.warning,markY=wy-Math.max(13,62*scale),r=Math.max(7,9*scale);
+   oval(wx,markY,r,r,'#6d3925');
+   font(Math.max(12,15*scale),850);ctx.fillStyle='#ffeca0';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText('!',wx,markY+.5);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  }
+ }
+
 }
 return function render(view,track,level,players,elapsed){
  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;

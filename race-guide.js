@@ -4,12 +4,13 @@ const ANDY_GUIDE={
  run:['Halte → zum Rennen. Vor einer Kiste tippst du einmal ↑. Oben an der Kante bringt dich ↓ sicher runter.','Hold → to run. At a crate, tap ↑ once to climb. Tap ↓ at the far edge to hop down safely.'],
  tunnel:['Über einem Eingang bringt ↓ dich in den Tunnel. Die Tunnel sparen Zeit. Wo Adler jagen, achte besonders auf die grünen Verstecke.','Press ↓ over a tunnel entrance for a faster route. Tunnels save time. Where eagles patrol, look for the green shelters.'],
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
+ returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Lass → vor dem Ufer los, wenn der Steg fehlt. Erst wenn der Pfeil grün ist, gehst du mit → rüber. Ohne Steg fällt der Hamster ins Wasser.','Release → before the bank if the footbridge is away. Only cross with → when the arrow turns green. Without the bridge your hamster falls in.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
  ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','tunnel'],
- ['wheel','bridge','bird'],['tunnel','wheel'],['bridge','wheel'],['bird','tunnel'],['wheel','bird','bridge'],
- ['bridge','wheel'],['run','tunnel','bird','wheel','bridge']
+ ['wheel','bridge','returningBird'],['tunnel','wheel'],['bridge','wheel'],['returningBird','tunnel'],['wheel','returningBird','bridge'],
+ ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge']
 ];

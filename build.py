@@ -10,7 +10,7 @@ for filename in ("4m3-ui.css", "race.css"):
     css = (root / filename).read_text(encoding="utf-8")
     html, count = re.subn(pattern, lambda _: f"<style>\n{css}\n</style>", html)
     assert count == 1, filename
-for filename in ("race-guide.js", "race-care.js", "race-art.js", "race-render.js", "race-ghost.js", "race.js"):
+for filename in ("race-guide.js", "race-care.js", "race-art.js", "race-render.js", "race-ghost.js", "race-sound.js", "race.js"):
     js = (root / filename).read_text(encoding="utf-8")
     pattern = rf'<script src="{re.escape(filename)}(?:\?[^"]*)?"></script>'
     html, count = re.subn(pattern, lambda _: "<script>\n" + js.replace("</script", r"<\/script") + "\n</script>", html)

@@ -51,23 +51,81 @@
 .thumbstick[data-direction]{cursor:grabbing;background:#173654a6}
 .thumbstick[data-direction=left] .stick-left,.thumbstick[data-direction=right] .stick-right,
 .thumbstick[data-direction=up] .stick-up,.thumbstick[data-direction=down] .stick-down{color:#ffe28b}
-/* Rotation cannot activate the browser Fullscreen API without a tap.
-   Fill the visible browser viewport, without moving or restarting the canvas. */
-@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
- body:has(#game[data-landscape-race]:not([hidden])){overflow:hidden;overscroll-behavior:none}
- body:has(#game[data-landscape-race]:not([hidden])) .bar,
- body:has(#game[data-landscape-race]:not([hidden])) .game-dock,
- #game[data-landscape-race]>:not(#race-board){display:none}
- #game[data-landscape-race] #race-board{
-  position:fixed;inset:0;z-index:6;width:auto;max-width:none;height:100dvh;
-  margin:0;border:0;border-radius:0;
+/* Compact race-only screen, with or without browser-level fullscreen. */
+#pause .resume-icon,#pause.is-paused .pause-icon,#focus-toggle .focus-collapse,
+#game[data-race-focus] #focus-toggle .focus-expand{display:none}
+#pause.is-paused .resume-icon,#game[data-race-focus] #focus-toggle .focus-collapse{display:inline}
+body:has(#game[data-race-focus]:not([hidden])){overflow:hidden;overscroll-behavior:none}
+body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none}
+#game[data-race-focus]{
+ position:fixed;inset:0;z-index:6;margin:0;
+ display:grid;gap:4px;
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ grid-template-areas:"head" "turn" "race" "progress" "runners";
+ padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+ background:var(--bg);
+}
+#game[data-race-focus] .game-head{grid-area:head;margin:0}
+#game[data-race-focus] #views{display:none}
+#game[data-race-focus] .race-tools{margin:0;flex:1}
+#game[data-race-focus] .race-timing{justify-items:start;order:-1;margin-inline-end:auto}
+#game[data-race-focus] #duel-turn{grid-area:turn;margin:0;font-size:.84rem}
+#game[data-race-focus] #race-board{grid-area:race;width:100%;min-height:0;margin:0;border-radius:12px}
+#game[data-race-focus] #scene{width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto}
+#game[data-race-focus] #progress{grid-area:progress;margin:0}
+#game[data-race-focus] #runners{grid-area:runners}
+#game[data-race-focus] .runner-card{padding:3px 6px}
+#game[data-race-focus] #duel-spectator{display:none}
+#race-keys{font-weight:620;white-space:nowrap;margin-inline:4px}
+#race-confetti{position:absolute;inset:0;pointer-events:none}
+@media(min-width:950px){
+ #game[data-race-focus]:has(#duel-spectator:not([hidden])){
+  grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);
+  grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "runners replay";
  }
- #game[data-landscape-race] #race-board #scene{
-  width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;
+ #game[data-race-focus] #duel-spectator:not([hidden]){display:block}
+ #game[data-race-focus] .runner-card:has(.runner-control){grid-template-columns:1fr minmax(0,2fr);align-items:center}
+ #game[data-race-focus] .runner-card:has(.runner-control) .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
+}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]){display:block;padding:0}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #race-board{
+  position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;
  }
- #game[data-landscape-race] .thumbstick{
+ #game[data-race-focus] .thumbstick{
   --pad:clamp(86px,27dvh,118px);
   right:max(14px,env(safe-area-inset-right));bottom:max(13px,env(safe-area-inset-bottom));
  }
- #game[data-landscape-race] #overlay{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .game-head{
+  position:absolute;z-index:2;inset:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));
+  padding:0;pointer-events:none;
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-tools>:is(button,.race-timing){pointer-events:auto}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-timing{
+  border-radius:11px;padding:5px 8px;background:var(--card);
+ }
+ #game[data-race-focus] #touch-toggle{display:none}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #duel-turn{
+  position:absolute;z-index:1;top:max(57px,calc(env(safe-area-inset-top) + 52px));left:max(8px,env(safe-area-inset-left));padding:2px 6px;border-radius:8px;background:var(--card);
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #runners{
+  position:absolute;z-index:1;bottom:max(12px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));max-width:65%;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));pointer-events:none;
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #progress{
+  position:absolute;z-index:1;bottom:0;left:0;right:0;height:5px;pointer-events:none;
+ }
+ #game[data-race-focus] #count-go{inset-block-start:56px}
+ #game[data-race-focus] #overlay{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
 }
+
+#race-confetti{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#race-confetti i{position:absolute;left:50%;top:46%;width:7px;height:12px;border-radius:2px;background:var(--color);opacity:0;animation:race-confetti 1.08s var(--delay) ease-out both}
+#race-confetti i:nth-child(3n){width:9px;height:9px;border-radius:50%}
+@keyframes race-confetti{
+ 0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}
+ 12%{opacity:1}
+ 80%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--r)) scale(.85)}
+}
+@media (prefers-reduced-motion:reduce){#race-confetti{display:none}}

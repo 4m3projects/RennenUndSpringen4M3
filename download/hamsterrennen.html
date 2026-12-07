@@ -67,34 +67,92 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 .thumbstick[data-direction]{cursor:grabbing;background:#173654a6}
 .thumbstick[data-direction=left] .stick-left,.thumbstick[data-direction=right] .stick-right,
 .thumbstick[data-direction=up] .stick-up,.thumbstick[data-direction=down] .stick-down{color:#ffe28b}
-/* Rotation cannot activate the browser Fullscreen API without a tap.
-   Fill the visible browser viewport, without moving or restarting the canvas. */
-@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
- body:has(#game[data-landscape-race]:not([hidden])){overflow:hidden;overscroll-behavior:none}
- body:has(#game[data-landscape-race]:not([hidden])) .bar,
- body:has(#game[data-landscape-race]:not([hidden])) .game-dock,
- #game[data-landscape-race]>:not(#race-board){display:none}
- #game[data-landscape-race] #race-board{
-  position:fixed;inset:0;z-index:6;width:auto;max-width:none;height:100dvh;
-  margin:0;border:0;border-radius:0;
+/* Compact race-only screen, with or without browser-level fullscreen. */
+#pause .resume-icon,#pause.is-paused .pause-icon,#focus-toggle .focus-collapse,
+#game[data-race-focus] #focus-toggle .focus-expand{display:none}
+#pause.is-paused .resume-icon,#game[data-race-focus] #focus-toggle .focus-collapse{display:inline}
+body:has(#game[data-race-focus]:not([hidden])){overflow:hidden;overscroll-behavior:none}
+body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none}
+#game[data-race-focus]{
+ position:fixed;inset:0;z-index:6;margin:0;
+ display:grid;gap:4px;
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ grid-template-areas:"head" "turn" "race" "progress" "runners";
+ padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+ background:var(--bg);
+}
+#game[data-race-focus] .game-head{grid-area:head;margin:0}
+#game[data-race-focus] #views{display:none}
+#game[data-race-focus] .race-tools{margin:0;flex:1}
+#game[data-race-focus] .race-timing{justify-items:start;order:-1;margin-inline-end:auto}
+#game[data-race-focus] #duel-turn{grid-area:turn;margin:0;font-size:.84rem}
+#game[data-race-focus] #race-board{grid-area:race;width:100%;min-height:0;margin:0;border-radius:12px}
+#game[data-race-focus] #scene{width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto}
+#game[data-race-focus] #progress{grid-area:progress;margin:0}
+#game[data-race-focus] #runners{grid-area:runners}
+#game[data-race-focus] .runner-card{padding:3px 6px}
+#game[data-race-focus] #duel-spectator{display:none}
+#race-keys{font-weight:620;white-space:nowrap;margin-inline:4px}
+#race-confetti{position:absolute;inset:0;pointer-events:none}
+@media(min-width:950px){
+ #game[data-race-focus]:has(#duel-spectator:not([hidden])){
+  grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);
+  grid-template-areas:"head head" "turn turn" "race replay" "progress replay" "runners replay";
  }
- #game[data-landscape-race] #race-board #scene{
-  width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;
+ #game[data-race-focus] #duel-spectator:not([hidden]){display:block}
+ #game[data-race-focus] .runner-card:has(.runner-control){grid-template-columns:1fr minmax(0,2fr);align-items:center}
+ #game[data-race-focus] .runner-card:has(.runner-control) .runner-control{grid-area:1 / 2 / span 2;width:100%;justify-self:end}
+}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]){display:block;padding:0}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #race-board{
+  position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;
  }
- #game[data-landscape-race] .thumbstick{
+ #game[data-race-focus] .thumbstick{
   --pad:clamp(86px,27dvh,118px);
   right:max(14px,env(safe-area-inset-right));bottom:max(13px,env(safe-area-inset-bottom));
  }
- #game[data-landscape-race] #overlay{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .game-head{
+  position:absolute;z-index:2;inset:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));
+  padding:0;pointer-events:none;
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-tools>:is(button,.race-timing){pointer-events:auto}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) .race-timing{
+  border-radius:11px;padding:5px 8px;background:var(--card);
+ }
+ #game[data-race-focus] #touch-toggle{display:none}
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #duel-turn{
+  position:absolute;z-index:1;top:max(57px,calc(env(safe-area-inset-top) + 52px));left:max(8px,env(safe-area-inset-left));padding:2px 6px;border-radius:8px;background:var(--card);
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #runners{
+  position:absolute;z-index:1;bottom:max(12px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));max-width:65%;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));pointer-events:none;
+ }
+ #game[data-race-focus]:not([data-lanes="2"][data-touch="buttons"]) #progress{
+  position:absolute;z-index:1;bottom:0;left:0;right:0;height:5px;pointer-events:none;
+ }
+ #game[data-race-focus] #count-go{inset-block-start:56px}
+ #game[data-race-focus] #overlay{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
 }
+
+#race-confetti{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#race-confetti i{position:absolute;left:50%;top:46%;width:7px;height:12px;border-radius:2px;background:var(--color);opacity:0;animation:race-confetti 1.08s var(--delay) ease-out both}
+#race-confetti i:nth-child(3n){width:9px;height:9px;border-radius:50%}
+@keyframes race-confetti{
+ 0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}
+ 12%{opacity:1}
+ 80%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--r)) scale(.85)}
+}
+@media (prefers-reduced-motion:reduce){#race-confetti{display:none}}
 
 </style></head>
 <body>
-<header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button><button id="pause" data-t="pause"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
+<header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
 <form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
-<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside><section id="duel-rank" class="replay-panel" hidden><h3 data-t="ranking"></h3><ol id="duel-rank-list"></ol></section></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
@@ -105,14 +163,15 @@ const ANDY_GUIDE={
  run:['Halte → zum Rennen. Vor einer Kiste tippst du einmal ↑. Oben an der Kante bringt dich ↓ sicher runter.','Hold → to run. At a crate, tap ↑ once to climb. Tap ↓ at the far edge to hop down safely.'],
  tunnel:['Über einem Eingang bringt ↓ dich in den Tunnel. Die Tunnel sparen Zeit. Wo Adler jagen, achte besonders auf die grünen Verstecke.','Press ↓ over a tunnel entrance for a faster route. Tunnels save time. Where eagles patrol, look for the green shelters.'],
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
+ returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Lass → vor dem Ufer los, wenn der Steg fehlt. Erst wenn der Pfeil grün ist, gehst du mit → rüber. Ohne Steg fällt der Hamster ins Wasser.','Release → before the bank if the footbridge is away. Only cross with → when the arrow turns green. Without the bridge your hamster falls in.'],
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
  ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','tunnel'],
- ['wheel','bridge','bird'],['tunnel','wheel'],['bridge','wheel'],['bird','tunnel'],['wheel','bird','bridge'],
- ['bridge','wheel'],['run','tunnel','bird','wheel','bridge']
+ ['wheel','bridge','returningBird'],['tunnel','wheel'],['bridge','wheel'],['returningBird','tunnel'],['wheel','returningBird','bridge'],
+ ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge']
 ];
 
 </script><script>
@@ -183,7 +242,7 @@ const shape={
  innerEar:new Path2D('M-4,-3 C-6,-7 -3,-11 1,-11 C5,-12 7,-8 5,-4 C3,0 0,2 -2,0Z'),
  paw:new Path2D('M-7,-2 C-7,-6 -3,-8 2,-7 C8,-7 13,-3 11,0 C9,3 5,2 1,3 C-3,3 -7,1 -7,-2Z'),
  above:new Path2D('M-37 0 C-37-15 -27-22 -13-22 C1-24 13-21 22-14 C34-13 40-7 44-1 Q46 1 43 4 C37 10 32 13 22 14 C9 21 3 23 -11 22 C-28 22 -37 14 -37 0Z'),
- bird:new Path2D('M-46,-5 C-34,-1 -22,-5 -7,3 L-3,0 Q-1,-5 5,-4 L12,-2 L16,1 L11,4 Q9,8 3,10 L-9,11 L-17,16 L-14,6 C-25,10 -38,8 -46,-5Z')
+
 };
 const grad=(c,x0,y0,x1,y1,stops)=>{
  const g=c.createLinearGradient(x0,y0,x1,y1);stops.forEach(([at,col])=>g.addColorStop(at,col));return g;
@@ -242,20 +301,20 @@ function fromAbove(c,p,phase,climb,blink){
 }
 function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
- const climbing=p.climb>=0,dropping=p.drop>=0,land=p.land||0,run=p.moving&&!climbing&&!dropping;
+ const climbing=p.climb>=0,dropping=p.drop>=0,carried=p.effect==='eagle',land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
  const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
- if(view!=='top')circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
+ if(view!=='top'&&!carried)circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
   c.translate(0,-2); if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   fromAbove(c,style,reduced||!run?0:step,climbing?1:0,blink);c.restore();return;
  }
- const rot=climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
- if(!reduced||climbing||dropping)c.rotate(rot);
+ const rot=carried?.27+(reduced?0:Math.sin(p.effectTime*12)*.11):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
+ if(!reduced||climbing||dropping||carried)c.rotate(rot);
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
@@ -278,13 +337,87 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
   for(let i=0;i<5;i++){const dx=(i-2)*d*.53;circle(c,x+dx*s,y-(Math.abs(i-2)*.3+1)*d*.33*s,(2-i%2*.5)*s,(1.6-i%2*.5)*s,'#f5d39988');}
  }
 }
-function drawBird(c,x,y,s,phase,reduced){
- c.save();c.translate(x,y);c.scale(s,s);if(!reduced)c.rotate(.21*Math.sin((phase-6)*4));
- path(c,shape.bird,'#49362f','#2b2626',1.45);
- stroke(c,'#876e58',1.1,t=>{t.moveTo(-32,3);t.quadraticCurveTo(-16,1,-7,7);});
- circle(c,7,0,1.2,1.2,'#ffe28a');
+// A golden eagle: broad wings with separated primaries, fan tail, heavy
+// hooked beak and a golden nape. Geometry is shared by the viewing angles.
+const eagle={
+ wing:new Path2D('M8,3 C13,-14 10,-28 -1,-45 C-12,-62 -22,-75 -37,-92 Q-44,-96 -42,-86 L-34,-71 L-55,-89 Q-63,-95 -59,-84 L-45,-64 L-67,-76 Q-73,-79 -70,-72 L-52,-56 L-71,-65 Q-76,-67 -75,-61 L-54,-46 L-69,-50 Q-74,-53 -72,-47 L-49,-33 C-35,-19 -23,-15 -15,0Z'),
+ coverts:new Path2D('M7,-2 C7,-22 -2,-39 -21,-57 Q-33,-65 -41,-71 Q-43,-61 -36,-54 L-49,-60 Q-47,-49 -38,-43 L-51,-48 Q-47,-36 -37,-30 Q-26,-19 -14,-5Z'),
+ shoulder:new Path2D('M3,-4 C5,-20 -7,-36 -17,-44 Q-25,-48 -31,-51 Q-28,-45 -20,-36 L-30,-42 Q-25,-33 -17,-28 L-25,-30 Q-20,-20 -11,-15Z'),
+ tail:new Path2D('M-16,-5 L-56,-15 Q-62,-14 -58,-7 L-55,-4 L-63,-4 Q-65,-1 -61,2 L-55,4 L-60,6 Q-61,11 -56,12 Q-35,12 -16,5Z'),
+ body:new Path2D('M-48,2 Q-34,-11 -17,-12 Q0,-15 16,-8 Q26,-7 29,3 Q31,13 15,21 C-5,25 -19,16 -32,12Z'),
+ dorsal:new Path2D('M-48,1 Q-36,-10 -15,-16 Q1,-20 17,-13 Q27,-9 27,1 Q27,10 12,15 Q-14,21 -46,9Z'),
+ head:new Path2D('M8,-5 C4,-12 10,-19 22,-21 Q33,-21 38,-14 L41,-7 L37,3 Q30,12 20,11 L16,8 L9,10 L11,3 L6,5Z'),
+ crown:new Path2D('M9,-12 Q17,-22 30,-19 Q22,-17 18,-13 L21,-14 L14,-6 L17,-8 L11,1 L12,-5 L7,-1Z'),
+ beak:new Path2D('M31,-12 Q40,-12 46,-8 Q50,-5 47,2 Q45,6 41,7 L43,0 Q37,1 33,-2 L30,-5Z'),
+ headTop:new Path2D('M12,-8 Q22,-15 32,-10 Q38,-7 40,-2 Q41,2 35,6 Q29,10 19,8 L12,7Z'),
+ beakTop:new Path2D('M34,-6 Q48,-6 48,-1 Q47,4 34,4 L36,1Z')
+};
+const wingFeathers=[[-28,-55,-43,-78],[-37,-52,-58,-77],[-42,-45,-63,-65],[-43,-39,-63,-54],[-34,-31,-54,-44],[-24,-27,-41,-35]];
+const edgeEagle='#291c22';
+function eagleWing(c,span,sweep,back,lit){
+ c.save();c.transform(1,0,sweep,span,0,0);
+ const shade=back?['#624834','#342734','#2b1f26']:['#876142','#655040','#422d32'];
+ path(c,eagle.wing,grad(c,6,-3,-47,-80,[[0,shade[0]],[.50,shade[1]],[1,shade[2]]]),edgeEagle,1.65);
+ path(c,eagle.coverts,grad(c,5,-4,-27,-66,[[0,back?'#78563e':'#ac7a4d'],[1,back?'#473430':'#654839']]));
+ if(!back||lit)path(c,eagle.shoulder,back?'#ad80524d':'#d7a67282');
+ stroke(c,back?'#bd936845':'#e4bc8380',1.25,t=>{
+  for(const [x,y,a,b] of wingFeathers){t.moveTo(x,y);t.quadraticCurveTo(x-3,y-9,a,b);}
+ });
  c.restore();
 }
+function eagleTalons(c,side,grip){
+ c.save();c.translate(-8+(side===1?10:0),side===1?14:11);c.rotate(side===1?-.10:.12);
+ const colors=['#4f2e21','#de963b'];
+ for(const [index,color] of colors.entries())stroke(c,color,index?2.45:4.7,t=>{
+  t.moveTo(0,0);t.lineTo(3,8);t.quadraticCurveTo(2,12,9,13);
+  t.moveTo(3,9);t.quadraticCurveTo(11,8,grip?14:17,grip?14:11);
+  t.moveTo(3,9);t.quadraticCurveTo(7,11,grip?7:13,grip?17:15);
+ });
+ stroke(c,'#37302f',1.8,t=>{t.moveTo(8,13);t.quadraticCurveTo(12,13,10,16);t.moveTo(grip?14:17,grip?14:11);t.lineTo(grip?12:16,grip?17:14);});
+ c.restore();
+}
+function drawBird(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=false,view='side',reduced=false}){
+ const top=view==='top',iso=view==='3d',turn=clamp(bank,0,1),q=clamp(dive,0,1);
+ // One strong downstroke, a softer upstroke and a glide. The near and far
+ // wing don't merely spin the body: each folds around a separate shoulder.
+ const cycle=reduced?0:carrying?Math.sin(time*16):Math.sin(time*10.1);
+ const coast=carrying||reduced?1:.35+.65*Math.pow(Math.max(0,Math.sin(time*1.9)),2);
+ const beat=cycle*coast,tuck=Math.sin(Math.PI*q)*.54;
+ const tilt=carrying?-.20:Math.sin(Math.PI*q)*.44;
+ c.save();c.translate(x,y);c.scale((direction<0?-1:1)*s,s);c.rotate((top?.21:.11)*turn+(top?0:tilt));
+ if(iso)c.transform(.96,-.065,.10,.95,0,0);
+ c.scale(1-.17*turn,1);
+ path(c,eagle.tail,grad(c,-39,-13,-36,13,[[0,'#cc9f67'],[.46,'#997653'],[1,'#533a33']]),edgeEagle,1.6);
+ stroke(c,'#392c33a0',1.15,t=>{t.moveTo(-54,-8);t.lineTo(-27,-2);t.moveTo(-60,0);t.lineTo(-29,2);t.moveTo(-54,8);t.lineTo(-28,5);});
+ if(top){
+  const reach=1-tuck-.22*Math.max(0,beat);
+  eagleWing(c,-Math.max(.34,reach-turn*.22),.06+tuck*.38,true,true);
+  eagleWing(c,Math.max(.34,reach+turn*.12),.06+tuck*.44,false,true);
+  path(c,eagle.dorsal,grad(c,10,-16,-16,10,[[0,'#b58953'],[.55,'#735140'],[1,'#523737']]),edgeEagle,1.8);
+  path(c,eagle.headTop,grad(c,27,-10,28,8,[[0,'#d7a460'],[.5,'#b88048'],[1,'#69473c']]),edgeEagle,1.45);
+  path(c,eagle.beakTop,'#e9af4c','#5a3826',1.25);
+  circle(c,31,-6,1.54,1.25,'#271b23');circle(c,31,5,1.54,1.25,'#271b23');
+  if(carrying||q>.83){
+   // A narrow accent on each clenched claw rather than a second head shape.
+   stroke(c,'#e0a149',2,t=>{t.moveTo(-4,-11);t.lineTo(1,-14);t.moveTo(-4,11);t.lineTo(1,14);});
+  }
+ }else{
+  c.save();c.translate(-4,-5);
+  eagleWing(c,.56-tuck*.45+beat*.29,.38+tuck*.30,true,false);c.restore();
+  if(carrying||q>.74)eagleTalons(c,-1,carrying);
+  path(c,eagle.body,grad(c,3,-15,-4,23,[[0,'#ae8051'],[.36,'#876044'],[1,'#694439']]),edgeEagle,1.8);
+  stroke(c,'#e6b47a85',1.25,t=>{t.moveTo(-22,7);t.quadraticCurveTo(-9,12,5,10);t.moveTo(-20,11);t.quadraticCurveTo(-7,16,7,13);});
+  c.save();c.translate(-9,0);
+  eagleWing(c,-.37+tuck*.23+beat*.36,.24+tuck*.52,false,true);c.restore();
+  if(carrying||q>.73)eagleTalons(c,1,carrying);
+  path(c,eagle.head,grad(c,24,-19,21,10,[[0,'#d7a763'],[.48,'#bb8350'],[1,'#92613e']]),edgeEagle,1.65);
+  path(c,eagle.crown,'#f3c380');path(c,eagle.beak,grad(c,45,-11,42,6,[[0,'#ffe091'],[.48,'#edac42'],[1,'#a9642a']]),'#5c3c28',1.45);
+  circle(c,31,-11,2.4,2.05,'#ffe498',.15);circle(c,31.7,-11,1.3,1.15,'#201820');
+  stroke(c,'#694732',1.15,t=>{t.moveTo(27,-14);t.quadraticCurveTo(30,-15,34,-13);t.moveTo(37,-6);t.lineTo(41,-6);});
+ }
+ c.restore();
+}
+
 return {draw,drawBird};
 })();
 
@@ -467,6 +600,55 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
   }
  }
 }
+function hamsterScale(p,i,scale,iso){
+ if(p.tunnel>=0)return Math.min(.57,scale*.73);
+ return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+}
+function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
+ const isTop=view==='top',iso=view==='3d',projected=isTop||iso,air=[];
+ const highAt=(distance)=>Math.min((isTop?66:109)+(isTop?32:53)*distance,h*(isTop?.66:.51)/scale);
+ for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
+  const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
+  const fly=birdFlight(elapsed,k,a,b,pattern);
+  if(!engaged&&!fly.visible)continue;
+  const z=projected?lane(engaged?.i??group[0].i):0;
+  let flight=fly,at=fly.x,q=0,carrying=false,direction=fly.direction??1;
+  if(engaged){
+   const {p}=engaged;
+   carrying=p.effect==='eagle';
+   q=carrying?1:clamp(p.eagleTime/DIVE_TIME,0,1);
+   // Freeze the cruise altitude at the dive's initial pose; a later patrol
+   // turn must never make this eagle flip in the middle of a strike.
+   flight=birdFlight(Math.max(0,p.elapsed-p.eagleTime),k,a,b,pattern);
+   direction=p.eagleDir??flight.direction??1;
+   at=carrying?p.x:(1-q)*p.eagleFrom+q*p.eagleAim;
+  }
+  const altitude=clamp(flight.altitude??.72,0,1),high=highAt(altitude);
+  const av=engaged?hamsterScale(engaged.p,engaged.i,scale,iso):0;
+  const farSize=scale*(.78-.32*altitude),closeSize=Math.min(av*1.48,Math.max(1.06,h/118));
+  const size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
+  const [shx,shy]=sc(at,z,0);
+  if(shx<-155||shx>w+155)continue;
+  const height=high*(1-q*q)+q*q*(isTop?30:37);
+  let [x,y]=sc(at,z,height);
+  if(engaged){
+   const {p}=engaged,[px,py]=sc(carrying?p.x:p.eagleAim,z,carrying?p.y:0);
+   // At the end of the dive the feet meet the hamster's shoulder; on
+   // ascent they follow that same shoulder without moving the race state.
+   const lock=carrying?1:Math.pow(q,4);
+   const cx=px-(isTop?(p.face<0?-1:1)*12:direction*5)*av;
+   const cy=py-av*(isTop?24:31)-size*(isTop?14:22);
+   x+=(cx-x)*lock;y+=(cy-y)*lock;
+  }
+  ctx.save();
+  ctx.globalAlpha=carrying?.27:(engaged?.60+.20*q:.38-.10*altitude);
+  oval(shx,shy+2,(27+7*altitude+5*q)*scale,(4.6+1.9*q)*scale,'#2c221f');
+  ctx.restore();
+  air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
+   dive:q,carrying,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:engaged?1:1-.23*altitude});
+ }
+ return air;
+}
 function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
  const left=Math.min(...group.map(({p})=>p.x)),right=Math.max(...group.map(({p})=>p.x));
@@ -520,27 +702,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    font(13*scale);ctx.fillStyle='#214830';ctx.fillText('↓',x-4,y-15*scale);
   }
  }
- for(const [k,[a,b]] of (TRACK.birds||[]).entries()){
-  if(b+130<x0||a-110>x1)continue;
-  const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
-  const fly=birdFlight(elapsed,k,a,b);
-  if(!engaged&&!fly.visible)continue;
-  const z=(iso||isTop)?lane(engaged?.i??group[0].i):0;
-  let at=fly.x, height=isTop?23:104;
-  if(engaged){
-   const {p}=engaged;
-   if(p.effect==='eagle'){at=p.x+5;height=p.y+43;}
-   else{
-    const q=clamp(p.eagleTime/DIVE_TIME,0,1);
-    at=(1-q)*p.eagleFrom+q*p.eagleAim;height=height*(1-q*q)+42*q*q;
-   }
-  }
-  const [shx,shy]=sc(at,z,0);
-  oval(shx,shy+2,29*scale,5*scale,engaged?'#332431a8':'#3e2e235e');
-  if(engaged&&!engaged.p.effect){font(Math.max(12,21*scale));ctx.fillStyle='#ffeca0';ctx.fillText('!',shx-3,shy-9);}
-  const [ex,ey]=sc(at,z,height);
-  HamsterArt.drawBird(ctx,ex,ey,scale*1.25,elapsed,reduced.matches);
- }
+ const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed);
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
   crate(sc,a,b,he,scale,isTop,iso);
@@ -558,7 +720,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   const surface=p.ledge>=0?TRACK.ledges[p.ledge][2]:p.bridge>=0?p.y-4:0;
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
-  const spriteSize=underground?Math.min(.57,scale*.73):clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
+  const spriteSize=hamsterScale(p,i,scale,iso);
   if(p.effect==='water'&&!p.caught){
    const [wx,wy]=sc(p.failedAt+14,z,0),q=clamp(p.effectTime/.65,0,1);
    if(q<.5){
@@ -581,6 +743,16 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   }
 
  }
+ for(const bird of birds){
+  ctx.save();ctx.globalAlpha=bird.alpha;HamsterArt.drawBird(ctx,bird);ctx.restore();
+  if(bird.warning){
+   const [wx,wy]=bird.warning,markY=wy-Math.max(13,62*scale),r=Math.max(7,9*scale);
+   oval(wx,markY,r,r,'#6d3925');
+   font(Math.max(12,15*scale),850);ctx.fillStyle='#ffeca0';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText('!',wx,markY+.5);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  }
+ }
+
 }
 return function render(view,track,level,players,elapsed){
  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
@@ -646,17 +818,81 @@ return {create,sample,restore,at};
 if(typeof module!=='undefined')module.exports=RaceGhost;
 
 </script><script>
+/* Small synthesized sound effects. No audio files, streaming or background music. */
+const RaceSound=(()=>{
+ 'use strict';
+ const cues={
+  count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
+  step:[[110,0,.044,'triangle',.09,65]],
+  climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
+  land:[[114,0,.07,'triangle',.18,62]],
+  dig:[[190,0,.11,'sawtooth',.09,70],[95,.06,.10,'sine',.12,45]],
+  hide:[[365,0,.08,'sine',.15,190]],
+  wheel:[[140,0,.07,'triangle',.12],[285,.055,.08,'triangle',.10]],
+  raft:[[185,0,.08,'sine',.15],[130,.052,.11,'sine',.14]],
+  dive:[[1320,0,.16,'triangle',.13,590],[1150,.16,.13,'sine',.12,490]],
+  splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
+  caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
+  finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
+ };
+ function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
+  let ctx=null,master=null,enabled=false;
+  function arm(){
+   if(!enabled)return;
+   try{
+    if(!ctx){ctx=makeContext();master=ctx.createGain();master.gain.value=.44;master.connect(ctx.destination);}
+    if(ctx.state==='suspended')Promise.resolve(ctx.resume()).catch(()=>{});
+   }catch{}
+  }
+  function setEnabled(on){
+   enabled=!!on;
+   if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(enabled?.44:0,ctx.currentTime,.01);}
+  }
+  function play(name){
+   if(!enabled||!master||ctx.state!=='running')return;
+   const now=ctx.currentTime;
+   for(const [hz,offset,duration,type,volume,end] of cues[name]||[]){
+    const o=ctx.createOscillator(),g=ctx.createGain(),start=now+offset;
+    o.type=type;o.frequency.setValueAtTime(hz,start);
+    if(end)o.frequency.exponentialRampToValueAtTime(end,start+duration);
+    g.gain.setValueAtTime(.0001,start);
+    g.gain.exponentialRampToValueAtTime(volume,start+.013);
+    g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    o.connect(g);g.connect(master);o.start(start);o.stop(start+duration+.01);
+    o.onended=()=>{o.disconnect();g.disconnect();};
+   }
+  }
+  return {arm,setEnabled,play};
+ }
+ function transitions(before,p){
+  if(before.finished===null&&p.finished!==null)return ['finish'];
+  if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':'caught'];
+  if(before.eagle<0&&p.eagle>=0)return ['dive'];
+  if(!before.hidden&&p.hidden)return ['hide'];
+  if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
+  if(before.climb<0&&p.climb>=0)return ['climb'];
+  if(before.wheel<0&&p.wheel>=0)return ['wheel'];
+  if(before.bridge<0&&p.bridge>=0)return ['raft'];
+  if(before.land<=0&&p.land>0)return ['land'];
+  return [];
+ }
+ function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land};}
+ return {create,transitions,snapshot};
+})();
+if(typeof module!=='undefined')module.exports=RaceSound;
+
+</script><script>
 'use strict';
 const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:188},{finish:1720,ledges:[[240,326,52],[715,812,60],[1390,1485,70]],tunnels:[[410,675],[990,1310]],speed:188},{finish:2440, ledges:[[225,315,54],[715,801,78],[1025,1120,56],[1600,1700,74],[2100,2210,64]], tunnels:[[425,690],[1260,1570],[1815,2070]], speed:188,birds:[[1330,1475],[1880,2020]],hides:[1315,1430,1860,1950]},
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
  {finish:2230,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
- {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753],[2200,2310]],hides:[605,714,2178,2260],speed:188},
+ {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753,'return'],[2200,2310,'relay']],hides:[605,714,2178,2260],speed:188},
  {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],speed:188},
  {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],tunnels:[[1430,1520]],speed:188},
- {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646],[1250,1365],[1940,2065]],hides:[452,1280,1990],speed:188},
- {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663]],hides:[1530,1740],speed:188},
+ {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
+ {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
- {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794],[1400,1520],[2470,2600]],hides:[680,1425,2498],speed:188}
+ {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay']],hides:[680,1425,1764,2498],speed:188}
 
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
@@ -696,16 +932,23 @@ function courseTrack(level,courseLength='short'){
  if(!base)return undefined;
  const key=level+':'+count;
  if(layoutCache.has(key))return layoutCache.get(key);
- if(!count){const original=addPatrolCover(base);layoutCache.set(key,original);return original;}
+ // Add new patrols after the historical indices, including extension birds.
+ // An older save in the middle of a dive still points to the original zone.
+ const withExtraBirds=track=>base.extraBirds?{...track,birds:[...(track.birds||[]),...base.extraBirds]}:track;
+ if(!count){const original=addPatrolCover(withExtraBirds(base));layoutCache.set(key,original);return original;}
  const ext=EXTENSIONS[extraStyles[level]],variant={...base,finish:base.finish+count*ext.span};
  for(const k of ['ledges','tunnels','birds','hides','wheels','bridges'])variant[k]=[...(base[k]||[])];
  for(let i=0;i<count;i++){
   const origin=base.finish+i*ext.span,shift=permutations[i],offset=origin+shift;
   for(const [a,b,height] of ext.ledges)variant.ledges.push([a+offset,b+offset,height+(i%3)*3]);
-  for(const key of ['tunnels','birds','bridges'])for(const [a,b] of ext[key]||[])variant[key].push([a+offset,b+offset]);
+  for(const key of ['tunnels','bridges'])for(const [a,b] of ext[key]||[])variant[key].push([a+offset,b+offset]);
+  for(const [a,b] of ext.birds||[]){
+   const pattern=level>=5?['return','relay','sweep','relay'][i]:null;
+   variant.birds.push(pattern?[a+offset,b+offset,pattern]:[a+offset,b+offset]);
+  }
   for(const key of ['hides','wheels'])for(const x of ext[key]||[])variant[key].push(x+offset);
  }
- const prepared=addPatrolCover(variant);layoutCache.set(key,prepared);return prepared;
+ const prepared=addPatrolCover(withExtraBirds(variant));layoutCache.set(key,prepared);return prepared;
 }
 let TRACK=courseTrack(0);
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -822,27 +1065,45 @@ function restoreRacer(p){
  if(copy.caught&&!copy.failure)copy.failure='eagle';
  return copy;
 }
-function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
+function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60;
 const EAGLE_SHADOW=22;
-function birdFlight(sec,k,a,b){
- const phase=(sec+k*2.17)%EAGLE_PERIOD;
- return {visible:phase<EAGLE_FLY,x:mix(a-110,b+120,clamp(phase/EAGLE_FLY,0,1)),phase};
+const EAGLE_PATTERNS={
+ return:{period:5.7,start:0,overhang:97,altitude:.53},
+ sweep:{period:4.65,start:.12,overhang:85,altitude:.42},
+ relay:{period:6.25,start:.54,overhang:106,altitude:.61}
+};
+function birdFlight(sec,k,a,b,pattern){
+ const shape=EAGLE_PATTERNS[pattern];
+ if(!shape){
+  const phase=(sec+k*2.17)%EAGLE_PERIOD;
+  return {visible:phase<EAGLE_FLY,x:mix(a-110,b+120,clamp(phase/EAGLE_FLY,0,1)),phase,
+   direction:1,altitude:.66+.18*Math.cos(phase*1.35),turn:0};
+ }
+ // Smooth turnarounds outside the hunting zone create a real return pass.
+ // Keep the entire loop on-screen when in camera range; adjacent birds may
+ // be visible together, but each retains its own ground zone and timing.
+ const {period,start,overhang,altitude}=shape;
+ const phase=(sec+k*.83+period*start)%period, angle=phase/period*Math.PI*2;
+ const heading=Math.sin(angle), progress=(1-Math.cos(angle))*.5;
+ return {visible:true,x:mix(a-overhang,b+overhang,progress),phase,
+  direction:heading>=0?1:-1,altitude:clamp(altitude+.27*Math.abs(Math.cos(angle))+.07*heading,0,1),
+  turn:clamp(1-Math.abs(heading)*2.8,0,1)};
 }
 function shelterNear(p,track){return (track.hides||[]).some(a=>Math.abs(p.x-a)<18);}
 function birdAhead(p,track=TRACK){
- return p.eagle>=0||(!p.hidden&&p.tunnel<0&&(track.birds||[]).some(([a,b],k)=>{
+ return p.eagle>=0||(!p.hidden&&p.tunnel<0&&(track.birds||[]).some(([a,b,pattern],k)=>{
   if(!between(p.x,a-28,b+3))return false;
-  const fly=birdFlight(p.elapsed,k,a,b);return fly.visible&&Math.abs(fly.x-p.x)<95;
+  const fly=birdFlight(p.elapsed,k,a,b,pattern);return fly.visible&&Math.abs(fly.x-p.x)<95;
  }));
 }
 function safeForBirds(p,track,pace){
  const speed=track.speed*pace;
- for(const [k,[a,b]] of (track.birds||[]).entries()){
+ for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
   if(!between(p.x,a-45,a+2))continue;
   const crossing=(b-p.x)/speed+.06;
   for(let t=0;t<=crossing;t+=.055){
-   const x=p.x+speed*t,f=birdFlight(p.elapsed+t,k,a,b);
+   const x=p.x+speed*t,f=birdFlight(p.elapsed+t,k,a,b,pattern);
    if(x>=a-2&&f.visible&&Math.abs(f.x-x)<=EAGLE_SHADOW+11)return false;
   }
  }
@@ -866,7 +1127,7 @@ function animateFailure(p,dt){
  const water=p.effect==='water',duration=water?.65:.84;
  const q=clamp(p.effectTime/duration,0,1);
  if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
- else{p.x=p.failedAt+58*ease(q);p.y=89*ease(q);}
+ else{p.x=p.failedAt+(p.eagleDir===-1?-58:58)*ease(q);p.y=89*ease(q);}
  if(q>=1){p.failure=p.effect;p.caught=true;}
 }
 function watchEagle(p,dt,track){
@@ -881,12 +1142,13 @@ function watchEagle(p,dt,track){
   return false;
  }
  if(p.elapsed<p.eagleUntil)return false;
- const seen=(track.birds||[]).findIndex(([a,b],k)=>{
+ const seen=(track.birds||[]).findIndex(([a,b,pattern],k)=>{
   if(!between(p.x,a,b))return false;
-  const f=birdFlight(p.elapsed,k,a,b);return f.visible&&Math.abs(f.x-p.x)<=EAGLE_SHADOW;
+  const f=birdFlight(p.elapsed,k,a,b,pattern);return f.visible&&Math.abs(f.x-p.x)<=EAGLE_SHADOW;
  });
  if(seen>=0){
-  const [a,b]=track.birds[seen];p.eagle=seen;p.eagleTime=0;p.eagleAim=p.x;p.eagleFrom=birdFlight(p.elapsed,seen,a,b).x;
+  const [a,b,pattern]=track.birds[seen],flight=birdFlight(p.elapsed,seen,a,b,pattern);
+  p.eagle=seen;p.eagleTime=0;p.eagleAim=p.x;p.eagleFrom=flight.x;p.eagleDir=flight.direction;
  }
  return false;
 }
@@ -1093,14 +1355,17 @@ const words={
  length:['Streckenlänge','Course length'],short:['Kurz','Short'],regular:['Mittel','Medium'],long:['Lang','Long'],veryLong:['Sehr lang','Very long'],
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
- stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Quer siehst du nur die Strecke; drehe zurück für die Menüs.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. In landscape you see only the track; turn the phone upright to bring back the menus.'],
+ raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
+ raceFocus:['Bildschirmfüllende Rennansicht','Expanded race view'],normalRaceView:['Normale Ansicht','Standard view'],
+ stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
+ sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert die Zielzeit und, im Rennen gegen den Computer, sein Tempo und seine Reaktion an Kisten und Laufrädern. Dein Hamster bleibt unverändert. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes the target time and, in races against the computer, its speed and reaction at crates and wheels. Your hamster stays the same. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
  climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte gib zwei unterschiedliche Spielernamen ein.','Please choose two different player names.'],caught:['Vom Adler gefressen','Eaten by the eagle'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
- runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen und Kiesel laufen freiwillig um die Wette. Kiesel ist größer und rennt schneller, klettert aber etwas langsamer.','Flocke, Pünktchen and Kiesel love to race. Kiesel is bigger and runs faster, but takes a little longer to climb.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald fliegt der Adler von links nach rechts. Sein Schatten warnt dich. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, the eagle flies from left to right. Watch its shadow. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
+ runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen und Kiesel laufen freiwillig um die Wette. Kiesel ist größer und rennt schneller, klettert aber etwas langsamer.','Flocke, Pünktchen and Kiesel love to race. Kiesel is bigger and runs faster, but takes a little longer to climb.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
@@ -1108,6 +1373,7 @@ let lang=['de','en'].includes(new URLSearchParams(location.search).get('lang'))?
 const coarsePointer=matchMedia('(pointer:coarse)');
 const wideRace=matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)');
 let touchPref=read('touch-control','auto'), stickPointer=null, stickAction=null, stickRunner=-1;
+let raceFocusEnabled=false,raceFullscreenAttempted=false,raceFullscreenOwned=false;
 let view=read('view','side'), level=0, resultFocused=false, players=[], duel=null, replayIndex=0, lastReplayDraw=-1, inputs=Array.from({length:8},()=>new Set), taps=Array.from({length:8},()=>new Set), mode='solo', difficulty='normal', courseLength='short', countdown=0, goTimer=0, paused=false, elapsed=0, last=0, savedAt=0, listed=false, ui=[];
 const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],KeyA:[1,'left'],KeyD:[1,'right'],KeyW:[1,'up'],KeyS:[1,'down']};
 const names={left:'←',right:'→',up:'↑',down:'↓'};
@@ -1245,7 +1511,46 @@ function updateSetupTarget(){
  const best=profileData(setupProfile(0)).best[recordKey(key,size)]?.[course];
  $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key,size)),idealLabel(course,size),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
+const raceSound=RaceSound.create(), reduceRaceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let soundEnabled=read('sound',false)===true, lastRaceStep=new WeakMap(),confettiTimer,chimeNumber=0;
+raceSound.setEnabled(soundEnabled);
+function updateSoundToggle(){
+ const b=$('race-sound'),label=t(soundEnabled?'soundOn':'soundOff');
+ b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(soundEnabled));b.title=label;
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4"/>'+(
+  soundEnabled?'<path d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>':'<path d="m16 10 5 5m0-5-5 5"/>')+'</svg>';
+}
+function setRaceSound(on){
+ soundEnabled=!!on;write('sound',soundEnabled);raceSound.setEnabled(soundEnabled);raceSound.arm();updateSoundToggle();
+ if(soundEnabled)raceSound.play('count');
+}
+$('race-sound').onclick=()=>setRaceSound(!soundEnabled);
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
+ if(!soundEnabled||!e.isTrusted)return;
+ if(e.type==='keydown'||e.target?.closest?.('button, #thumbstick'))raceSound.arm();
+},true);
+function celebrateRace(){
+ if(reduceRaceMotion.matches)return;
+ const box=$('race-confetti'),pieces=document.createDocumentFragment(),colors=['#f5bb34','#7e49b3','#30ad74','#277ac6','#e65655','#fff6cf'];
+ for(let i=0;i<36;i++){
+  const c=document.createElement('i'),a=i*2.399963,reach=18+(i*19%26);
+  c.style.cssText=`--cx:${Math.cos(a)*reach}vw;--cy:${Math.sin(a)*reach*.8+13}vh;--r:${((i%2)?1:-1)*(150+i*9)}deg;--delay:${(i%6)*.024}s;--color:${colors[i%colors.length]}`;
+  pieces.append(c);
+ }
+ box.replaceChildren(pieces);clearTimeout(confettiTimer);confettiTimer=setTimeout(()=>box.replaceChildren(),1280);
+}
+function advanceWithRaceSound(p,dt,input){
+ if(p.cpu||terminal(p)){advance(p,dt,input);return;}
+ const was=RaceSound.snapshot(p);
+ advance(p,dt,input);
+ const cues=RaceSound.transitions(was,p);
+ for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
+ if(!cues.length&&p.moving&&p.y===0&&!p.effect&&!p.hidden&&p.wheel<0&&p.bridge<0&&p.elapsed-(lastRaceStep.get(p)||0)>.17){
+  raceSound.play('step');lastRaceStep.set(p,p.elapsed);
+ }
+}
 function translate(){
+ updateSoundToggle();
  document.documentElement.lang=lang;$('language').value=lang;document.title=t('title')+' | RennenUndSpringen4M3';
  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));
  for(const [id,k] of Object.entries({settings:'settings',download:'download',full:'full','exit-full':'exitFull',share:'share',close:'close',help:'help',scene:'ground',views:'view',language:lang==='en'?'Language':'Sprache'})){ $(id).setAttribute('aria-label',t(k));$(id).title=t(k); }
@@ -1260,11 +1565,18 @@ function translate(){
 }
 function viewButtons(){$('game').dataset.view=view;$('game').dataset.lanes=duel?1:players.length;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
-function focusRace(){return !$('game').hidden&&hasSingleControl()&&wideRace.matches;}
-function useStick(){return hasSingleControl()&&(focusRace()||touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function focusRace(){return raceFocusEnabled&&!$('game').hidden&&players.some(p=>!terminal(p));}
+function useStick(){return hasSingleControl()&&(focusRace()&&wideRace.matches||touchPref==='stick'||touchPref==='auto'&&coarsePointer.matches);}
+function setButtonHint(button,hint){
+ if(button.getAttribute('aria-label')===hint)return;
+ button.setAttribute('aria-label',hint);button.title=hint;
+}
 function syncTouch(){
  const focused=focusRace(),game=$('game');
- if(game.hasAttribute('data-landscape-race')!==focused)game.toggleAttribute('data-landscape-race',focused);
+ if(game.hasAttribute('data-race-focus')!==focused)game.toggleAttribute('data-race-focus',focused);
+ setButtonHint($('focus-toggle'),t(focused?'normalRaceView':'raceFocus'));
+ $('focus-toggle').hidden=players.length===0||players.every(terminal);
+ $('race-keys').hidden=!focused||coarsePointer.matches||!hasSingleControl();
  const joystick=useStick(), toggle=$('touch-toggle'), name=t(joystick?'stick':'buttons'), hint=t('touchControls')+': '+name;
  if($('game').dataset.touch!==(joystick?'stick':'buttons'))$('game').dataset.touch=joystick?'stick':'buttons';
  toggle.hidden=players.length>1&&!duel&&players.filter(p=>!p.cpu).length>1;
@@ -1320,11 +1632,35 @@ function checkThumbstickOrientation(){
 landscapeTouch.addEventListener('change',checkThumbstickOrientation);
 wideRace.addEventListener('change',()=>{resetStick();syncTouch()});
 addEventListener('resize',checkThumbstickOrientation);
+function exitRaceFullscreen(){
+ if(!raceFullscreenOwned)return;
+ raceFullscreenOwned=false;
+ if(document.fullscreenElement)document.exitFullscreen?.()?.catch(()=>{});
+}
+function attemptRaceFullscreen(){
+ // A denied or unsupported native request leaves the CSS view fully usable.
+ const root=document.documentElement;
+ if(raceFullscreenAttempted||document.fullscreenElement||document.fullscreenEnabled===false||
+    !root.requestFullscreen||(navigator.userActivation&&!navigator.userActivation.isActive))return;
+ raceFullscreenAttempted=true;
+ try{
+  root.requestFullscreen({navigationUI:'hide'}).then(()=>{
+   raceFullscreenOwned=!!document.fullscreenElement;
+   if(!focusRace())exitRaceFullscreen();
+  },()=>{});
+ }catch{}
+}
+function chooseRaceView(focused){
+ raceFocusEnabled=focused;clearInputs();syncTouch();
+ if(!focused)exitRaceFullscreen();
+}
+$('focus-toggle').onclick=()=>chooseRaceView(!focusRace());
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
 function start(resume,restart=false){
+ $('race-confetti').replaceChildren();
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
  const previousTrack=TRACK;
@@ -1362,7 +1698,9 @@ function start(resume,restart=false){
 
  countdown=!resume||restart?3:0;goTimer=0;
  listed=false;resultFocused=false;paused=false;savedAt=elapsed;$('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
+ if(!restart){raceFocusEnabled=true;window.scrollTo(0,0);}
  buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
+ if(!restart&&raceFocusEnabled)attemptRaceFullscreen();
  if((!resume||restart)&&!read(guideSeenKey(level),false))openGuide(level,true);
 }
 function buildRunners(){
@@ -1411,7 +1749,9 @@ function refresh(){
  $('overlay').classList.toggle('start-count',!done&&!paused&&countdown>0);
  const startText=t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
- $('pause').disabled=done||handoff;$('pause').textContent=t(paused?'resume':'pause');
+ $('pause').disabled=done||handoff;
+ setButtonHint($('pause'),t(paused?'resume':'pause'));
+ $('pause').classList.toggle('is-paused',paused);
  const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):players.every(p=>p.finished!==null)&&Math.abs(players[0].finished-players[1].finished)<.001?t('tie'):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
  if($('overlay-text').textContent!==overlayText)$('overlay-text').textContent=overlayText;
  const humans=players.filter(p=>!p.cpu), finishDetail=$('finish-detail');
@@ -1424,7 +1764,7 @@ function refresh(){
  if(!duel||!done)$('duel-rank-list').replaceChildren();
  if(duel&&done)showRank();
  if(done&&!listed){
-  listed=true;write('current',null);
+  listed=true;exitRaceFullscreen();write('current',null);
   const scores=new Map(read('scores',[]));
   for(const p of humans){
    const k=runnerProfile(p,players.indexOf(p)),finished=p.finished!==null&&!p.caught;
@@ -1502,12 +1842,12 @@ function frame(now){
  if(stickPointer!==null)checkThumbstickOrientation();
  const dt=last?Math.min(.035,(now-last)/1000):0;last=now;
  if(canControl()&&countdown>0){
-  countdown=Math.max(0,countdown-dt);if(countdown===0){goTimer=.6;taps.forEach(s=>s.clear());}
+  const count=Math.ceil(countdown);if(chimeNumber!==count){chimeNumber=count;raceSound.play('count');}countdown=Math.max(0,countdown-dt);if(countdown===0){raceSound.play('go');chimeNumber=0;}if(countdown===0){goTimer=.6;taps.forEach(s=>s.clear());}
   refresh();
  }else if(running()){
   goTimer=Math.max(0,goTimer-dt);
   elapsed+=dt;
-  players.forEach((p,i)=>{if(duel&&i!==duel.turn)return;const a=p.cpu?raceBot(p,difficulty,dt):inputFor(i);advance(p,dt,a)});
+  players.forEach((p,i)=>{if(duel&&i!==duel.turn)return;const a=p.cpu?raceBot(p,difficulty,dt):inputFor(i);advanceWithRaceSound(p,dt,a)});
   if(duel)RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],elapsed);
 
   if(elapsed-savedAt>.9){save();savedAt=elapsed;}refresh();
@@ -1516,9 +1856,9 @@ function frame(now){
 }
 function keyFor(code){
  const k=keys[code];if(!k)return null;
- return duel?[duel.turn,k[1]]:players.length===1?[0,k[1]]:k;
+ return duel?[duel.turn,k[1]]:hasSingleControl()?[0,k[1]]:k;
 }
-document.addEventListener('keydown',e=>{const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusRace()&&!document.fullscreenElement&&!$('dialog').open){e.preventDefault();chooseRaceView(false);return;}const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
 document.addEventListener('keyup',e=>{const k=keyFor(e.code);if(k)inputs[k[0]].delete(k[1]+':'+e.code)});
 function away(){clearInputs();if(canControl()){paused=true;refresh();}save();}
 addEventListener('blur',away);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
@@ -1649,13 +1989,15 @@ function renderDialog(k){
   m.append(list);
  }
  if(k==='settings'){
+  const audioLabel=el('label'),audioCheck=el('input');audioCheck.type='checkbox';audioCheck.id='sound-setting';audioCheck.checked=soundEnabled;
+  audioCheck.onchange=()=>setRaceSound(audioCheck.checked);audioLabel.append(audioCheck,document.createTextNode(' '+t('sound')));m.append(audioLabel);
   const controlLabel=el('label',t('touchControls')),control=el('select');control.id='touch-control';
   for(const [value,key] of [['auto','auto'],['stick','stick'],['buttons','buttons']]){const opt=el('option',t(key));opt.value=value;control.append(opt);}
   control.value=touchPref;control.onchange=()=>selectTouch(control.value);controlLabel.append(control);m.append(controlLabel);
 
   const l=el('label',t('theme')), s=el('select');for(const v of ['auto','light','dark']){const o=el('option',t(v));o.value=v;s.append(o);}s.value=read('theme','auto');s.onchange=()=>setTheme(s.value);l.append(s);m.append(l);
  }
- if(k==='end'){p(t('confirm'));button('end',()=>{players=[];duel=null;write('current',null);$('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;setupProgress();$('dialog').close();$('setup-form').querySelector('button').focus()},true);}
+ if(k==='end'){p(t('confirm'));button('end',()=>{chooseRaceView(false);players=[];duel=null;write('current',null);$('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;setupProgress();$('dialog').close();$('setup-form').querySelector('button').focus()},true);}
  if(k==='history'){const h=read('history',[]);if(!h.length)p(t('empty'));else for(const r of h)p(courseLabel(r.level||0)+' · '+t(r.mode)+(r.difficulty?' · '+t(r.difficulty):'')+(r.courseLength?' · '+t(r.courseLength):'')+': '+r.players.map(x=>migrateName(x.name)+' '+(x.caught?t(x.failure==='water'?'drowned':'caught'):fmt(x.finished))).join(' · '));}
  if(k==='download'){p(t('downloadText'));const b=button('downloadNow',()=>download(b),true);}
  if(k==='share'){
@@ -1679,7 +2021,10 @@ async function download(b){
 }
 $('full').onclick=async ()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{openDialog('full')}};
 $('exit-full').onclick=()=>document.exitFullscreen().catch(()=>{});
-document.addEventListener('fullscreenchange',()=>{$('exit-full').hidden=!document.fullscreenElement;$('full').setAttribute('aria-pressed',String(!!document.fullscreenElement))});
+document.addEventListener('fullscreenchange',()=>{
+ $('exit-full').hidden=!document.fullscreenElement;$('full').setAttribute('aria-pressed',String(!!document.fullscreenElement));
+ if(!document.fullscreenElement&&raceFullscreenOwned){raceFullscreenOwned=false;chooseRaceView(false);}
+});
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
 const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,raftPose});
 const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,raftPose});

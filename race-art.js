@@ -19,7 +19,7 @@ const shape={
  innerEar:new Path2D('M-4,-3 C-6,-7 -3,-11 1,-11 C5,-12 7,-8 5,-4 C3,0 0,2 -2,0Z'),
  paw:new Path2D('M-7,-2 C-7,-6 -3,-8 2,-7 C8,-7 13,-3 11,0 C9,3 5,2 1,3 C-3,3 -7,1 -7,-2Z'),
  above:new Path2D('M-37 0 C-37-15 -27-22 -13-22 C1-24 13-21 22-14 C34-13 40-7 44-1 Q46 1 43 4 C37 10 32 13 22 14 C9 21 3 23 -11 22 C-28 22 -37 14 -37 0Z'),
- bird:new Path2D('M-46,-5 C-34,-1 -22,-5 -7,3 L-3,0 Q-1,-5 5,-4 L12,-2 L16,1 L11,4 Q9,8 3,10 L-9,11 L-17,16 L-14,6 C-25,10 -38,8 -46,-5Z')
+
 };
 const grad=(c,x0,y0,x1,y1,stops)=>{
  const g=c.createLinearGradient(x0,y0,x1,y1);stops.forEach(([at,col])=>g.addColorStop(at,col));return g;
@@ -78,20 +78,20 @@ function fromAbove(c,p,phase,climb,blink){
 }
 function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
- const climbing=p.climb>=0,dropping=p.drop>=0,land=p.land||0,run=p.moving&&!climbing&&!dropping;
+ const climbing=p.climb>=0,dropping=p.drop>=0,carried=p.effect==='eagle',land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
  const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
- if(view!=='top')circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
+ if(view!=='top'&&!carried)circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
   c.translate(0,-2); if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   fromAbove(c,style,reduced||!run?0:step,climbing?1:0,blink);c.restore();return;
  }
- const rot=climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
- if(!reduced||climbing||dropping)c.rotate(rot);
+ const rot=carried?.27+(reduced?0:Math.sin(p.effectTime*12)*.11):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
+ if(!reduced||climbing||dropping||carried)c.rotate(rot);
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
@@ -114,12 +114,86 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
   for(let i=0;i<5;i++){const dx=(i-2)*d*.53;circle(c,x+dx*s,y-(Math.abs(i-2)*.3+1)*d*.33*s,(2-i%2*.5)*s,(1.6-i%2*.5)*s,'#f5d39988');}
  }
 }
-function drawBird(c,x,y,s,phase,reduced){
- c.save();c.translate(x,y);c.scale(s,s);if(!reduced)c.rotate(.21*Math.sin((phase-6)*4));
- path(c,shape.bird,'#49362f','#2b2626',1.45);
- stroke(c,'#876e58',1.1,t=>{t.moveTo(-32,3);t.quadraticCurveTo(-16,1,-7,7);});
- circle(c,7,0,1.2,1.2,'#ffe28a');
+// A golden eagle: broad wings with separated primaries, fan tail, heavy
+// hooked beak and a golden nape. Geometry is shared by the viewing angles.
+const eagle={
+ wing:new Path2D('M8,3 C13,-14 10,-28 -1,-45 C-12,-62 -22,-75 -37,-92 Q-44,-96 -42,-86 L-34,-71 L-55,-89 Q-63,-95 -59,-84 L-45,-64 L-67,-76 Q-73,-79 -70,-72 L-52,-56 L-71,-65 Q-76,-67 -75,-61 L-54,-46 L-69,-50 Q-74,-53 -72,-47 L-49,-33 C-35,-19 -23,-15 -15,0Z'),
+ coverts:new Path2D('M7,-2 C7,-22 -2,-39 -21,-57 Q-33,-65 -41,-71 Q-43,-61 -36,-54 L-49,-60 Q-47,-49 -38,-43 L-51,-48 Q-47,-36 -37,-30 Q-26,-19 -14,-5Z'),
+ shoulder:new Path2D('M3,-4 C5,-20 -7,-36 -17,-44 Q-25,-48 -31,-51 Q-28,-45 -20,-36 L-30,-42 Q-25,-33 -17,-28 L-25,-30 Q-20,-20 -11,-15Z'),
+ tail:new Path2D('M-16,-5 L-56,-15 Q-62,-14 -58,-7 L-55,-4 L-63,-4 Q-65,-1 -61,2 L-55,4 L-60,6 Q-61,11 -56,12 Q-35,12 -16,5Z'),
+ body:new Path2D('M-48,2 Q-34,-11 -17,-12 Q0,-15 16,-8 Q26,-7 29,3 Q31,13 15,21 C-5,25 -19,16 -32,12Z'),
+ dorsal:new Path2D('M-48,1 Q-36,-10 -15,-16 Q1,-20 17,-13 Q27,-9 27,1 Q27,10 12,15 Q-14,21 -46,9Z'),
+ head:new Path2D('M8,-5 C4,-12 10,-19 22,-21 Q33,-21 38,-14 L41,-7 L37,3 Q30,12 20,11 L16,8 L9,10 L11,3 L6,5Z'),
+ crown:new Path2D('M9,-12 Q17,-22 30,-19 Q22,-17 18,-13 L21,-14 L14,-6 L17,-8 L11,1 L12,-5 L7,-1Z'),
+ beak:new Path2D('M31,-12 Q40,-12 46,-8 Q50,-5 47,2 Q45,6 41,7 L43,0 Q37,1 33,-2 L30,-5Z'),
+ headTop:new Path2D('M12,-8 Q22,-15 32,-10 Q38,-7 40,-2 Q41,2 35,6 Q29,10 19,8 L12,7Z'),
+ beakTop:new Path2D('M34,-6 Q48,-6 48,-1 Q47,4 34,4 L36,1Z')
+};
+const wingFeathers=[[-28,-55,-43,-78],[-37,-52,-58,-77],[-42,-45,-63,-65],[-43,-39,-63,-54],[-34,-31,-54,-44],[-24,-27,-41,-35]];
+const edgeEagle='#291c22';
+function eagleWing(c,span,sweep,back,lit){
+ c.save();c.transform(1,0,sweep,span,0,0);
+ const shade=back?['#624834','#342734','#2b1f26']:['#876142','#655040','#422d32'];
+ path(c,eagle.wing,grad(c,6,-3,-47,-80,[[0,shade[0]],[.50,shade[1]],[1,shade[2]]]),edgeEagle,1.65);
+ path(c,eagle.coverts,grad(c,5,-4,-27,-66,[[0,back?'#78563e':'#ac7a4d'],[1,back?'#473430':'#654839']]));
+ if(!back||lit)path(c,eagle.shoulder,back?'#ad80524d':'#d7a67282');
+ stroke(c,back?'#bd936845':'#e4bc8380',1.25,t=>{
+  for(const [x,y,a,b] of wingFeathers){t.moveTo(x,y);t.quadraticCurveTo(x-3,y-9,a,b);}
+ });
  c.restore();
 }
+function eagleTalons(c,side,grip){
+ c.save();c.translate(-8+(side===1?10:0),side===1?14:11);c.rotate(side===1?-.10:.12);
+ const colors=['#4f2e21','#de963b'];
+ for(const [index,color] of colors.entries())stroke(c,color,index?2.45:4.7,t=>{
+  t.moveTo(0,0);t.lineTo(3,8);t.quadraticCurveTo(2,12,9,13);
+  t.moveTo(3,9);t.quadraticCurveTo(11,8,grip?14:17,grip?14:11);
+  t.moveTo(3,9);t.quadraticCurveTo(7,11,grip?7:13,grip?17:15);
+ });
+ stroke(c,'#37302f',1.8,t=>{t.moveTo(8,13);t.quadraticCurveTo(12,13,10,16);t.moveTo(grip?14:17,grip?14:11);t.lineTo(grip?12:16,grip?17:14);});
+ c.restore();
+}
+function drawBird(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=false,view='side',reduced=false}){
+ const top=view==='top',iso=view==='3d',turn=clamp(bank,0,1),q=clamp(dive,0,1);
+ // One strong downstroke, a softer upstroke and a glide. The near and far
+ // wing don't merely spin the body: each folds around a separate shoulder.
+ const cycle=reduced?0:carrying?Math.sin(time*16):Math.sin(time*10.1);
+ const coast=carrying||reduced?1:.35+.65*Math.pow(Math.max(0,Math.sin(time*1.9)),2);
+ const beat=cycle*coast,tuck=Math.sin(Math.PI*q)*.54;
+ const tilt=carrying?-.20:Math.sin(Math.PI*q)*.44;
+ c.save();c.translate(x,y);c.scale((direction<0?-1:1)*s,s);c.rotate((top?.21:.11)*turn+(top?0:tilt));
+ if(iso)c.transform(.96,-.065,.10,.95,0,0);
+ c.scale(1-.17*turn,1);
+ path(c,eagle.tail,grad(c,-39,-13,-36,13,[[0,'#cc9f67'],[.46,'#997653'],[1,'#533a33']]),edgeEagle,1.6);
+ stroke(c,'#392c33a0',1.15,t=>{t.moveTo(-54,-8);t.lineTo(-27,-2);t.moveTo(-60,0);t.lineTo(-29,2);t.moveTo(-54,8);t.lineTo(-28,5);});
+ if(top){
+  const reach=1-tuck-.22*Math.max(0,beat);
+  eagleWing(c,-Math.max(.34,reach-turn*.22),.06+tuck*.38,true,true);
+  eagleWing(c,Math.max(.34,reach+turn*.12),.06+tuck*.44,false,true);
+  path(c,eagle.dorsal,grad(c,10,-16,-16,10,[[0,'#b58953'],[.55,'#735140'],[1,'#523737']]),edgeEagle,1.8);
+  path(c,eagle.headTop,grad(c,27,-10,28,8,[[0,'#d7a460'],[.5,'#b88048'],[1,'#69473c']]),edgeEagle,1.45);
+  path(c,eagle.beakTop,'#e9af4c','#5a3826',1.25);
+  circle(c,31,-6,1.54,1.25,'#271b23');circle(c,31,5,1.54,1.25,'#271b23');
+  if(carrying||q>.83){
+   // A narrow accent on each clenched claw rather than a second head shape.
+   stroke(c,'#e0a149',2,t=>{t.moveTo(-4,-11);t.lineTo(1,-14);t.moveTo(-4,11);t.lineTo(1,14);});
+  }
+ }else{
+  c.save();c.translate(-4,-5);
+  eagleWing(c,.56-tuck*.45+beat*.29,.38+tuck*.30,true,false);c.restore();
+  if(carrying||q>.74)eagleTalons(c,-1,carrying);
+  path(c,eagle.body,grad(c,3,-15,-4,23,[[0,'#ae8051'],[.36,'#876044'],[1,'#694439']]),edgeEagle,1.8);
+  stroke(c,'#e6b47a85',1.25,t=>{t.moveTo(-22,7);t.quadraticCurveTo(-9,12,5,10);t.moveTo(-20,11);t.quadraticCurveTo(-7,16,7,13);});
+  c.save();c.translate(-9,0);
+  eagleWing(c,-.37+tuck*.23+beat*.36,.24+tuck*.52,false,true);c.restore();
+  if(carrying||q>.73)eagleTalons(c,1,carrying);
+  path(c,eagle.head,grad(c,24,-19,21,10,[[0,'#d7a763'],[.48,'#bb8350'],[1,'#92613e']]),edgeEagle,1.65);
+  path(c,eagle.crown,'#f3c380');path(c,eagle.beak,grad(c,45,-11,42,6,[[0,'#ffe091'],[.48,'#edac42'],[1,'#a9642a']]),'#5c3c28',1.45);
+  circle(c,31,-11,2.4,2.05,'#ffe498',.15);circle(c,31.7,-11,1.3,1.15,'#201820');
+  stroke(c,'#694732',1.15,t=>{t.moveTo(27,-14);t.quadraticCurveTo(30,-15,34,-13);t.moveTo(37,-6);t.lineTo(41,-6);});
+ }
+ c.restore();
+}
+
 return {draw,drawBird};
 })();

@@ -308,3 +308,51 @@ test('thumbstick has a neutral centre, four directions and stable diagonal trans
  assert.equal(d(.58,-.65,'right'),'right');assert.equal(d(.58,-.65,'up'),'up');
  assert.equal(d(.35,-.65,'right'),'up');assert.equal(d(.02,.19,'up'),null);
 });
+
+test('later patrols turn around and the returning eagle can catch or be avoided in cover',()=>{
+ const {birdFlight,courseTrack,DIVE_TIME}=require('./race.js');
+ const t=courseTrack(8),k=1,[a,b,pattern]=t.birds[k];
+ assert.equal(pattern,'relay');
+ const x=t.hides.find(v=>v>=a+10&&v<=b-10);
+ assert.ok(x);
+ const flights=[1,-1].map(dir=>{
+  for(let n=0;n<2000;n++){
+   const time=n*.005,f=birdFlight(time,k,a,b,pattern);
+   if(f.visible&&f.direction===dir&&Math.abs(f.x-x)<1)return time;
+  }
+  return null;
+ });
+ assert.ok(flights.every(t=>t!==null));
+ setCourse(8);
+ const exposed=racer('Flocke'),hidden=racer('Flocke');
+ for(const p of [exposed,hidden]){
+  Object.assign(p,{x,elapsed:flights[1]});tick(p,2);
+  assert.equal(p.eagle,k);assert.equal(p.eagleDir,-1);
+ }
+ tick(hidden,1,{down:true});tick(hidden,120);
+ assert.ok(hidden.hidden&&!hidden.caught);
+ tick(exposed,Math.ceil((DIVE_TIME+.25)*100));
+ assert.equal(exposed.effect,'eagle');assert.ok(exposed.x<x&&exposed.y>0);
+ tick(exposed,100);assert.ok(exposed.caught);
+ setCourse(0);
+});
+
+test('two staggered late patrols have separate zones, safe cover and vulnerable blind sprints',()=>{
+ const {courseTrack,birdFlight}=require('./race.js'),t=courseTrack(9);
+ assert.equal(t.birds.length,2);
+ const [[a,b,pattern],[c,d,later]]=t.birds;
+ assert.ok(b<c);assert.notEqual(pattern,later);
+ for(const [k,[from,to,kind]] of t.birds.entries()){
+  assert.ok(t.hides.some(x=>x>=from&&x<=to));
+  assert.equal(birdFlight(0,k,from,to,kind).visible,true);
+  const outcomes=new Set();
+  for(let i=0;i<80;i++){
+   const p=racer('Flocke');Object.assign(p,{x:from-3,elapsed:i*.09});
+   for(let n=0;n<110&&!p.effect;n++)advance(p,.01,{right:true},t);
+   outcomes.add(p.effect==='eagle'?'caught':'clear');
+  }
+  assert.deepEqual(outcomes,new Set(['caught','clear']));
+ }
+ const [shorter]=courseTrack(9,'regular').birds.slice(1);
+ assert.ok(shorter[0]>t.finish,'original extension index precedes newly added patrols');
+});
