@@ -42,6 +42,26 @@ function at(trace,time,fur){
   caught:!!(a[5]&4),safe:!!(a[5]&8),motion:mix(6)/100,wheel:a[7],drop:a[8],climb:a[9],tunnel:a[10],bridge:a[11],wheelCharge:mix(12)/100,ledge:a[13],
   land:0,ghostNibble:!completed&&!!(a[5]&16),ghostRolling:!completed&&!!(a[5]&32),elapsed:Math.min(ms,last[0])/1000,ghost:true};
 }
-return {create,sample,restore,at};
+function compare(trace,time,runner){
+ const terminalAt=runner.caught&&runner.effect?Math.max(0,runner.elapsed-(runner.effectTime||0)):runner.elapsed;
+ // Keep the end of the run at impact, not at the animated splash/flight endpoint.
+ if(runner.caught&&time>=terminalAt){
+  return {...at(trace,terminalAt,runner.fur),fur:runner.fur,x:runner.effect?runner.failedAt:runner.x,
+   y:runner.failedY??0,face:runner.face,elapsed:terminalAt,ghost:true,ghostOut:true,
+   moving:false,caught:false,hidden:false,climb:-1,drop:-1,ledge:-1,tunnel:-1,bridge:-1,wheel:-1,ghostRolling:false,ghostNibble:false};
+ }
+ return at(trace,time,runner.fur);
+}
+function places(lanes){
+ const sorted=[...lanes].sort((a,b)=>Number(!!a.out)-Number(!!b.out)||b.x-a.x);
+ const result=new Map;
+ let rank=0,previous;
+ sorted.forEach((lane,i)=>{
+  if(!previous||Math.abs(lane.x-previous.x)>.15||!!lane.out!==!!previous.out)rank=i+1;
+  result.set(lane.i,rank);previous=lane;
+ });
+ return result;
+}
+return {create,sample,restore,at,compare,places};
 })();
 if(typeof module!=='undefined')module.exports=RaceGhost;

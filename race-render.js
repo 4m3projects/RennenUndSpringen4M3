@@ -324,7 +324,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
   }
  }
 }
-function paintScene(w,h,group,view,TRACK,level,players,elapsed){
+function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
  const anchor=({p})=>p.effect==='eagle'||p.effect==='cat'?p.failedAt:p.x;
  const left=Math.min(...group.map(anchor)),right=Math.max(...group.map(anchor));
@@ -398,6 +398,20 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   if(isTop||iso){for(let row=0;row<8;row++)for(let col=0;col<2;col++)poly([sc(TRACK.finish+col*8,row*10-15),sc(TRACK.finish+col*8+8,row*10-15),sc(TRACK.finish+col*8+8,row*10-5),sc(TRACK.finish+col*8,row*10-5)],(row+col)%2?'#fdf7e4':'#3e3544');}
   else {rect(fx,fy-92*scale,4*scale,92*scale,'#69584e');for(let j=0;j<12;j++)rect(fx+4*scale+(j%4)*8*scale,fy-92*scale+Math.floor(j/4)*8*scale,8*scale,8*scale,(j+Math.floor(j/4))%2?'#fff':'#3e3544');}
  }
+ // Echoes share the active runner's camera. Depth separates bodies without
+ // shifting their track coordinate or changing the foreground runner's hitboxes.
+ for(const p of [...echoes].reverse()){
+  const z=8+(p.bib-1)*(isTop?3:5),[x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
+  if(x<-45||x>w+45)continue;
+  const s=hamsterScale(p,0,scale,iso)*.89;
+  ctx.save();ctx.globalAlpha=p.ghostOut?.30:.49;
+  if(!p.hidden)HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
+  ctx.restore();
+  const bx=clamp(x,12,w-12),by=y-(isTop?9:35)*s-(p.bib%3)*12;
+  oval(bx,by,9,9,p.ghostOut?'#703b2c':'#304870');font(10,800);ctx.fillStyle='#fff';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.ghostOut?'×':String(p.place??p.bib),bx,by);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ }
  for(const {p,i} of [...group].reverse()){
   const z=isTop||iso?lane(i):0;
   const [x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
@@ -447,7 +461,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  }
 
 }
-return function render(view,track,level,players,elapsed){
+return function render(view,track,level,players,elapsed,echoes=[]){
  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
  const ds=Math.min(2,window.devicePixelRatio||1),w=b.width,h=b.height;
  if(canvas.width!==Math.round(w*ds)||canvas.height!==Math.round(h*ds)){canvas.width=Math.round(w*ds);canvas.height=Math.round(h*ds);}
@@ -457,6 +471,6 @@ return function render(view,track,level,players,elapsed){
   for(const [i,p] of group.entries()){const yy=i*h/2;ctx.save();ctx.beginPath();ctx.rect(0,yy,w,h/2);ctx.clip();ctx.translate(0,yy);paintScene(w,h/2,[p],view,track,level,players,elapsed);ctx.restore();}rect(0,h/2-1,w,2,'#fff');
  }else if(group.length===2&&Math.abs(players[0].x-players[1].x)>w/clamp(w/670,.5,1.3)*.65){
   for(const [i,p] of group.entries()){const xx=i*w/2;ctx.save();ctx.beginPath();ctx.rect(xx,0,w/2,h);ctx.clip();ctx.translate(xx,0);paintScene(w/2,h,[p],view,track,level,players,elapsed);ctx.restore();}rect(w/2-1,0,2,h,'#fff');
- }else paintScene(w,h,group,view,track,level,players,elapsed);
+ }else paintScene(w,h,group,view,track,level,players,elapsed,echoes);
 }
 }};

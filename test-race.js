@@ -683,3 +683,37 @@ test('mandatory baths are on the main path, never bypassed by a tunnel, and flax
   assert.ok(p.x>t.sand&&p.sandBathed);
  }
 });
+
+test('local duel ranks the same earned points as a time discount, keeps raw times, and ranks withdrawals behind finishers',()=>{
+ const {raceStandings,duelResult}=require('./race.js'), rules=[0,'normal','short'];
+ const scarce={...racer('Isa'),finished:10},bonus={...racer('Sebastian'),finished:10.4,rewards:['drop:0','drop:1']};
+ const out={...racer('Jens'),caught:true,effect:'cat',failedAt:720,x:728,rewards:['drop:0']};
+ const wet={...racer('Kai'),caught:true,effect:'water',failedAt:700,x:727,rewards:['drop:0','drop:1']};
+ const ranking=raceStandings([scarce,wet,out,bonus],rules);
+ assert.deepEqual(ranking.ranked,[bonus,scarce,out,wet]);assert.deepEqual(ranking.leaders,[bonus]);
+ assert.deepEqual(duelResult(bonus,...rules),{points:6,time:1040,adjusted:740,distance:0});
+ assert.deepEqual(raceStandings([wet,out],rules).leaders,[]);
+ assert.deepEqual(raceStandings([scarce,bonus]).leaders,[scarce],'the raw time remains the rule outside local duels');
+});
+
+test('common device profiles follow 4M3 order and normalize duplicates without editing saved profiles',()=>{
+ const {sharedPlayerChoices}=require('./race.js'), profiles=[
+  {id:'p-isa',name:' Isa '},{id:'p-seb',name:'Sebastian'},{id:'copy',name:'jens'},
+  {id:'p-isa',name:'Duplicate ID'},{id:'../no',name:'Invalid'}
+ ];
+ assert.deepEqual(sharedPlayerChoices({version:1,order:['p-seb','__self__','p-isa','copy'],profiles},
+  {name:'Jens'},{version:1,players:[{name:'Isa'},{name:'Kai'}]}),['Sebastian','Jens','Isa','Kai']);
+});
+
+test('replays keep a caught hamster at impact, calculate clock-aligned places and keep old traces',()=>{
+ const ghost=require('./race-ghost.js'),trace=ghost.create();
+ const p={...racer('Flocke'),x:155};ghost.sample(trace,p,1);
+ p.x=230;ghost.sample(trace,p,2);
+ const lost={...p,x:257,elapsed:2.65,caught:true,effect:'water',failedAt:230,effectTime:.65};
+ ghost.sample(trace,lost,2.65,true);
+ assert.equal(ghost.compare(trace,1.5,lost).x,192.5);
+ const mark=ghost.compare(ghost.restore(trace,1000),4,lost);
+ assert.equal(mark.x,230);assert.equal(mark.ghostOut,true);assert.equal(mark.caught,false);
+ assert.deepEqual([...ghost.places([{i:0,x:190},{i:1,x:230,out:true},{i:2,x:210}])],[[2,1],[0,2],[1,3]]);
+ assert.equal(ghost.places([{i:0,x:25},{i:1,x:25}]).get(1),1);
+});

@@ -272,3 +272,33 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 
 .andy-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .andy-example-controls{display:flex;flex-wrap:wrap;gap:4px 6px}
+
+.person-choice{max-width:100%;margin-block:2px 3px}
+#duel-rank-list small{display:block;color:var(--muted)}
+#duel-rank-list li+li{margin-block-start:5px}
+.replay-footer{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#replay-status{font-weight:760}
+.race-compare{position:absolute;z-index:1;pointer-events:none;inset:auto 7px 7px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 14px)}
+.race-compare span{font-size:.73rem;line-height:1.13;color:#fff;background:#173248ed;border-radius:6px;padding:3px 5px;max-width:min(165px,100%);overflow:hidden}
+.race-compare strong,.race-compare small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game[data-touch=stick] .race-compare{max-width:calc(100% - 116px)}
+#overlay:not([hidden])~.race-compare,#game[data-race-result] .race-compare{display:none}
+#replay-detail{font-size:.8rem;min-height:40px;padding-inline:7px;white-space:nowrap}
+@media(orientation:portrait){
+ #game[data-race-focus]:not([data-race-result]):has(#duel-spectator:not([hidden])){
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"head" "turn" "race" "progress" "replay" "runners";
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+ }
+ #game[data-race-focus]:not([data-race-result]) #duel-spectator:not([hidden]){
+  display:block;margin:0;padding:4px 6px;grid-area:replay;min-width:0;
+ }
+ #game[data-race-focus] #duel-spectator canvas{height:clamp(64px,14dvh,128px);min-height:0}
+ #game[data-race-focus] #duel-spectator .replay-head{margin-bottom:2px}
+ #game[data-race-focus] #duel-spectator select{min-height:34px}
+}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus] .race-compare{bottom:42px}
+}
+.extra-racer .person-choice{width:100%;min-width:0}
+.race-compare small{color:#e6f4ff}

@@ -289,14 +289,44 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .andy-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .andy-example-controls{display:flex;flex-wrap:wrap;gap:4px 6px}
 
+.person-choice{max-width:100%;margin-block:2px 3px}
+#duel-rank-list small{display:block;color:var(--muted)}
+#duel-rank-list li+li{margin-block-start:5px}
+.replay-footer{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#replay-status{font-weight:760}
+.race-compare{position:absolute;z-index:1;pointer-events:none;inset:auto 7px 7px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 14px)}
+.race-compare span{font-size:.73rem;line-height:1.13;color:#fff;background:#173248ed;border-radius:6px;padding:3px 5px;max-width:min(165px,100%);overflow:hidden}
+.race-compare strong,.race-compare small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game[data-touch=stick] .race-compare{max-width:calc(100% - 116px)}
+#overlay:not([hidden])~.race-compare,#game[data-race-result] .race-compare{display:none}
+#replay-detail{font-size:.8rem;min-height:40px;padding-inline:7px;white-space:nowrap}
+@media(orientation:portrait){
+ #game[data-race-focus]:not([data-race-result]):has(#duel-spectator:not([hidden])){
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"head" "turn" "race" "progress" "replay" "runners";
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+ }
+ #game[data-race-focus]:not([data-race-result]) #duel-spectator:not([hidden]){
+  display:block;margin:0;padding:4px 6px;grid-area:replay;min-width:0;
+ }
+ #game[data-race-focus] #duel-spectator canvas{height:clamp(64px,14dvh,128px);min-height:0}
+ #game[data-race-focus] #duel-spectator .replay-head{margin-bottom:2px}
+ #game[data-race-focus] #duel-spectator select{min-height:34px}
+}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus] .race-compare{bottom:42px}
+}
+.extra-racer .person-choice{width:100%;min-width:0}
+.race-compare small{color:#e6f4ff}
+
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
 <form class="card" id="setup-form"><div id="setup-view-row" class="setup-view-row"><span data-t="view"></span></div><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option><option value="Ähre">Ähre</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="difficulty-floor-note"></small><small id="reset-note" role="status" hidden></small><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-dock-source data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
-<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views" data-race-views><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="race-exit" type="button" class="icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><div id="board-players" hidden><div id="board-you" class="board-player"><strong id="board-you-name"></strong><small id="race-points"></small><span id="point-note" role="status" hidden></span></div><div id="board-opponent" class="board-player" hidden><strong id="board-opponent-name"></strong><small id="race-points-opponent"></small><span id="point-note-opponent" role="status" hidden></span></div></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
-<div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside></section></main>
+<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views" data-race-views><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div><button type="button" id="replay-detail" aria-controls="duel-spectator" aria-expanded="false" data-t="replayDetail" hidden></button><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="race-exit" type="button" class="icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><div id="board-players" hidden><div id="board-you" class="board-player"><strong id="board-you-name"></strong><small id="race-points"></small><span id="point-note" role="status" hidden></span></div><div id="board-opponent" class="board-player" hidden><strong id="board-opponent-name"></strong><small id="race-points-opponent"></small><span id="point-note-opponent" role="status" hidden></span></div></div><div id="race-compare" class="race-compare" hidden></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><div class="replay-footer"><small data-t="replayHint"></small><small id="replay-status"></small></div></aside></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><button type="button" class="dock-start" data-dock-start  hidden>Start</button><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
 <script>
@@ -984,7 +1014,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
   }
  }
 }
-function paintScene(w,h,group,view,TRACK,level,players,elapsed){
+function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
  const anchor=({p})=>p.effect==='eagle'||p.effect==='cat'?p.failedAt:p.x;
  const left=Math.min(...group.map(anchor)),right=Math.max(...group.map(anchor));
@@ -1058,6 +1088,20 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   if(isTop||iso){for(let row=0;row<8;row++)for(let col=0;col<2;col++)poly([sc(TRACK.finish+col*8,row*10-15),sc(TRACK.finish+col*8+8,row*10-15),sc(TRACK.finish+col*8+8,row*10-5),sc(TRACK.finish+col*8,row*10-5)],(row+col)%2?'#fdf7e4':'#3e3544');}
   else {rect(fx,fy-92*scale,4*scale,92*scale,'#69584e');for(let j=0;j<12;j++)rect(fx+4*scale+(j%4)*8*scale,fy-92*scale+Math.floor(j/4)*8*scale,8*scale,8*scale,(j+Math.floor(j/4))%2?'#fff':'#3e3544');}
  }
+ // Echoes share the active runner's camera. Depth separates bodies without
+ // shifting their track coordinate or changing the foreground runner's hitboxes.
+ for(const p of [...echoes].reverse()){
+  const z=8+(p.bib-1)*(isTop?3:5),[x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
+  if(x<-45||x>w+45)continue;
+  const s=hamsterScale(p,0,scale,iso)*.89;
+  ctx.save();ctx.globalAlpha=p.ghostOut?.30:.49;
+  if(!p.hidden)HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
+  ctx.restore();
+  const bx=clamp(x,12,w-12),by=y-(isTop?9:35)*s-(p.bib%3)*12;
+  oval(bx,by,9,9,p.ghostOut?'#703b2c':'#304870');font(10,800);ctx.fillStyle='#fff';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.ghostOut?'×':String(p.place??p.bib),bx,by);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ }
  for(const {p,i} of [...group].reverse()){
   const z=isTop||iso?lane(i):0;
   const [x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
@@ -1107,7 +1151,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  }
 
 }
-return function render(view,track,level,players,elapsed){
+return function render(view,track,level,players,elapsed,echoes=[]){
  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
  const ds=Math.min(2,window.devicePixelRatio||1),w=b.width,h=b.height;
  if(canvas.width!==Math.round(w*ds)||canvas.height!==Math.round(h*ds)){canvas.width=Math.round(w*ds);canvas.height=Math.round(h*ds);}
@@ -1117,7 +1161,7 @@ return function render(view,track,level,players,elapsed){
   for(const [i,p] of group.entries()){const yy=i*h/2;ctx.save();ctx.beginPath();ctx.rect(0,yy,w,h/2);ctx.clip();ctx.translate(0,yy);paintScene(w,h/2,[p],view,track,level,players,elapsed);ctx.restore();}rect(0,h/2-1,w,2,'#fff');
  }else if(group.length===2&&Math.abs(players[0].x-players[1].x)>w/clamp(w/670,.5,1.3)*.65){
   for(const [i,p] of group.entries()){const xx=i*w/2;ctx.save();ctx.beginPath();ctx.rect(xx,0,w/2,h);ctx.clip();ctx.translate(xx,0);paintScene(w/2,h,[p],view,track,level,players,elapsed);ctx.restore();}rect(w/2-1,0,2,h,'#fff');
- }else paintScene(w,h,group,view,track,level,players,elapsed);
+ }else paintScene(w,h,group,view,track,level,players,elapsed,echoes);
 }
 }};
 
@@ -1166,7 +1210,27 @@ function at(trace,time,fur){
   caught:!!(a[5]&4),safe:!!(a[5]&8),motion:mix(6)/100,wheel:a[7],drop:a[8],climb:a[9],tunnel:a[10],bridge:a[11],wheelCharge:mix(12)/100,ledge:a[13],
   land:0,ghostNibble:!completed&&!!(a[5]&16),ghostRolling:!completed&&!!(a[5]&32),elapsed:Math.min(ms,last[0])/1000,ghost:true};
 }
-return {create,sample,restore,at};
+function compare(trace,time,runner){
+ const terminalAt=runner.caught&&runner.effect?Math.max(0,runner.elapsed-(runner.effectTime||0)):runner.elapsed;
+ // Keep the end of the run at impact, not at the animated splash/flight endpoint.
+ if(runner.caught&&time>=terminalAt){
+  return {...at(trace,terminalAt,runner.fur),fur:runner.fur,x:runner.effect?runner.failedAt:runner.x,
+   y:runner.failedY??0,face:runner.face,elapsed:terminalAt,ghost:true,ghostOut:true,
+   moving:false,caught:false,hidden:false,climb:-1,drop:-1,ledge:-1,tunnel:-1,bridge:-1,wheel:-1,ghostRolling:false,ghostNibble:false};
+ }
+ return at(trace,time,runner.fur);
+}
+function places(lanes){
+ const sorted=[...lanes].sort((a,b)=>Number(!!a.out)-Number(!!b.out)||b.x-a.x);
+ const result=new Map;
+ let rank=0,previous;
+ sorted.forEach((lane,i)=>{
+  if(!previous||Math.abs(lane.x-previous.x)>.15||!!lane.out!==!!previous.out)rank=i+1;
+  result.set(lane.i,rank);previous=lane;
+ });
+ return result;
+}
+return {create,sample,restore,at,compare,places};
 })();
 if(typeof module!=='undefined')module.exports=RaceGhost;
 
@@ -1513,6 +1577,7 @@ function validResume(a){
  if(!track||a.v!==1||!['solo','duo','cpu'].includes(a.mode)||!Number.isFinite(a.elapsed)||a.elapsed<0||
     !Array.isArray(a.players))return null;
  const n=a.players.length;
+ if(a.countdown!=null&&(!Number.isFinite(a.countdown)||a.countdown<0||a.countdown>3))return null;
  if(a.mode==='duo'&&a.duel){
   if(n<2||n>8||!Number.isInteger(a.duel.turn)||a.duel.turn<0||a.duel.turn>=n||
      !Array.isArray(a.duel.traces)||a.duel.traces.length!==n)return null;
@@ -1910,13 +1975,39 @@ function stickDirection(x,y,previous){
 function prefersStick(preference,singleControl,coarse){
  return singleControl&&(preference==='stick'||preference==='auto'&&coarse);
 }
-function raceStandings(players){
- const time=p=>p.finished!==null&&!p.caught?hundredths(p.finished):Infinity;
- const ranked=[...players].sort((a,b)=>time(a)-time(b));
- const best=ranked.length?time(ranked[0]):Infinity;
- return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>time(p)===best):[]};
+const DUEL_POINT_SECONDS=.5;
+function duelResult(p,level,difficulty,length){
+ const points=racePointGain(p,level,difficulty,length);
+ const time=p.finished!==null&&!p.caught?hundredths(p.finished):Infinity;
+ const adjusted=Number.isFinite(time)?Math.max(1,time-Math.round(100*DUEL_POINT_SECONDS*points)):Infinity;
+ const distance=Number.isFinite(p.failedAt)&&p.effect?p.failedAt:p.x;
+ return {points,time,adjusted,distance};
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+function raceStandings(players,rules){
+ const score=p=>rules?duelResult(p,...rules):{adjusted:p.finished!==null&&!p.caught?hundredths(p.finished):Infinity,points:0,distance:0};
+ const results=new Map(players.map(p=>[p,score(p)]));
+ const ranked=[...players].sort((a,b)=>{
+  const one=results.get(a),two=results.get(b);
+  if(one.adjusted!==two.adjusted)return one.adjusted-two.adjusted;
+  return Number.isFinite(one.adjusted)?0:two.distance-one.distance||two.points-one.points;
+ });
+ const best=ranked.length?results.get(ranked[0]).adjusted:Infinity;
+ return {ranked,leaders:Number.isFinite(best)?ranked.filter(p=>results.get(p).adjusted===best):[],...(rules?{results}:{})};
+}
+function sharedPlayerChoices(list,own,legacy){
+ const clean=name=>typeof name==='string'?name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,24).replace(/[\ud800-\udbff]$/,'').trim():'';
+ const names=new Map;
+ if(clean(own?.name))names.set('__self__',clean(own.name));
+ if(list?.version===1&&Array.isArray(list.profiles)){
+  for(const p of list.profiles)if(typeof p?.id==='string'&&/^[a-z0-9][a-z0-9-]{0,62}$/.test(p.id)&&!names.has(p.id)&&clean(p.name))names.set(p.id,clean(p.name));
+ }
+ const order=[...(list?.version===1&&Array.isArray(list.order)?list.order:[]),...names.keys()],seen=new Set,out=[];
+ const add=name=>{const key=profileKey(name);if(name&&!seen.has(key)){seen.add(key);out.push(name);}};
+ for(const id of order)if(names.has(id))add(names.get(id));
+ if(legacy?.version===1&&Array.isArray(legacy.players))for(const p of legacy.players.slice(0,8))add(clean(p?.name));
+ return out;
+}
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1925,7 +2016,10 @@ const words={
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
- replayHint:['Die Aufzeichnung läuft passend zu deiner Rennzeit.','The replay follows your race clock.'],
+ replayHint:['Gleiche Rennzeit wie bei dir.','Same race time as yours.'],
+ roundPoints:['Rennpunkte','Race points'],choosePerson:['Person auswählen','Choose a person'],guestName:['Name selbst eingeben','Enter a name'],startNamed:['startet','starts'],
+ pointsDiscount:['Jeder Rennpunkt zieht 0,50 s von der Wertungszeit ab.','Each race point takes 0.50 s off your ranked time.'],
+ replayDetail:['Vergleichsfenster','Comparison window'],place:['Platz','Place'],scoredTime:['Wertungszeit','Ranked time'],rawTime:['Laufzeit','Run time'],courseProgress:['Strecke','Course'],
  out:['Ausgeschieden','Did not finish'],ranking:['Ergebnisse','Results'],
  player:['Spieler','Player'],runnerLabel:['Hamster','Hamster'],
 
@@ -2066,7 +2160,7 @@ const words={
  nextCourse:['Nächste Strecke','Next course'],
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert die Zielzeit und, im Rennen gegen den Computer, sein Tempo und seine Reaktion an Kisten und Laufrädern. Dein Hamster bleibt unverändert. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes the target time and, in races against the computer, its speed and reaction at crates and wheels. Your hamster stays the same. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
- climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte gib zwei unterschiedliche Spielernamen ein.','Please choose two different player names.'],caught:['Vom Adler gefressen','Eaten by the eagle'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
+ climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte wähle für jeden Platz einen anderen Spielernamen.','Please choose a different player name for each seat.'],caught:['Vom Adler gefressen','Eaten by the eagle'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
  runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen, Kiesel und Ähre laufen freiwillig um die Wette. Ähre ist ein Feldhamster.','Flocke, Pünktchen, Kiesel and Ähre love to race. Ähre is a European hamster.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
@@ -2147,6 +2241,45 @@ const nameId=i=>'name'+(i+1);
 const skinId=i=>i?'hamster'+(i+1):'hamster';
 const storageSlot=index=>index===0?'@local':'@local'+(index+1);
 const setupCount=()=>Math.min(8,Math.max(2,Number($('duel-count').value)||2));
+function sharedNames(){
+ const local=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+ return sharedPlayerChoices(local('4m3-local-player-profiles-v1'),local('4m3-player-profile-v1')??local('4m3-schlag-profile-v1'),local('4m3-local-players-v1'));
+}
+function updatePersonChoices(){
+ const names=sharedNames(),multi=$('mode').value==='duo';
+ for(let i=0;i<setupCount();i++){
+  const input=$(nameId(i));if(!input)continue;
+  const wrap=input.parentElement;
+  let choice=wrap.querySelector('.person-choice');
+  if(!choice){
+   choice=el('select',null,'person-choice');input.before(choice);
+   choice.onchange=()=>{
+    if(choice.value)input.value=choice.value;
+    else input.value='';
+    input.dispatchEvent(new Event('input'));
+    if(!choice.value&&!wrap.hidden)input.focus();
+   };
+  }
+  choice.hidden=!multi||!names.length;
+  if(choice.hidden)continue;
+  choice.setAttribute('aria-label',t('choosePerson')+' · '+t('player')+' '+(i+1));
+  const selected=names.find(n=>n===input.value);
+  const used=new Set(Array.from({length:setupCount()},(_,j)=>j===i?'':identity($(nameId(j))?.value||'')));
+  const items=names.map(n=>{const o=el('option',n);o.value=n;o.disabled=n!==selected&&used.has(identity(n));return o;});
+  const guest=el('option',t('guestName'));guest.value='';
+  choice.replaceChildren(guest,...items);
+  choice.value=selected??'';
+ }
+}
+function defaultDuelNames(){
+ if($('mode').value!=='duo')return;
+ const names=sharedNames(),used=new Set();
+ for(let i=0;i<setupCount();i++){const n=$(nameId(i))?.value;if(n)used.add(identity(n));}
+ for(let i=0;i<setupCount();i++){
+  const field=$(nameId(i));if(!field||field.value||read(field.id,null)!==null)continue;
+  const name=names.find(n=>!used.has(identity(n)));if(name){field.value=name;used.add(identity(name));}
+ }
+}
 function setupProfile(index){return identity(($(nameId(index))?.value||'').trim())||storageSlot(index);}
 function setupGuests(){
  const wrap=$('extra-racers');wrap.replaceChildren();
@@ -2261,7 +2394,7 @@ function updateRoster(){
 }
 
 function setupProgress(){
- updateRoster();
+ updatePersonChoices();updateRoster();
  const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
  const existing=Number($('course').value);$('course').replaceChildren();
  for(let i=0;i<TRACKS.length;i++){
@@ -2446,7 +2579,7 @@ $('race-exit').onclick=e=>openDialog('end',e);
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
-function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
+function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
 function start(resume,restart=false){
  $('race-confetti').replaceChildren();$('point-note').hidden=true;$('point-note-opponent').hidden=true;pointNoticeUntil=[0,0];chimeNumber=0;
  const requestedMode=resume?.mode||$('mode').value;
@@ -2457,7 +2590,7 @@ function start(resume,restart=false){
   const used=new Set;
   for(let i=0;i<n;i++){
    const owner=setupProfile(i),fur=preferredSkin(owner,skinFor($(skinId(i)).value)),typed=$(nameId(i)).value.trim();
-   let name=typed||fur;
+   let name=typed||(requestedMode==='duo'?t('player')+' '+(i+1):fur);
    if(typed&&used.has(identity(name))){$(nameId(i)).setCustomValidity(t('different'));$(nameId(i)).reportValidity();return;}
    if(!typed)while(used.has(identity(name)))name=name.length>17?fur+' · '+(i+1):name+' · '+(i+1);
    used.add(identity(name));named.push({...racer(name,false,fur),owner});
@@ -2465,7 +2598,6 @@ function start(resume,restart=false){
   if(requestedMode==='cpu'){const other=availableRoster(named[0].owner).find(name=>name!==named[0].fur)||named[0].fur;named.push(racer(other,true));}
  }
  const candidate=resume?.players.map(restoreRacer)||named;
- const one=candidate[0].name;
  if(!resume||restart){
   for(const [i,p] of candidate.entries()){
    if(p.cpu)continue;
@@ -2486,10 +2618,10 @@ function start(resume,restart=false){
  if(!TRACKS[level]||(!resume&&level>profileData(setupProfile(0)).unlocked))level=0;
  TRACK=courseTrack(level,courseLength);
  players=candidate;elapsed=resume?.elapsed||0;duel=useDuel(resume,restart);
- replayIndex=0;lastReplayDraw=-1;
+ replayIndex=0;lastReplayDraw=-1;racePlace=0;
  if(duel&&!duel.traces[duel.turn].frames.length)RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],elapsed,true);
 
- countdown=!resume||restart?3:0;goTimer=0;
+ countdown=!resume||restart?3:(resume.countdown||0);goTimer=0;
  listed=false;resultFocused=false;paused=false;savedAt=elapsed;$('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
  if(!restart)window.scrollTo(0,0);
  buildRunners();translate();save();$('pause').focus({preventScroll:true});render();
@@ -2521,12 +2653,12 @@ function updateBoardPlayers(done,handoff){
  if(second)lanes.push([second,1,$('board-opponent-name'),$('race-points-opponent'),$('point-note-opponent')]);
  lanes.forEach(([p,index,title,badge,note],lane)=>{
   const role=p.cpu?t('boardComputer'):duel?t('boardTurn'):lane||second&&!second.cpu?t('player')+' '+(lane+1):t('boardYou');
-  const label=role+' · '+p.name+(p.fur!==p.name?' ('+p.fur+')':'');
+  const label=(duel&&racePlace?t('place')+' '+racePlace+' · ':role+' · ')+p.name+(p.fur!==p.name?' ('+p.fur+')':'');
   if(title.textContent!==label)title.textContent=label;
   badge.hidden=p.cpu;
   if(!p.cpu){
    const balance=RaceCare.balance(houseEntry(runnerProfile(p,index))),earned=p.rewards?.length||0;
-   const txt=t('pointsShort')+': '+balance+(earned?' +'+earned:'');
+   const txt=duel?t('roundPoints')+': '+earned:t('pointsShort')+': '+balance+(earned?' +'+earned:'');
    if(badge.textContent!==txt)badge.textContent=txt;
    const hint=t('tokens')+': '+balance+(earned?' +'+earned+' '+t('runPoints'):'');
    if(badge.getAttribute('aria-label')!==hint)badge.setAttribute('aria-label',hint);
@@ -2556,11 +2688,13 @@ function refresh(){
   const title=t('attemptOf')+' '+(duel.turn+1)+' '+t('of')+' '+players.length+' · '+players[duel.turn].name;
   if($('duel-turn').textContent!==title)$('duel-turn').textContent=title;
  }
- const done=players.every(terminal),{leaders}=raceStandings(players),winner=leaders[0];
+ const done=players.every(terminal);
+ if(done)$('replay-detail').hidden=true;
+ const rules=duel?[level,difficulty,courseLength]:null,{leaders}=done?raceStandings(players,rules):{leaders:[]},winner=leaders[0];
  $('finish-care').hidden=!done;
  $('overlay').hidden=!done&&!handoff&&!paused&&countdown<=0;$('continue').hidden=done||handoff||!paused;$('again').hidden=!done;$('finish-exit').hidden=!done;$('next-course').hidden=true;
  $('overlay').classList.toggle('start-count',!done&&!paused&&countdown>0);
- const startText=t('startIn')+' '+Math.ceil(countdown);
+ const startText=(duel?players[duel.turn].name+' · ':'')+t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
  const runner=players[duel?.turn??0];
@@ -2570,6 +2704,7 @@ function refresh(){
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
  const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?failureKey(players[0]):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):leaders.length>1?t('tie')+' · '+leaders.map(p=>p.name).join(' / '):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
+ if(handoff)$('pass-device').textContent=players[duel.turn+1].name+' '+t('startNamed');
  if($('overlay-text').textContent!==overlayText)$('overlay-text').textContent=overlayText;
  const humans=players.filter(p=>!p.cpu), finishDetail=$('finish-detail');
  if(handoff&&duel.completedTurn!==duel.turn){
@@ -2605,38 +2740,61 @@ function refresh(){
    const extra=(p.flaxEaten?' · '+t('flaxAte'):'')+(p.sandBathed?' · '+t('sandSpent'):'');
    return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
-  finishDetail.textContent=duel?target:target+' · '+result.join(' / ');
+  finishDetail.textContent=duel?t('pointsDiscount'):target+' · '+result.join(' / ');
   const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
   const gain=racePointGain(p,level,difficulty,courseLength);
   $('finish-tokens').textContent='+'+gain+' '+t('pointGain')+' · '+t('tokens')+': '+RaceCare.balance(entry);
- }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t('out'):fmt(p.finished));}else finishDetail.textContent='';
+ }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t(failureKey(p))+' · '+percentReached(duelResult(p,level,difficulty,courseLength).distance):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort');}else finishDetail.textContent='';
  if(done&&!resultFocused){
   resultFocused=true;($('next-course').hidden?$('again'):$('next-course')).focus({preventScroll:true});
  }
 
 }
+function percentReached(x){return Math.floor(clamp((x??0)/TRACK.finish,0,1)*100)+' %';}
 function showRank(){
  const list=$('duel-rank-list');
- const {ranked:sorted}=raceStandings(players);
- list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort'))));
+ const {ranked:sorted,results}=raceStandings(players,[level,difficulty,courseLength]);
+ list.replaceChildren(...sorted.map(p=>{
+  const r=results.get(p),detail=Number.isFinite(r.time)
+   ?t('scoredTime')+' '+fmt(r.adjusted/100)+' · '+t('rawTime')+' '+fmt(r.time/100)+' − '+fmt((r.time-r.adjusted)/100)
+   :t(failureKey(p))+' · '+percentReached(r.distance);
+  const li=el('li');li.append(el('strong',p.name),el('small',detail+' · +'+r.points+' '+t('pointsShort')));
+  const care=[p.flaxEaten?t('flaxAte'):'',p.sandBathed?t('sandSpent'):''].filter(Boolean).join(' · ');
+  if(care)li.append(el('small',care));
+  return li;
+ }));
 }
+const landscapeCompare=matchMedia('(orientation: landscape)'), roomyRace=matchMedia('(orientation: landscape) and (min-width: 1050px) and (min-height: 580px) and (pointer: fine)');
+let compareNodes=[],cachedGhosts=[],showDetail=false,racePlace=0;
+$('replay-detail').onclick=()=>{showDetail=!showDetail;updateReplayMenu(false);render();};
 function updateReplayMenu(reset=true){
- const pane=$('duel-spectator'),select=$('replay-select');
- pane.hidden=!duel||duel.turn===0;
- if(pane.hidden)return;
+ const pane=$('duel-spectator'),select=$('replay-select'),compare=$('race-compare');
+ const has=!!duel&&duel.turn>0;
+ const detail=$('replay-detail');
+ pane.hidden=!has||(landscapeCompare.matches&&!(roomyRace.matches&&showDetail));
+ compare.hidden=!has;
+ detail.hidden=!has||!roomyRace.matches;
+ detail.setAttribute('aria-expanded',String(!pane.hidden));
+ if(!has)racePlace=0;
+ if(!has){compare.replaceChildren();compareNodes=[];cachedGhosts=[];return;}
  const ids=Array.from({length:duel.turn},(_,i)=>i);
- if(reset||!ids.includes(replayIndex)){
-  replayIndex=ids.sort((a,b)=>(players[a].finished??Infinity)-(players[b].finished??Infinity))[0];
- }
- select.replaceChildren(...Array.from({length:duel.turn},(_,i)=>{
-  const p=players[i],o=el('option',p.name+(p.finished===null?' · '+t('out'):' · '+fmt(p.finished)));o.value=i;return o;
+ if(reset||!ids.includes(replayIndex))replayIndex=ids[ids.length-1];
+ select.replaceChildren(...ids.map(i=>{
+  const p=players[i],r=duelResult(p,level,difficulty,courseLength);
+  const o=el('option',p.name+(p.finished===null?' · '+t('out')+' '+percentReached(r.distance):' · '+fmt(p.finished)));o.value=i;return o;
  }));
  select.value=replayIndex;lastReplayDraw=-1;
+ compareNodes=ids.map(i=>{
+  const node=el('span'),name=el('strong',players[i].name),metric=el('small');
+  node.append(name,metric);return {node,name,metric};
+ });
+ compare.replaceChildren(...compareNodes.map(x=>x.node));
 }
+for(const media of [landscapeCompare,roomyRace])media.addEventListener('change',()=>{updateReplayMenu(false);if(players.length)render();});
 function handOver(){
  if(!needsHandoff())return;
- pointNoticeUntil=[0,0];
- clearInputs();duel.turn++;elapsed=0;last=0;savedAt=0;countdown=3;goTimer=0;paused=false;
+ pointNoticeUntil=[0,0];racePlace=0;
+ clearInputs();duel.turn++;elapsed=0;last=0;savedAt=0;countdown=3;goTimer=0;paused=false;chimeNumber=0;
  RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],0,true);
  updateReplayMenu();buildRunners();translate();save();$('pause').focus({preventScroll:true});render();attemptRaceFullscreen();
 }
@@ -2685,8 +2843,8 @@ addEventListener('blur',away);addEventListener('pagehide',save);document.addEven
 $('difficulty').onchange=()=>{write('difficulty',difficultyFor($('difficulty').value));updateSetupTarget();};
 $('course').onchange=updateSetupTarget;
 $('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
-$('duel-count').onchange=()=>{write('duel-count',setupCount());setupGuests();translate();};
-$('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
+$('duel-count').onchange=()=>{write('duel-count',setupCount());setupGuests();defaultDuelNames();translate();};
+$('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();defaultDuelNames();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
 for(const id of ['name1','name2'])$(id).oninput=()=>{write(id,$(id).value);clearNameValidity();setupProgress();};
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
@@ -3063,16 +3221,37 @@ if(document.documentElement.dataset.offline==='true'||location.protocol==='file:
 const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
 const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
 function render(){
- drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed);
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
-  const current=RaceGhost.at(duel.traces[replayIndex],elapsed,players[replayIndex].fur);
-  if(current)drawReplay(view,TRACK,level,[current],current.elapsed);
+  cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{
+   const replay=RaceGhost.compare(duel.traces[i],elapsed,p);
+   return replay?{...replay,bib:i+1,name:p.name}:null;
+  });
+  const selected=cachedGhosts[replayIndex];
+  const active=players[duel.turn];
+  const places=RaceGhost.places([...cachedGhosts.flatMap((g,i)=>g?[{i,x:g.x,out:g.ghostOut}]:[]),{i:duel.turn,x:active.x,out:active.caught}]);
+  racePlace=places.get(duel.turn);
+  updateBoardPlayers(players.every(terminal),needsHandoff());
+  if(selected&&!$('duel-spectator').hidden){
+   const who=players[replayIndex];
+   drawReplay(view,TRACK,level,[selected],selected.elapsed);
+   $('replay-status').textContent=(selected.ghostOut?t(failureKey(who)):t('place')+' '+places.get(replayIndex))+' · '+percentReached(selected.x);
+  }
+  cachedGhosts.forEach((g,i)=>{
+   const parts=compareNodes[i];if(!parts||!g)return;
+   g.place=places.get(i);
+   const label=(g.ghostOut?'×':g.place)+'. '+players[i].name;
+   if(parts.name.textContent!==label)parts.name.textContent=label;
+   const msg=(g.ghostOut?t('out')+' · ':'')+percentReached(g.x);
+   if(parts.metric.textContent!==msg)parts.metric.textContent=msg;
+  });
   lastReplayDraw=elapsed;
  }
+ drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[]);
 }
 $('andy-after-portrait').src=ANDY_PORTRAIT;
 $('mode').value=read('mode','solo');$('duel-count').value=String(read('duel-count',2));setupGuests();$('difficulty').value=difficultyFor(read('difficulty','normal'));$('course-length').value=lengthFor(read('course-length','short'));$('hamster').value=skinFor(read('hamster','Flocke'));$('hamster2').value=skinFor(read('hamster2','Pünktchen'));
 for(const id of ['name1','name2'])$(id).value=read(id,'');
+defaultDuelNames();
 $('resume').hidden=!validResume(read('current',null));setTheme(read('theme','auto'));translate();requestAnimationFrame(frame);
 }
 
