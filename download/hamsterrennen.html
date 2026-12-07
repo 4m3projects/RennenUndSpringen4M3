@@ -189,14 +189,22 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media(min-width:570px){
  .house-scale-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
 }
+#race-points{font-weight:760;white-space:nowrap;color:var(--fg)}
+#point-note{position:absolute;z-index:2;inset:auto auto 12px 12px;border-radius:99px;background:#144637;color:#fff;padding:6px 10px;font-size:.81rem;line-height:1.2;font-weight:780;pointer-events:none}
+#overlay:not([hidden])~#point-note{display:none}
+.house-points{font-weight:740;margin-block:3px 4px;color:var(--fg)}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus] #point-note{inset:auto auto max(56px,calc(env(safe-area-inset-bottom) + 52px)) max(8px,env(safe-area-inset-left))}
+ #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
+}
 
 </style></head>
 <body>
 <header class="bar"><nav aria-label="4M3"><a href="https://4m3projects.github.io/infos/projekte/spiele/">4M3</a> › <a href="https://4m3projects.github.io/rennen-und-springen/">RennenUndSpringen4M3</a></nav><div class="actions" id="part-actions" hidden><button id="end" data-t="end"></button><button id="history" data-t="history"></button></div><div class="right"><select id="language" aria-label="Sprache"><option value="de">🇩🇪 DE</option><option value="en">🇬🇧 EN</option></select><button id="exit-full" class="icon" aria-label="Vollbild beenden" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main><section id="setup"><p class="eyebrow">RENNENUNDSPRINGEN4M3 · 01</p><h1 data-t="title"></h1><p data-t="intro"></p>
 <form class="card" id="setup-form"><div class="choices"><label><span data-t="mode"></span><select id="mode"><option value="solo" data-t="solo"></option><option value="cpu" data-t="cpu"></option><option value="duo" data-t="duo"></option></select></label><label><span data-t="runner"></span><select id="hamster"><option value="Flocke">Flocke</option><option value="Pünktchen">Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label><span data-t="name"></span><input id="name1" type="text" maxlength="24" autocomplete="off"></label><label id="duel-count-label" hidden><span data-t="duelCount"></span><select id="duel-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label id="second-hamster" hidden><span data-t="runner2"></span><select id="hamster2"><option value="Flocke">Flocke</option><option value="Pünktchen" selected>Pünktchen</option><option value="Kiesel">Kiesel</option></select></label><label id="second-name" hidden><span data-t="name2"></span><input id="name2" type="text" maxlength="24" autocomplete="off"></label><label><span data-t="difficulty"></span><select id="difficulty"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal" selected></option><option value="hard" data-t="hard"></option><option value="extreme" data-t="extreme"></option></select></label><label><span data-t="length"></span><select id="course-length"><option value="short" data-t="short" selected></option><option value="regular" data-t="regular"></option><option value="long" data-t="long"></option><option value="veryLong" data-t="veryLong"></option></select></label><label><span data-t="course"></span><select id="course"><option value="0">1</option></select></label></div><div id="extra-racers" hidden></div><small id="setup-target" class="setup-target"></small><small id="progress-note"></small><small id="care-note" role="status"></small><p id="setup-controls" class="setup-controls"></p><div class="actions"><button type="submit" class="primary" data-t="start"></button><button type="button" id="house" data-t="house"></button><button type="button" id="resume" hidden data-t="resume"></button></div></form></section>
-<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
-<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
+<section id="game" hidden><div class="game-head"><div class="seg" role="group" id="views"><button data-view="side" data-t="side"></button><button data-view="top" data-t="top"></button><button data-view="3d" data-t="three"></button></div><div class="race-tools"><button id="race-sound" type="button" class="icon"></button><button id="touch-toggle" type="button" class="icon" aria-describedby="stick-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15" cy="9" r="2.5"/><path d="m8 16 5-5"/></svg></button><div class="race-timing"><span id="clock"></span><small id="race-target"></small><small id="race-points"></small></div><small id="race-keys" data-t="raceKeys" hidden></small><button id="pause" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M9 5v14m6-14v14"/><path class="resume-icon" d="m9 5 10 7-10 7z"/></svg></button><button id="focus-toggle" type="button" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="focus-expand" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="focus-collapse" d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></svg></button></div></div>
+<p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="race-confetti" aria-hidden="true"></div><span id="point-note" role="status" hidden></span><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><small data-t="replayHint"></small></aside></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
@@ -467,7 +475,7 @@ return {draw,drawBird};
 
 </script><script>
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -648,13 +656,22 @@ function hamsterScale(p,i,scale,iso){
  if(p.tunnel>=0)return Math.min(.57,scale*.73);
  return clamp(scale*1.08,.72,1.27)*(iso&&i===1?.93:1)*(p.fur==='Kiesel'?1.13:1)*(p.wheel>=0?.69:1);
 }
-function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
+// A shared screen path keeps the talons and their passenger together.
+function carryFlight(p,anchor,w,h,direction){
+ const lift=clamp(p.effectTime/EAGLE_EXIT_TIME,0,1),q=clamp((lift-.15)/.79,0,1);
+ const travel=q*q*(3-2*q),portrait=h>w*1.08;
+ const endX=portrait?direction*w*.24:direction>0?w+80-anchor:-80-anchor;
+ return reduced.matches
+  ? {dx:0,dy:-19*travel,zoom:1,alpha:1-travel}
+  : {dx:endX*travel,dy:-(portrait?h*.90:h*.26)*travel,zoom:1-.49*travel,alpha:1};
+}
+function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed,carry){
  const isTop=view==='top',iso=view==='3d',projected=isTop||iso,air=[];
  const highAt=(distance)=>Math.min((isTop?66:109)+(isTop?32:53)*distance,h*(isTop?.66:.51)/scale);
  for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
   const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
   const fly=birdFlight(elapsed,k,a,b,pattern);
-  if(!engaged&&!fly.visible)continue;
+  if(!engaged&&(!fly.visible||group.some(({p})=>p.eagle===k&&p.failure==='eagle')))continue;
   const z=projected?lane(engaged?.i??group[0].i):0;
   let flight=fly,at=fly.x,q=0,carrying=false,direction=fly.direction??1;
   if(engaged){
@@ -670,7 +687,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
   const altitude=clamp(flight.altitude??.72,0,1),high=highAt(altitude);
   const av=engaged?hamsterScale(engaged.p,engaged.i,scale,iso):0;
   const farSize=scale*(.78-.32*altitude),closeSize=Math.min(av*1.48,Math.max(1.06,h/118));
-  const size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
+  let size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
   const [shx,shy]=sc(at,z,0);
   if(shx<-155||shx>w+155)continue;
   const height=high*(1-q*q)+q*q*(isTop?30:37);
@@ -688,19 +705,25 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    const cy=py-av*(isTop?24:31)-size*(isTop?14:22);
    x+=(cx-x)*lock;y+=(cy-y)*lock;
   }
+  const exit=engaged&&carrying?carry(engaged.p,engaged.i):null;
+  if(exit){
+   const {p,i}=engaged,[px,py]=sc(p.x,projected?lane(i):0,p.y);
+   x=px+(x-px)*exit.zoom+exit.dx;y=py+(y-py)*exit.zoom+exit.dy;size*=exit.zoom;
+  }
   ctx.save();
   const hunting=engaged||fly.x+EAGLE_SHADOW>=a&&fly.x-EAGLE_SHADOW<=b;
-  ctx.globalAlpha=carrying?.27:(engaged?.60+.20*q:hunting?.57:.25);
+  ctx.globalAlpha=exit?.27*exit.zoom*(1-clamp(engaged.p.effectTime/EAGLE_EXIT_TIME,0,1)):(engaged?.60+.20*q:hunting?.57:.25);
   oval(shx,shy+2,(Math.max(14,EAGLE_SHADOW)+5*q)*scale,(4.6+1.9*q)*scale,hunting?'#5c3221':'#2c221f');
   ctx.restore();
   air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
-   dive:q,carrying,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:engaged?1:1-.23*altitude});
+   dive:q,carrying,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:exit?exit.alpha:engaged?1:1-.23*altitude});
  }
  return air;
 }
 function paintScene(w,h,group,view,TRACK,level,players,elapsed){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
- const left=Math.min(...group.map(({p})=>p.x)),right=Math.max(...group.map(({p})=>p.x));
+ const anchor=({p})=>p.effect==='eagle'?p.failedAt:p.x;
+ const left=Math.min(...group.map(anchor)),right=Math.max(...group.map(anchor));
  let scale=clamp(w/670,.50,1.3);
  const window= w/(scale*(iso?.86:1));
  const cam=clamp((left+right)/2-window*.36,-82,TRACK.finish-window*.72);
@@ -751,7 +774,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
    font(13*scale);ctx.fillStyle='#214830';ctx.fillText('↓',x-4,y-15*scale);
   }
  }
- const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed);
+ const carry=(p,i)=>carryFlight(p,sc(p.failedAt,isTop||iso?lane(i):0,0)[0],w,h,p.eagleDir??1);
+ const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed,carry);
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
   crate(sc,a,b,he,scale,isTop,iso);
@@ -769,7 +793,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   const surface=p.ledge>=0?TRACK.ledges[p.ledge][2]:p.bridge>=0?p.y-4:0;
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
-  const spriteSize=hamsterScale(p,i,scale,iso);
+  const departure=p.effect==='eagle'?carry(p,i):null,spriteSize=hamsterScale(p,i,scale,iso)*(departure?.zoom??1);
   if(p.effect==='water'&&!p.caught){
    const [wx,wy]=sc(p.failedAt+14,z,0),q=clamp(p.effectTime/.65,0,1);
    if(q<.5){
@@ -784,6 +808,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed){
   if(!p.caught&&!p.hidden&&!(p.effect==='water'&&p.effectTime>.36)){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
+   if(departure){ctx.translate(departure.dx,departure.dy);ctx.globalAlpha*=departure.alpha;}
    HamsterArt.draw(ctx,{x,y:y+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,scale:spriteSize,p,view,reduced:reduced.matches});ctx.restore();
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
@@ -872,6 +897,7 @@ const RaceSound=(()=>{
  'use strict';
  const cues={
   count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
+  point:[[765,0,.08,'sine',.10],[920,.07,.07,'sine',.076]],
   step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
   climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
   land:[[114,0,.07,'triangle',.18,62]],
@@ -879,7 +905,9 @@ const RaceSound=(()=>{
   hide:[[365,0,.08,'sine',.15,190]],
   wheel:[[140,0,.07,'triangle',.12],[285,.055,.08,'triangle',.10]],
   raft:[[185,0,.08,'sine',.15],[130,.052,.11,'sine',.14]],
-  dive:[[1320,0,.16,'triangle',.13,590],[1150,.16,.13,'sine',.12,490]],
+  // Two falling, slightly raspy calls at the start of the dive.
+  dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
+    [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
@@ -891,7 +919,7 @@ const RaceSound=(()=>{
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
   land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
   wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
-  dive:[[0,.20,2500,.16]],
+  dive:[[0,.19,2800,.23],[.206,.21,2250,.19]],
  };
  function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
   let ctx=null,master=null,noise=null,enabled=false;
@@ -1136,8 +1164,35 @@ function validResume(a){
  }
  return a;
 }
+const racePointTypes={drop:'climbPoint',tunnel:'tunnelPoint',wheel:'wheelPoint',bridge:'bridgePoint'};
+function collectRacePoint(before,p){
+ if(p.cpu||p.caught||p.effect)return null;
+ for(const [field,label] of Object.entries(racePointTypes)){
+  const index=before[field];if(!(index>=0)||p[field]!==-1)continue;
+  if(field==='drop'&&p.land<=0)continue;
+  const key=field+':'+index,rewards=p.rewards??=[];
+  if(rewards.includes(key))continue;
+  rewards.push(key);return label;
+ }
+ return null;
+}
+function racePointGain(p,level,difficulty,length){
+ if(p.cpu)return 0;
+ const completed=p.finished!==null&&!p.caught;
+ return (p.rewards?.length||0)+(completed?2+(meetsTarget(p.finished,level,difficulty,length)?2:0):0);
+}
+function restoreRacePoints(value,track){
+ if(!Array.isArray(value))return [];
+ const limits={drop:track.ledges.length,tunnel:track.tunnels.length,wheel:track.wheels?.length||0,bridge:track.bridges?.length||0};
+ return [...new Set(value.filter(key=>{
+  if(typeof key!=='string')return false;
+  const m=/^(drop|tunnel|wheel|bridge):(0|[1-9]\d{0,2})$/.exec(key);
+  return !!m&&Number(m[2])<limits[m[1]];
+ }))];
+}
 function restoreRacer(p){
  const copy={...racer(p.name,p.cpu,p.fur),...p,fur:skinFor(p.fur)};
+ copy.rewards=restoreRacePoints(p.rewards,TRACK);
  if(p.name===p.fur)copy.name=migrateName(p.name);
  // Legacy saves have height but no animation phase. Continue from that height.
  if(!Number.isFinite(p.motion)){
@@ -1150,7 +1205,7 @@ function restoreRacer(p){
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
-const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60;
+const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=2.15;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
  return:{period:5.7,start:0,overhang:97,altitude:.53},
@@ -1208,10 +1263,10 @@ function beginFailure(p,kind){
 }
 function animateFailure(p,dt){
  p.effectTime+=dt;p.moving=false;
- const water=p.effect==='water',duration=water?.65:.84;
+ const water=p.effect==='water',duration=water?.65:EAGLE_EXIT_TIME;
  const q=clamp(p.effectTime/duration,0,1);
  if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
- else{p.x=p.failedAt+(p.eagleDir===-1?-58:58)*ease(q);p.y=89*ease(q);}
+ else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=42*lift;}
  if(q>=1){p.failure=p.effect;p.caught=true;}
 }
 function watchEagle(p,dt,track){
@@ -1387,7 +1442,7 @@ function stickDirection(x,y,previous){
  if(previous===v&&ay>=ax*.82)return v;
  return ax>=ay?h:v;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1400,11 +1455,16 @@ const words={
  out:['Ausgeschieden','Did not finish'],ranking:['Ergebnisse','Results'],
  player:['Spieler','Player'],runnerLabel:['Hamster','Hamster'],
 
- tokens:['Futtermarken','Food tokens'],energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
+ tokens:['Futterpunkte','Food points'],pointsShort:['Punkte','Points'],runPoints:['in diesem Lauf','this run'],pointGain:['Futterpunkte verdient','food points earned'],
+ climbPoint:['Kiste geschafft','Crate cleared'],tunnelPoint:['Tunnel geschafft','Tunnel cleared'],wheelPoint:['Laufrad geschafft','Wheel cleared'],bridgePoint:['Floß geschafft','Raft crossed'],
+ pointsGuide:['Pro Kiste, Tunnel, Laufrad oder Floß gibt es einmal +1 Punkt. Im Ziel bekommst du +2, für die erreichte Zielzeit zusätzlich +2. Am Rennende wandern die Punkte ins Hamsterhaus.','Earn +1 once for each crate, tunnel, wheel or raft crossed; +2 at the finish and +2 more for meeting the target time. Your points go to the hamster house when the race ends.'],
+ pointSpend:['Körnermischung und Gemüse ziehen Punkte vom Vorrat ab. Die Grundportion und Ausruhen sind kostenlos.','Seed mix and vegetables use your points. A basic ration and resting are free.'],
+ foodSpent:['Punkte ausgegeben','points spent'],
+ energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
  under:['Zu leicht im Spiel','Too light in the game'],over:['Zu schwer im Spiel','Too heavy in the game'],
  needsFood:['Braucht eine Futterpause','Needs a feeding break'],tempo:['Lauftempo','Running speed'],
- basic:['Grundportion · kostenlos','Basic ration · free'],mix:['Körnermischung · 2 Marken','Seed mix · 2 tokens'],
- greens:['Gemüse · 1 Marke','Vegetables · 1 token'],rest:['Ausruhen · kostenlos','Rest · free'],
+ basic:['Grundportion · kostenlos','Basic ration · free'],mix:['Körnermischung · 2 Punkte','Seed mix · 2 points'],
+ greens:['Gemüse · 1 Punkt','Vegetables · 1 point'],rest:['Ausruhen · kostenlos','Rest · free'],
  careGate:['braucht erst Futter oder eine Pause. Danach kannst du weiterrennen.','needs food or a rest first. After that you can race again.'],
  afterCare:['Zum Hamsterhaus','To the hamster house'],
  dietInfo:['Für echte Hamster: artgerechtes Grundfutter, kleine Mengen geeignetes Gemüse wie Gurke oder Zucchini und immer frisches Wasser. Zuckerhaltige Leckerli sind gerade für Zwerghamster keine gute Wahl. Die Portionen im Spiel sind keine Fütterungsanleitung.','For real hamsters, use suitable food for the species, small amounts of vegetables such as cucumber or courgette, and fresh water at all times. Avoid sugary treats, especially for dwarf hamsters. Game portions are not feeding instructions.'],
@@ -1421,7 +1481,7 @@ const words={
  houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine kostenlose Portion.','Your hamster is too light. Give it a free ration in the hamster house.'],
  houseScaleHint:['Wiegen ist freiwillig. Füttern geht auch ohne Waage.','Weighing is optional. You can feed without using the scale.'],
  weightLight:['Zu leicht','Too light'],weightFine:['Im grünen Bereich','In the green zone'],weightHeavy:['Zu schwer','Too heavy'],
- houseExtras:['Mehr Futter und Infos','More food and information'],giveFeed:['Futter geben · kostenlos','Feed · free'],
+ houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
  houseFed:['Futter gegeben.','Fed your hamster.'],houseRested:['Ausgeruht.','Your hamster rested.'],
  retireSeparate:['Ausruhen gibt Kraft fürs nächste Rennen. Ruhestand ist etwas anderes: Dann bleibt dein Hamster im Haus und läuft keine Rennen mehr. Das ist freiwillig.','Rest gives your hamster energy for another race. Retirement is different: your hamster stays at home and no longer races. It is optional.'],
  house:['Hamsterhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
@@ -1580,17 +1640,16 @@ function updateRoster(){
  }
 }
 
-function scoreFor(name){return (read('scores',[]).find(e=>e[0]===identity(name))||['',0])[1];}
 function setupProgress(){
  updateRoster();
- const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=scoreFor(owner);
+ const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
  const existing=Number($('course').value);$('course').replaceChildren();
  for(let i=0;i<TRACKS.length;i++){
   const o=el('option',courseLabel(i)+(i>personal.unlocked?' 🔒':''));
   o.value=i;o.disabled=i>personal.unlocked;$('course').append(o);
  }
  $('course').value=existing<=personal.unlocked?existing:0;
- $('progress-note').textContent=one+': '+points+' '+t('points')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
+ $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
  $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=$('mode').value!=='duo';$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
@@ -1608,7 +1667,7 @@ function updateSetupTarget(){
  $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key,size)),idealLabel(course,size),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
 const raceSound=RaceSound.create(), reduceRaceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0;
+let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0,pointNoticeUntil=0;
 raceSound.setEnabled(soundEnabled);
 function updateSoundToggle(){
  const b=$('race-sound'),label=t(soundEnabled?'soundOn':'soundOff');
@@ -1637,8 +1696,10 @@ function celebrateRace(){
 }
 function advanceWithRaceSound(p,dt,input){
  if(p.cpu||terminal(p)){advance(p,dt,input);return;}
- const was=RaceSound.snapshot(p);
+ const was=RaceSound.snapshot(p),obstacle={drop:p.drop,tunnel:p.tunnel,wheel:p.wheel,bridge:p.bridge};
  advance(p,dt,input);
+ const earned=collectRacePoint(obstacle,p);
+ if(earned){$('point-note').textContent='+1 · '+t(earned);$('point-note').hidden=false;pointNoticeUntil=elapsed+1.25;raceSound.play('point');}
  const cues=RaceSound.transitions(was,p);
  for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
 
@@ -1755,7 +1816,7 @@ function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!player
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
 function start(resume,restart=false){
- $('race-confetti').replaceChildren();chimeNumber=0;
+ $('race-confetti').replaceChildren();$('point-note').hidden=true;pointNoticeUntil=0;chimeNumber=0;
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
  const previousTrack=TRACK;
@@ -1845,6 +1906,11 @@ function refresh(){
  const startText=t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
+ const runner=players[duel?.turn??0],runnerHouse=houseEntry(runnerProfile(runner,duel?.turn??0));
+ const earned=runner.rewards?.length||0,txt=t('pointsShort')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned:'');
+ const badge=$('race-points');badge.hidden=done;if(badge.textContent!==txt)badge.textContent=txt;
+ badge.setAttribute('aria-label',t('tokens')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned+' '+t('runPoints'):''));
+ if(done||handoff||elapsed>=pointNoticeUntil)$('point-note').hidden=true;
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
  const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):players.every(p=>p.finished!==null)&&Math.abs(players[0].finished-players[1].finished)<.001?t('tie'):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
@@ -1863,9 +1929,9 @@ function refresh(){
   const scores=new Map(read('scores',[]));
   for(const p of humans){
    const k=runnerProfile(p,players.indexOf(p)),finished=p.finished!==null&&!p.caught;
-   const gain=finished?2+(players.length>1&&p.finished===winner?.finished?1:0):0;
+   const gain=racePointGain(p,level,difficulty,courseLength);
+   if(gain)scores.set(k,(scores.get(k)||0)+gain);
    if(finished){
-    scores.set(k,(scores.get(k)||0)+gain);
     progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength));
    }
    const entry=houseEntry(k);
@@ -1883,8 +1949,9 @@ function refresh(){
    return humans.length===1?note:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');
-  const p=humans[0],entry=houseEntry(runnerProfile(p,players.indexOf(p)));
-  $('finish-tokens').textContent=t('tokens')+': '+RaceCare.balance(entry);
+  const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
+  const gain=racePointGain(p,level,difficulty,courseLength);
+  $('finish-tokens').textContent='+'+gain+' '+t('pointGain')+' · '+t('tokens')+': '+RaceCare.balance(entry);
  }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t('out'):fmt(p.finished));}else finishDetail.textContent='';
  if(done&&!resultFocused){
   resultFocused=true;($('next-course').hidden?$('again'):$('next-course')).focus({preventScroll:true});
@@ -1894,7 +1961,7 @@ function refresh(){
 function showRank(){
  const list=$('duel-rank-list');
  const sorted=[...players].sort((a,b)=>(a.finished??Infinity)-(b.finished??Infinity));
- list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished)))));
+ list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort'))));
 }
 function updateReplayMenu(reset=true){
  const pane=$('duel-spectator'),select=$('replay-select');
@@ -2067,7 +2134,7 @@ function renderDialog(k){
   const heading=el('h3',fur+' · '+t(doc.species));m.append(heading);
   const card=el('div',null,'house-status');m.append(card);
   const title=el('strong',t(retired?'retired':!available?'lock':state.weight<-2?'needsFood':state.energy<40?'houseNeedsRest':'houseReady'));
-  card.append(title);
+  card.append(title,el('small',t('tokens')+': '+RaceCare.balance(h),'house-points'));
   if(houseNotice){const notice=el('p',houseNotice);notice.setAttribute('role','status');card.append(notice);}
   if(retired)card.append(el('p',fur+' '+t('retireStory')));
   else if(!available)card.append(el('p',t('goldLocked')));
@@ -2085,6 +2152,7 @@ function renderDialog(k){
    b.onclick=()=>{
     const updated=RaceCare.feed(houseEntry(owner),fur,kind);if(!updated)return;
     houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':'houseFed');
+    const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
     setupProgress();renderDialog('house');
     (m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||m.querySelector('select')).focus();
    };
@@ -2104,7 +2172,7 @@ function renderDialog(k){
   const goScale=el('button',t('houseScale'));goScale.id='house-scale-open';
   goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(hasWeighed?'house-back':'weigh')).focus();};m.append(goScale);
   const extra=panel('house-extra-food','houseExtras');
-  extra.append(el('p',t('tokens')+': '+RaceCare.balance(h)));
+  extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
   if(!retired&&available){
    const other=el('div',null,'house-feeds');action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
   }
@@ -2132,7 +2200,7 @@ function renderDialog(k){
  }
  if(k==='help'){p(t('stickHelp'));
   button('askAndy',()=>openGuide(players.length?level:Number($('course').value)));
-  p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('lengthHelp'));p(t('idealHelp'));
+  p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('pointsGuide'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
   const size=players.length?courseLength:lengthFor($('course-length').value);
   TRACKS.forEach((_,i)=>{const label=idealLabel(i,size,players[0]?.fur||$('hamster').value);if(label)list.append(el('li',courseLabel(i)+' · '+t(size)+' · '+label));});
@@ -2176,8 +2244,8 @@ document.addEventListener('fullscreenchange',()=>{
  if(!document.fullscreenElement&&raceFullscreenOwned){raceFullscreenOwned=false;chooseRaceView(false);}
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
 function render(){
  drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed);
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){

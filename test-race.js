@@ -40,7 +40,8 @@ test('eagle patrol moves left to right, dives and carries an exposed hamster awa
  Object.assign(p,{x,elapsed:time});
  tick(p,2);assert.equal(p.eagle,0);assert.equal(p.caught,false);
  tick(p,66);assert.equal(p.effect,'eagle');assert.ok(p.y>0);
- tick(p,100);assert.ok(p.caught);assert.equal(p.failure,'eagle');
+ tick(p,100);assert.equal(p.caught,false,'result waits for the visible departure');
+ tick(p,130);assert.ok(p.caught);assert.equal(p.failure,'eagle');
 });
 test('ducking into a green shelter after a dive starts cancels it',()=>{
  setCourse(2);const {time,x}=eagleOpportunity(),p=racer('Flocke');
@@ -333,7 +334,7 @@ test('later patrols turn around and the returning eagle can catch or be avoided 
  assert.ok(hidden.hidden&&!hidden.caught);
  tick(exposed,Math.ceil((DIVE_TIME+.25)*100));
  assert.equal(exposed.effect,'eagle');assert.ok(exposed.x<x&&exposed.y>0);
- tick(exposed,100);assert.ok(exposed.caught);
+ tick(exposed,225);assert.ok(exposed.caught);
  setCourse(0);
 });
 
@@ -368,4 +369,22 @@ test('running directly through a hunting shadow is not enough to escape a dive',
   for(let n=0;n<65;n++)advance(p,.01,{[dir]:true},t);
   assert.equal(p.effect,'eagle');
  }
+});
+
+test('food points reward each completed obstacle once and give a target bonus',()=>{
+ const {collectRacePoint,restoreRacePoints,racePointGain,courseTrack}=require('./race.js');
+ const t=courseTrack(1,'short'),p=racer('Flocke');
+ p.land=.22;
+ assert.equal(collectRacePoint({drop:0},p),'climbPoint');
+ assert.equal(collectRacePoint({drop:0},p),null);
+ assert.equal(collectRacePoint({tunnel:0},p),'tunnelPoint');
+ assert.equal(collectRacePoint({bridge:-1},p),null);
+ assert.deepEqual(restoreRacePoints([...p.rewards,'tunnel:0','tunnel:990','bad:1'],t),['drop:0','tunnel:0']);
+ assert.equal(racePointGain(p,1,'easy','short'),2);
+ p.finished=7;
+ assert.equal(racePointGain(p,1,'easy','short'),6);
+ p.finished=500;
+ assert.equal(racePointGain(p,1,'easy','short'),4);
+ assert.equal(racePointGain({...p,cpu:true},1,'easy','short'),0);
+ assert.equal(collectRacePoint({tunnel:1},{...p,caught:true}),null);
 });

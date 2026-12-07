@@ -168,8 +168,35 @@ function validResume(a){
  }
  return a;
 }
+const racePointTypes={drop:'climbPoint',tunnel:'tunnelPoint',wheel:'wheelPoint',bridge:'bridgePoint'};
+function collectRacePoint(before,p){
+ if(p.cpu||p.caught||p.effect)return null;
+ for(const [field,label] of Object.entries(racePointTypes)){
+  const index=before[field];if(!(index>=0)||p[field]!==-1)continue;
+  if(field==='drop'&&p.land<=0)continue;
+  const key=field+':'+index,rewards=p.rewards??=[];
+  if(rewards.includes(key))continue;
+  rewards.push(key);return label;
+ }
+ return null;
+}
+function racePointGain(p,level,difficulty,length){
+ if(p.cpu)return 0;
+ const completed=p.finished!==null&&!p.caught;
+ return (p.rewards?.length||0)+(completed?2+(meetsTarget(p.finished,level,difficulty,length)?2:0):0);
+}
+function restoreRacePoints(value,track){
+ if(!Array.isArray(value))return [];
+ const limits={drop:track.ledges.length,tunnel:track.tunnels.length,wheel:track.wheels?.length||0,bridge:track.bridges?.length||0};
+ return [...new Set(value.filter(key=>{
+  if(typeof key!=='string')return false;
+  const m=/^(drop|tunnel|wheel|bridge):(0|[1-9]\d{0,2})$/.exec(key);
+  return !!m&&Number(m[2])<limits[m[1]];
+ }))];
+}
 function restoreRacer(p){
  const copy={...racer(p.name,p.cpu,p.fur),...p,fur:skinFor(p.fur)};
+ copy.rewards=restoreRacePoints(p.rewards,TRACK);
  if(p.name===p.fur)copy.name=migrateName(p.name);
  // Legacy saves have height but no animation phase. Continue from that height.
  if(!Number.isFinite(p.motion)){
@@ -182,7 +209,7 @@ function restoreRacer(p){
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
-const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60;
+const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=2.15;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
  return:{period:5.7,start:0,overhang:97,altitude:.53},
@@ -240,10 +267,10 @@ function beginFailure(p,kind){
 }
 function animateFailure(p,dt){
  p.effectTime+=dt;p.moving=false;
- const water=p.effect==='water',duration=water?.65:.84;
+ const water=p.effect==='water',duration=water?.65:EAGLE_EXIT_TIME;
  const q=clamp(p.effectTime/duration,0,1);
  if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
- else{p.x=p.failedAt+(p.eagleDir===-1?-58:58)*ease(q);p.y=89*ease(q);}
+ else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=42*lift;}
  if(q>=1){p.failure=p.effect;p.caught=true;}
 }
 function watchEagle(p,dt,track){
@@ -419,7 +446,7 @@ function stickDirection(x,y,previous){
  if(previous===v&&ay>=ax*.82)return v;
  return ax>=ay?h:v;
 }
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,skinFor,bridgePhase,bridgeReady,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -432,11 +459,16 @@ const words={
  out:['Ausgeschieden','Did not finish'],ranking:['Ergebnisse','Results'],
  player:['Spieler','Player'],runnerLabel:['Hamster','Hamster'],
 
- tokens:['Futtermarken','Food tokens'],energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
+ tokens:['Futterpunkte','Food points'],pointsShort:['Punkte','Points'],runPoints:['in diesem Lauf','this run'],pointGain:['Futterpunkte verdient','food points earned'],
+ climbPoint:['Kiste geschafft','Crate cleared'],tunnelPoint:['Tunnel geschafft','Tunnel cleared'],wheelPoint:['Laufrad geschafft','Wheel cleared'],bridgePoint:['Floß geschafft','Raft crossed'],
+ pointsGuide:['Pro Kiste, Tunnel, Laufrad oder Floß gibt es einmal +1 Punkt. Im Ziel bekommst du +2, für die erreichte Zielzeit zusätzlich +2. Am Rennende wandern die Punkte ins Hamsterhaus.','Earn +1 once for each crate, tunnel, wheel or raft crossed; +2 at the finish and +2 more for meeting the target time. Your points go to the hamster house when the race ends.'],
+ pointSpend:['Körnermischung und Gemüse ziehen Punkte vom Vorrat ab. Die Grundportion und Ausruhen sind kostenlos.','Seed mix and vegetables use your points. A basic ration and resting are free.'],
+ foodSpent:['Punkte ausgegeben','points spent'],
+ energy:['Kraft','Energy'],well:['Wohlfühlbereich im Spiel','Comfort range in the game'],
  under:['Zu leicht im Spiel','Too light in the game'],over:['Zu schwer im Spiel','Too heavy in the game'],
  needsFood:['Braucht eine Futterpause','Needs a feeding break'],tempo:['Lauftempo','Running speed'],
- basic:['Grundportion · kostenlos','Basic ration · free'],mix:['Körnermischung · 2 Marken','Seed mix · 2 tokens'],
- greens:['Gemüse · 1 Marke','Vegetables · 1 token'],rest:['Ausruhen · kostenlos','Rest · free'],
+ basic:['Grundportion · kostenlos','Basic ration · free'],mix:['Körnermischung · 2 Punkte','Seed mix · 2 points'],
+ greens:['Gemüse · 1 Punkt','Vegetables · 1 point'],rest:['Ausruhen · kostenlos','Rest · free'],
  careGate:['braucht erst Futter oder eine Pause. Danach kannst du weiterrennen.','needs food or a rest first. After that you can race again.'],
  afterCare:['Zum Hamsterhaus','To the hamster house'],
  dietInfo:['Für echte Hamster: artgerechtes Grundfutter, kleine Mengen geeignetes Gemüse wie Gurke oder Zucchini und immer frisches Wasser. Zuckerhaltige Leckerli sind gerade für Zwerghamster keine gute Wahl. Die Portionen im Spiel sind keine Fütterungsanleitung.','For real hamsters, use suitable food for the species, small amounts of vegetables such as cucumber or courgette, and fresh water at all times. Avoid sugary treats, especially for dwarf hamsters. Game portions are not feeding instructions.'],
@@ -453,7 +485,7 @@ const words={
  houseLow:['Dein Hamster ist zu leicht. Gib ihm im Hamsterhaus eine kostenlose Portion.','Your hamster is too light. Give it a free ration in the hamster house.'],
  houseScaleHint:['Wiegen ist freiwillig. Füttern geht auch ohne Waage.','Weighing is optional. You can feed without using the scale.'],
  weightLight:['Zu leicht','Too light'],weightFine:['Im grünen Bereich','In the green zone'],weightHeavy:['Zu schwer','Too heavy'],
- houseExtras:['Mehr Futter und Infos','More food and information'],giveFeed:['Futter geben · kostenlos','Feed · free'],
+ houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
  houseFed:['Futter gegeben.','Fed your hamster.'],houseRested:['Ausgeruht.','Your hamster rested.'],
  retireSeparate:['Ausruhen gibt Kraft fürs nächste Rennen. Ruhestand ist etwas anderes: Dann bleibt dein Hamster im Haus und läuft keine Rennen mehr. Das ist freiwillig.','Rest gives your hamster energy for another race. Retirement is different: your hamster stays at home and no longer races. It is optional.'],
  house:['Hamsterhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
@@ -612,17 +644,16 @@ function updateRoster(){
  }
 }
 
-function scoreFor(name){return (read('scores',[]).find(e=>e[0]===identity(name))||['',0])[1];}
 function setupProgress(){
  updateRoster();
- const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=scoreFor(owner);
+ const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
  const existing=Number($('course').value);$('course').replaceChildren();
  for(let i=0;i<TRACKS.length;i++){
   const o=el('option',courseLabel(i)+(i>personal.unlocked?' 🔒':''));
   o.value=i;o.disabled=i>personal.unlocked;$('course').append(o);
  }
  $('course').value=existing<=personal.unlocked?existing:0;
- $('progress-note').textContent=one+': '+points+' '+t('points')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
+ $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
  $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=$('mode').value!=='duo';$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
@@ -640,7 +671,7 @@ function updateSetupTarget(){
  $('setup-target').textContent=[t('target')+': '+fmtGoal(targetTime(course,key,size)),idealLabel(course,size),...(best!=null?[t('best')+': '+fmt(best)]:[])].filter(Boolean).join(' · ');
 }
 const raceSound=RaceSound.create(), reduceRaceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0;
+let soundEnabled=read('sound',false)===true,confettiTimer,chimeNumber=0,pointNoticeUntil=0;
 raceSound.setEnabled(soundEnabled);
 function updateSoundToggle(){
  const b=$('race-sound'),label=t(soundEnabled?'soundOn':'soundOff');
@@ -669,8 +700,10 @@ function celebrateRace(){
 }
 function advanceWithRaceSound(p,dt,input){
  if(p.cpu||terminal(p)){advance(p,dt,input);return;}
- const was=RaceSound.snapshot(p);
+ const was=RaceSound.snapshot(p),obstacle={drop:p.drop,tunnel:p.tunnel,wheel:p.wheel,bridge:p.bridge};
  advance(p,dt,input);
+ const earned=collectRacePoint(obstacle,p);
+ if(earned){$('point-note').textContent='+1 · '+t(earned);$('point-note').hidden=false;pointNoticeUntil=elapsed+1.25;raceSound.play('point');}
  const cues=RaceSound.transitions(was,p);
  for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
 
@@ -787,7 +820,7 @@ function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!player
 function running(){return canControl()&&countdown<=0;}
 function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(duel?{duel}:{})});}
 function start(resume,restart=false){
- $('race-confetti').replaceChildren();chimeNumber=0;
+ $('race-confetti').replaceChildren();$('point-note').hidden=true;pointNoticeUntil=0;chimeNumber=0;
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
  const previousTrack=TRACK;
@@ -877,6 +910,11 @@ function refresh(){
  const startText=t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
  $('pause').hidden=done;$('pause').disabled=done||handoff;
+ const runner=players[duel?.turn??0],runnerHouse=houseEntry(runnerProfile(runner,duel?.turn??0));
+ const earned=runner.rewards?.length||0,txt=t('pointsShort')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned:'');
+ const badge=$('race-points');badge.hidden=done;if(badge.textContent!==txt)badge.textContent=txt;
+ badge.setAttribute('aria-label',t('tokens')+': '+RaceCare.balance(runnerHouse)+(earned&&!done?' +'+earned+' '+t('runPoints'):''));
+ if(done||handoff||elapsed>=pointNoticeUntil)$('point-note').hidden=true;
  setButtonHint($('pause'),t(paused?'resume':'pause'));
  $('pause').classList.toggle('is-paused',paused);
  const overlayText=handoff?t('passDevice')+' · '+players[duel.turn+1].name:done?(!winner?t(players.length===1?(players[0].failure==='water'?'drowned':'caught'):'fightOver'):players.length===1?t('finished')+' · '+fmt(winner.finished):players.every(p=>p.finished!==null)&&Math.abs(players[0].finished-players[1].finished)<.001?t('tie'):winner.name+' '+t('wins')):paused?t('paused'):countdown>0?startText:'';
@@ -895,9 +933,9 @@ function refresh(){
   const scores=new Map(read('scores',[]));
   for(const p of humans){
    const k=runnerProfile(p,players.indexOf(p)),finished=p.finished!==null&&!p.caught;
-   const gain=finished?2+(players.length>1&&p.finished===winner?.finished?1:0):0;
+   const gain=racePointGain(p,level,difficulty,courseLength);
+   if(gain)scores.set(k,(scores.get(k)||0)+gain);
    if(finished){
-    scores.set(k,(scores.get(k)||0)+gain);
     progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength));
    }
    const entry=houseEntry(k);
@@ -915,8 +953,9 @@ function refresh(){
    return humans.length===1?note:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note;
   });
   finishDetail.textContent=duel?target:target+' · '+result.join(' / ');
-  const p=humans[0],entry=houseEntry(runnerProfile(p,players.indexOf(p)));
-  $('finish-tokens').textContent=t('tokens')+': '+RaceCare.balance(entry);
+  const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
+  const gain=racePointGain(p,level,difficulty,courseLength);
+  $('finish-tokens').textContent='+'+gain+' '+t('pointGain')+' · '+t('tokens')+': '+RaceCare.balance(entry);
  }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t('out'):fmt(p.finished));}else finishDetail.textContent='';
  if(done&&!resultFocused){
   resultFocused=true;($('next-course').hidden?$('again'):$('next-course')).focus({preventScroll:true});
@@ -926,7 +965,7 @@ function refresh(){
 function showRank(){
  const list=$('duel-rank-list');
  const sorted=[...players].sort((a,b)=>(a.finished??Infinity)-(b.finished??Infinity));
- list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished)))));
+ list.replaceChildren(...sorted.map(p=>el('li',p.name+' · '+(p.finished===null?t('out'):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort'))));
 }
 function updateReplayMenu(reset=true){
  const pane=$('duel-spectator'),select=$('replay-select');
@@ -1099,7 +1138,7 @@ function renderDialog(k){
   const heading=el('h3',fur+' · '+t(doc.species));m.append(heading);
   const card=el('div',null,'house-status');m.append(card);
   const title=el('strong',t(retired?'retired':!available?'lock':state.weight<-2?'needsFood':state.energy<40?'houseNeedsRest':'houseReady'));
-  card.append(title);
+  card.append(title,el('small',t('tokens')+': '+RaceCare.balance(h),'house-points'));
   if(houseNotice){const notice=el('p',houseNotice);notice.setAttribute('role','status');card.append(notice);}
   if(retired)card.append(el('p',fur+' '+t('retireStory')));
   else if(!available)card.append(el('p',t('goldLocked')));
@@ -1117,6 +1156,7 @@ function renderDialog(k){
    b.onclick=()=>{
     const updated=RaceCare.feed(houseEntry(owner),fur,kind);if(!updated)return;
     houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':'houseFed');
+    const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
     setupProgress();renderDialog('house');
     (m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||m.querySelector('select')).focus();
    };
@@ -1136,7 +1176,7 @@ function renderDialog(k){
   const goScale=el('button',t('houseScale'));goScale.id='house-scale-open';
   goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(hasWeighed?'house-back':'weigh')).focus();};m.append(goScale);
   const extra=panel('house-extra-food','houseExtras');
-  extra.append(el('p',t('tokens')+': '+RaceCare.balance(h)));
+  extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
   if(!retired&&available){
    const other=el('div',null,'house-feeds');action(other,'mix','mix');action(other,'greens','greens');extra.append(other);
   }
@@ -1164,7 +1204,7 @@ function renderDialog(k){
  }
  if(k==='help'){p(t('stickHelp'));
   button('askAndy',()=>openGuide(players.length?level:Number($('course').value)));
-  p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('lengthHelp'));p(t('idealHelp'));
+  p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('pointsGuide'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
   const size=players.length?courseLength:lengthFor($('course-length').value);
   TRACKS.forEach((_,i)=>{const label=idealLabel(i,size,players[0]?.fur||$('hamster').value);if(label)list.append(el('li',courseLabel(i)+' · '+t(size)+' · '+label));});
@@ -1208,8 +1248,8 @@ document.addEventListener('fullscreenchange',()=>{
  if(!document.fullscreenElement&&raceFullscreenOwned){raceFullscreenOwned=false;chooseRaceView(false);}
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose});
 function render(){
  drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed);
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){

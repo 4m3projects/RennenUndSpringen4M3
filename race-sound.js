@@ -3,6 +3,7 @@ const RaceSound=(()=>{
  'use strict';
  const cues={
   count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
+  point:[[765,0,.08,'sine',.10],[920,.07,.07,'sine',.076]],
   step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
   climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
   land:[[114,0,.07,'triangle',.18,62]],
@@ -10,7 +11,9 @@ const RaceSound=(()=>{
   hide:[[365,0,.08,'sine',.15,190]],
   wheel:[[140,0,.07,'triangle',.12],[285,.055,.08,'triangle',.10]],
   raft:[[185,0,.08,'sine',.15],[130,.052,.11,'sine',.14]],
-  dive:[[1320,0,.16,'triangle',.13,590],[1150,.16,.13,'sine',.12,490]],
+  // Two falling, slightly raspy calls at the start of the dive.
+  dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
+    [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
@@ -22,7 +25,7 @@ const RaceSound=(()=>{
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
   land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
   wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
-  dive:[[0,.20,2500,.16]],
+  dive:[[0,.19,2800,.23],[.206,.21,2250,.19]],
  };
  function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
   let ctx=null,master=null,noise=null,enabled=false;

@@ -173,3 +173,11 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media(min-width:570px){
  .house-scale-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
 }
+#race-points{font-weight:760;white-space:nowrap;color:var(--fg)}
+#point-note{position:absolute;z-index:2;inset:auto auto 12px 12px;border-radius:99px;background:#144637;color:#fff;padding:6px 10px;font-size:.81rem;line-height:1.2;font-weight:780;pointer-events:none}
+#overlay:not([hidden])~#point-note{display:none}
+.house-points{font-weight:740;margin-block:3px 4px;color:var(--fg)}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus] #point-note{inset:auto auto max(56px,calc(env(safe-area-inset-bottom) + 52px)) max(8px,env(safe-area-inset-left))}
+ #game[data-race-result][data-race-focus] #overlay{padding-block-start:calc(max(6px,env(safe-area-inset-top)) + 58px)}
+}
