@@ -3,6 +3,7 @@ import re
 
 root = Path(__file__).parent
 html = (root / "hamsterrennen.html").read_text(encoding="utf-8")
+html = re.sub(r"<!-- GAME4M3-ONLINE:START -->.*?<!-- GAME4M3-ONLINE:END -->", "", html, flags=re.S)
 html = html.replace('<html lang="de">', '<html lang="de" data-offline="true">')
 html = html.replace('href="./"', 'href="https://4m3projects.github.io/rennen-und-springen/"')
 for filename in ("4m3-ui.css", "race.css"):

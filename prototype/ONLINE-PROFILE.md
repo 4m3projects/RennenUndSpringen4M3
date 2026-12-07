@@ -1,0 +1,13 @@
+# Hamsterrennen: Online-Rennen und Profile
+
+Hamsterrennen nutzt Game4M3 für geschlossene Räume mit zwei bis acht Plätzen. Die Spielleitung wählt Strecke, Länge und Schwierigkeitsgrad und teilt den Einladungslink. Alle Plätze müssen belegt sein, bevor die Spielleitung den gemeinsamen Countdown startet. Vor- und Rücklauf, Verstecke und Hindernisse bleiben lokale Simulation, keine autoritative Rangliste. Die Position der anderen wird im Abstand von einigen Sekunden übertragen. Für vergleichbare Läufe bekommen alle dieselben Lauf- und Kletterwerte, unabhängig von Figur und Pflegefortschritt. Die Wertungszeit zieht 0,50 Sekunden je Rennpunkt ab; ausgeschiedene Läufer stehen hinter den Zieleinläufen, mit ihrer zuletzt erreichten Position.
+
+- Die zustimmungsfreie lokale und Offline-Fassung ruft die API nicht auf. Einladungen im Fragment werden aus der Adresszeile entfernt. Eine Serververbindung braucht eine ausdrücklich bestätigte Schaltfläche beim Eröffnen, Beitreten oder Fortsetzen.
+- Geteilt werden nur kompakte Rennregeln, Uhrzeit, Zustände zur Anzeige und Endergebnisse. Der freiwillige Anzeigename und die Figurenkennung aus dem validierten Katalog werden mit dem unveränderten gemeinsamen AES-GCM-Helfer verschlüsselt. Kein Konto, keine Profil-ID, keine Fotos, keine Spielerliste vom Gerät, kein Chat, keine Pflegewerte, keine freien Texte auf der API. Der separate Schlüssel liegt nur im Einladungsfragment. Die Teilnehmenden können das gewählte Profil sehen; das ist keine Identitätsprüfung.
+- Rennen bleiben bei Neuladen im selben Tab fortsetzbar. Der Zeitplan pausiert dabei nicht. Mitspielende können ausscheiden, aber einen Platz kann man nicht neu vergeben; im Wartezimmer muss die Spielleitung gegebenenfalls abbrechen und neu anlegen.
+- Gäste quittieren die vollständige Ergebnisliste erst nach lokal gespeicherter Verarbeitung. Erst danach löscht die Spielleitung den Raum regulär; ausdrücklich abbrechen kann sie vorher. Die Serverregeln für Löschung und Inaktivität bleiben unverändert.
+- Protokoll und Datenschutzhinweise stehen im 4M3-Hauptprojekt. Der Servercode gehört nicht in das Repository. Für inkompatible Rennregeln die Einladungsversion anheben. Die drei gemeinsamen Online-Helfer unter `online/` werden unverändert aus Brettspiel4M3 übernommen.
+
+## Tests
+
+`node --test test-race.js test-sound.js test-online.js prototype/hamster-room-profiles.test.js` (für das Profil-Testskript den Pfad `GAME4M3_SHARED_DIR` auf `online/` setzen). Browserprüfung: `test-online-browser.cjs` mit Playwright gegen einen lokal bereitgestellten Checkout, standardmäßig Port 8942. Alle API-Aufrufe bleiben simuliert. Danach den bereitgestellten HTTPS-Einstieg mit zwei getrennten Browserprofilen und ausschließlich fiktiven Namen prüfen.

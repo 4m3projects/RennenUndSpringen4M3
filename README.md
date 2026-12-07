@@ -11,3 +11,7 @@ Die gewählte Touch-Steuerung bleibt auch im Querformat erhalten und lässt sich
 `node --test test-race.js test-sound.js` prüft die Spielregeln; `python3 build.py` erzeugt die autarke HTML-Datei. Ein lokaler statischer Webserver reicht für die Webversion.
 
 Dieses Repository ist die Quelle. Solange GitHub Pages hier nicht eigenständig ausliefert, liegt der gebaute öffentliche Stand unter `rennen-und-springen/` im [4M3-Hauptrepository](https://github.com/4m3projects/4m3projects.github.io). Bei Releases dort nur die statischen Laufzeitdateien spiegeln, nicht die Entwicklung duplizieren. Bei eigener GitHub-Pages-Auslieferung aus `main` kann der Spiegel nach geprüftem Umstieg entfallen.
+
+## Online-Rennen
+
+Im Browser „Online spielen“ wählen, einen Raum für zwei bis acht Personen eröffnen und den Einladungslink teilen. Jede Person läuft auf ihrem Gerät. Die Spielleitung startet nach dem Beitritt aller Spieler. Positionen werden ungefähr alle paar Sekunden aktualisiert; für die Wertung zählen Laufzeit minus 0,50 Sekunden je Rennpunkt und bei ausgeschiedenen Hamstern die Position. [Daten, Ablauf und Tests](prototype/ONLINE-PROFILE.md)

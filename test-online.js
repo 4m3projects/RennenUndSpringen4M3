@@ -1,0 +1,197 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {encode,decode,createController,timing}=require('./race-online.js');
+const config={level:5,length:'regular',difficulty:'hard'};
+const copy=x=>JSON.parse(JSON.stringify(x));
+function fakeRelay(){
+ let count=0, joined=0, id=1, deleted=false;
+ const messages=[], calls=[];
+ const makeError=(code,status=0,retryAfter=0)=>Object.assign(Error(code),{code,status,retryAfter});
+ function client() {
+  let s=null, next=1, offered=0;
+  let nextFault=null;
+  const status=()=>{if(deleted)throw makeError('game_or_access_unknown',404);
+    s.ready=joined===count;s.joined=joined;return {ready:s.ready,joined};};
+  const enter=(playerId,state)=>{
+   s={playerId,gameId:'test-room',joinKey:playerId===1?'join-secret':null,
+    token:'seat-secret-'+playerId,gameState:copy(state),receivedThrough:0,ackPending:false,pending:null};
+   status();return copy(s);
+  };
+  return {
+   getSession:()=>s&&copy(s),
+   async create(seats,state){calls.push('create');count=seats;return enter(++joined,state);},
+   async join(room,key,state){calls.push('join');assert.equal(room,'test-room');assert.equal(key,'join-secret');
+    return enter(++joined,state);},
+   async poll(){calls.push('poll');const current=status();
+    const available=messages.filter(m=>m.from!==s.playerId&&m.id>s.receivedThrough).slice(0,16);
+    if(available.length)offered=available.at(-1).id;
+    return {...current,messages:copy(available)};},
+   saveGameState(state){s.gameState=copy(state);},
+   queue(data,state){assert.equal(s.pending,null);
+    s.pending={data,clientSeq:next};s.gameState=copy(state);},
+   async sendPending(){
+    calls.push('send');status();
+    const prev=messages.find(m=>m.from===s.playerId&&m.clientSeq===s.pending.clientSeq);
+    if(prev)assert.equal(prev.data,s.pending.data);
+    else messages.push({id:id++,from:s.playerId,...s.pending});
+    if(nextFault){const e=nextFault;nextFault=null;throw e;}
+    next++;s.pending=null;
+   },
+   accept(n,state){assert.ok(n> s.receivedThrough && n<=offered);
+    s.gameState=copy(state);s.receivedThrough=n;s.ackPending=true;},
+   async ackReceived(){calls.push('ack');status();s.ackPending=false;},
+   async finish(){calls.push('finish');deleted=true;s=null;},
+   async abort(){calls.push('abort');deleted=true;s=null;},
+   clear(){calls.push('clear');s=null;},
+   failAfterNextSend(seconds){nextFault=makeError('rate_limited',429,seconds);}
+  };
+ }
+ return {client,messages,calls,inject: (from,data)=>messages.push({from,data,id:id++})};
+}
+test('wire is compact, validates bounds and does not project any private input',()=>{
+ const start={type:'start',startAt:1780000000000,seats:8,config:{...config,name:'Jens'},skin:'private'};
+ assert.deepEqual(decode(encode(start)),{type:'start',startAt:start.startAt,seats:8,config});
+ assert.match(encode({type:'ready',name:'Jens'}),/^h1:\["w"\]$/);
+ for(const raw of ['h1:bad','h2:["w"]','h1:["w","Alice"]','h1:["p",0,10001,0,0]',
+  'h1:["f",0,"out"]','h1:["p",0,1,1,9]','h1:["s",100,2,"0",0,0]',
+  'h1:["s",100,2,15,0,0]','h1:{"type":"ready"}']) assert.equal(decode(raw),null,raw);
+ assert.throws(()=>encode({type:'progress',x:10,y:2,elapsedMs:0,pose:'invalid'}),/race_invalid_message/);
+});
+test('eight-seat host, anonymous progress and persistent spectator state without live calls',async()=>{
+ const net=fakeRelay(), time={value:1780000000000}, now=()=>time.value;
+ const h=createController(net.client(),{now}), peers=Array.from({length:7},()=>{
+  const sdk=net.client();return {sdk,r:createController(sdk,{now})};
+ });
+ assert.equal((await h.step()).phase,'closed');
+ assert.equal(h.invitation(),null);
+ assert.deepEqual(net.calls,[]);
+ await h.create(8,{...config,profile:'Name'});
+ for(const p of peers)await p.r.join(h.invitation());
+ assert.equal(h.snapshot().canStart,false);
+ assert.throws(()=>h.start(),/race_not_ready/);
+ for(const p of peers)await p.r.step();
+ // Neither unrecognized packets nor a start from a guest changes the host state.
+ net.inject(2,encode({type:'start',startAt:now(),seats:8,config:{...config,level:2}}));
+ net.inject(4,'h1:["bad","profile data"]');
+ await h.step();
+ assert.equal(h.snapshot().canStart,true);
+ const start=h.start();
+ assert.equal(start,now()+timing.START_DELAY);
+ await h.step();
+ time.value+=timing.POLL_MS;
+ for(const p of peers) {
+  await p.r.step();assert.equal(p.r.snapshot().startAt,start);
+  assert.deepEqual(p.r.snapshot().config,config);
+  assert.equal(p.r.progress({elapsedMs:0,x:0,y:0,pose:'run'}),false);
+ }
+ time.value=start+1000;
+ assert.ok(h.progress({elapsedMs:1000,x:123.9,y:5.2,pose:'run',name:'Private'}));
+ assert.ok(h.progress({elapsedMs:1000,x:135.9,y:22.2,pose:'tunnel'}));
+ await h.step();
+ assert.ok(h.progress({elapsedMs:1001,x:137,y:22,pose:'tunnel'}));
+ await h.step();
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='progress').length,1);
+ await peers[0].r.step();
+ assert.deepEqual(peers[0].r.snapshot().runners[1],{progress:{elapsedMs:1000,x:136,y:22,pose:'tunnel'}});
+ // Stale movement, invalid poses, or a duplicate finish don't replace the display.
+ net.inject(1,encode({type:'progress',elapsedMs:0,x:1,y:0,pose:'run'}));
+ assert.ok(h.result(1100,'finished'));
+ await h.step();
+ time.value+=timing.POLL_MS;
+ await peers[0].r.step();
+ assert.deepEqual(peers[0].r.snapshot().runners[1].result,{elapsedMs:1100,outcome:'finished'});
+ assert.deepEqual(peers[0].r.snapshot().runners[1].progress,{elapsedMs:1000,x:136,y:22,pose:'tunnel'});
+ const resumed=createController(peers[0].sdk,{now});
+ const before=net.calls.length;
+ resumed.resume();
+ assert.equal(resumed.snapshot().seat,2);
+ assert.deepEqual(resumed.snapshot().runners,peers[0].r.snapshot().runners);
+ assert.equal(net.calls.length,before);
+ assert.equal(JSON.stringify(resumed.snapshot()).includes('secret'),false);
+ assert.equal(net.messages.filter(m=>m.data.includes('Private')).length,0);
+ await assert.rejects(h.finish(),/race_results_pending/);
+ await h.abort();
+ time.value+=timing.POLL_MS;
+ assert.equal((await resumed.step()).issue,'game_or_access_unknown');
+ assert.equal(resumed.snapshot().active,false);
+ assert.equal(peers[0].sdk.getSession(),null);
+});
+test('lost send response uses the exact saved message and honours Retry-After',async()=>{
+ const net=fakeRelay(), t={value:1780000000000}, now=()=>t.value;
+ const sdk=net.client(), h=createController(sdk,{now}), p=createController(net.client(),{now});
+ await h.create(2,config);
+ await p.join(h.invitation());await p.step();await h.step();h.start();
+ sdk.failAfterNextSend(43);
+ await h.step();
+ const pending=sdk.getSession().pending, requestCount=net.calls.length;
+ assert.equal(h.snapshot().retryAt,now()+43000);
+ t.value+=42999;await h.step();
+ assert.deepEqual(sdk.getSession().pending,pending);
+ assert.equal(net.calls.length,requestCount);
+ t.value++;await h.step();
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='start').length,1);
+ assert.equal(sdk.getSession().pending,null);
+});
+test('background polls less often and never sends cosmetic progress',async()=>{
+ const net=fakeRelay(), t={value:1780000000000}, now=()=>t.value;
+ const h=createController(net.client(),{now}), p=createController(net.client(),{now});
+ await h.create(2,config);await p.join(h.invitation());await p.step();await h.step();
+ t.value=h.start()+100;
+ assert.ok(h.progress({elapsedMs:100,x:20,y:10,pose:'climb'}));
+ await h.step({hidden:true}); // reliable start still sent
+ const polls=net.calls.filter(c=>c==='poll').length;
+ t.value+=timing.POLL_MS;
+ await h.step({hidden:true});
+ assert.equal(net.calls.filter(c=>c==='poll').length,polls);
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='progress').length,0);
+ h.stop();
+ await h.step();assert.equal(net.calls.filter(c=>c==='poll').length,polls);
+ h.leave();assert.equal(h.invitation(),null);
+});
+test('a participant can finish whilst awaiting a poll',async()=>{
+ const net=fakeRelay(), t={value:1780000000000}, now=()=>t.value;
+ const sdk=net.client(), originalPoll=sdk.poll;
+ let release;
+ sdk.poll=async()=>{
+  if(release!==false)await new Promise(r=>{release=r;});
+  return originalPoll();
+ };
+ release=false;
+ const h=createController(sdk,{now}), p=createController(net.client(),{now});
+ await h.create(2,config);await p.join(h.invitation());await p.step();await h.step();
+ t.value=h.start()+4000;release=null;
+ const polling=h.step();
+ // The reliable start is sent before polling; wait up to one event-loop tick
+ // for the pending poll and then finish without waiting for the network.
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(typeof release,'function');
+ assert.equal(h.result(3999,'finished'),true);
+ assert.equal(sdk.getSession().gameState.localResult.elapsedMs,3999);
+ release();await polling;
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='result').length,1);
+});
+
+test('a full eight-seat race retains terminal positions and waits for every delivery receipt',async()=>{
+ const net=fakeRelay(), t={value:1780000000000}, now=()=>t.value;
+ const players=Array.from({length:8},()=>createController(net.client(),{now}));
+ const [host,...guests]=players;
+ const pump=async(list,count=1)=>{for(let i=0;i<count;i++){for(const r of list)await r.step();t.value+=2500;}};
+ await host.create(8,config);
+ for(const r of guests)await r.join(host.invitation());
+ await pump(players,3);assert.equal(host.snapshot().canStart,true);
+ t.value=host.start();await pump(players,3);
+ for(let i=0;i<8;i++){
+  const out=i===7;
+  assert.ok(players[i].result(5300+i*100,out?'out':'finished',{x:out?317:2200,points:i}));
+ }
+ await pump(players,1);await assert.rejects(host.finish(),/race_results_pending/);
+ await pump(players.slice(0,7),6);
+ assert.equal(host.snapshot().allResults,true);
+ assert.equal(host.snapshot().canFinish,false);
+ assert.deepEqual(host.snapshot().runners[8].result,{elapsedMs:6000,outcome:'out',x:317,points:7});
+ await pump(players,6);
+ assert.ok(guests.every(r=>r.snapshot().allResults&&r.snapshot().receiptSent));
+ assert.equal(host.snapshot().canFinish,true);
+ await host.finish();assert.ok(net.calls.includes('finish'));
+});

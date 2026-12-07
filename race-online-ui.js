@@ -1,0 +1,265 @@
+/* Hamsterrennen browser adapter. Only confirmed actions enter the relay. */
+'use strict';
+const HamsterOnlineUI=(()=>{
+ const PAGE='https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html';
+ const KEY='4m3-hamster-online-run-v2';
+ const text={
+  online:['Online spielen','Play online'],resume:['Online-Rennen fortsetzen','Resume online race'],
+  title:['Online-Rennen','Online race'],setup:['Rennen eröffnen','Create race'],join:['Online beitreten','Join online'],
+  seats:['Spielerzahl','Number of players'],name:['Name für dieses Rennen (optional)','Name for this race (optional)'],
+  profile:['Eigene 4M3-Spielfigur mitgeben','Share my 4M3 profile picture'],invite:['Einladungslink','Invitation link'],
+  copy:['Einladung kopieren','Copy invitation'],copied:['Link kopiert.','Link copied.'],
+  send:['Einladung teilen','Share invitation'],paste:['Einladung einfügen','Paste invitation'],options:['Strecke und Schwierigkeit legst du vorher auf der Spielseite fest.','Pick the course and difficulty on the game page first.'],
+  notice:['Ihr lauft gleichzeitig, jede Person auf ihrem Gerät. Ein Konto ist nicht nötig. Name und gewählte Profilfigur sehen nur Mitspielende; beides wird verschlüsselt übertragen. Teilt die Einladung nur mit der Gruppe.','Everyone races at the same time on their own device. You do not need an account. Only the other players see your name and selected character; both are encrypted. Share the invitation only with your group.'],
+  privacy:['Datenschutzhinweis zu Game4M3','Game4M3 privacy notice'],
+  fair:['Alle laufen mit gleich schnellen Hamstern. Nutzt die automatische Gerätezeit. Zwischenstände können ein paar Sekunden verzögert sein.','All hamsters run at the same speed. Use automatic device time. Progress can be a few seconds behind.'],
+  waiting:['Warte auf die anderen …','Waiting for the others …'],
+  start:['Rennen starten','Start race'],leave:['Rennen verlassen','Leave race'],abort:['Raum für alle schließen','Close room for everyone'],
+  leaveAsk:['Wenn du gehst, bleibt dein Platz belegt. Ein angefangener Lauf wird als ausgeschieden gewertet.','If you leave, your seat stays occupied. A run that has already started counts as withdrawn.'],
+  abortAsk:['Damit brichst du das Rennen für alle ab.','This cancels the race for everyone.'],
+  confirm:['Jetzt bestätigen','Confirm'],back:['Zurück','Back'],you:['Du','You'],seat:['Platz','Seat'],player:['Spieler','Player'],
+  error:['Die Verbindung ist gestört. Wir versuchen es erneut.','Connection interrupted. Retrying.'],
+  gone:['Das Online-Rennen ist nicht mehr verfügbar.','This online race is no longer available.'],
+  invalid:['Die Einladung ist ungültig oder stammt aus einer anderen Spielversion.','The invitation is invalid or from a different game version.'],
+  failed:['Der Server hat den Raum nicht bestätigt. Nichts wurde automatisch wiederholt.','The server did not confirm the room. Nothing was retried automatically.'],
+  openRoom:['In diesem Tab ist schon ein Raum gespeichert. Setze ihn fort oder verlasse ihn zuerst.','This tab already has a saved room. Resume or leave it first.'],
+  done:['Ergebnis','Results'],out:['Ausgeschieden','Out'],points:['Punkte','points'],
+  adjusted:['Wertungszeit','Adjusted time'],raw:['Laufzeit','Run time'],updating:['Zwischenstand','Latest positions'],
+  receipt:['Ergebnis wird an alle übermittelt …','Delivering results to everyone …'],
+  closed:['Raum geschlossen. Das Ergebnis bleibt hier sichtbar.','Room closed. The results are still shown here.'],
+  waitingResults:['Dein Lauf ist vorbei. Warte auf die Ergebnisse der anderen.','Your run has ended. Waiting for the other results.'],
+  resetRoom:['Zum Menü','Back to menu'],leavePending:['Dein Ausscheiden wird zuerst übermittelt.','Sending your withdrawal first.']
+ };
+ const colors=['Flocke','Pünktchen','Kiesel','Ähre'];
+ function create(h){
+  if(location.protocol==='file:'||!globalThis.isSecureContext||!globalThis.crypto?.subtle||!window.HamsterOnlineEnabled)return null;
+  const $=h.get,el=h.element,S=(k)=>text[k][h.lang()==='en'?1:0];
+  const relay=Game4M3Relay.createClient({storageKey:Game4M3Relay.sessionKey('hamsterrennen-v2')});
+  let controller=null,view=null,busy=false,pending=false,openKind='',dialogRefs=null,quitAfter=false,finishRetry=0,ended=false;
+  let invited=null, invalid=false, overlayKey='', boardKey='', roomId=null;
+  const OFF='hamster-online=';
+  if(location.hash.startsWith('#'+OFF)){
+   invited=location.hash;history.replaceState(null,'',location.pathname+location.search);
+  }
+  function adapter(figureIds=[]){
+   return HamsterRoomProfiles.create({profiles:Game4M3Profiles,invites:Game4M3Invite,figureIds,levelCount:h.trackCount});
+  }
+  if(invited&&!adapter().parseInvite(invited)){invalid=true;invited=null;}
+  const saved=()=>relay.getSession();
+  const available=()=>!!saved();
+  const ends=()=>view?.allResults||ended;
+  const person=seat=>{const p=view?.profiles?.[seat];return {name:p?.name||S('player')+' '+seat,figure:p?.figure||''};};
+  const page=()=>{const u=new URL(PAGE);u.searchParams.set('lang',h.lang());return u.href;};
+  const notice=()=>{const a=el('a',S('privacy'));a.href=Game4M3Invite.privacyUrl(h.lang());a.target='_blank';a.rel='noopener noreferrer';return a;};
+  const btn=(label,fn,primary=false)=>{const b=el('button',S(label),primary?'primary':null);b.type='button';b.onclick=fn;return b;};
+  const describe=c=>c?h.describe(c):'';
+  function updateEntry(){
+   $('online-option').hidden=false;$('online-option').disabled=false;$('online-option').textContent=S('online');
+   $('online-resume').hidden=!available();$('online-resume').textContent=S('resume');
+  }
+  function open(kind='entry'){
+   openKind=kind;dialogRefs=null;h.dialog();
+  }
+  function build(kind,m,title){
+   title.textContent=S('title');dialogRefs=null;
+   if(kind==='close'){
+    m.append(el('p',S(view?.seat===1?'abortAsk':'leaveAsk')));
+    m.append(btn('confirm',async e=>{e.currentTarget.disabled=true;await exitOnline();if(e.currentTarget.isConnected)e.currentTarget.disabled=false;},true));
+    return;
+   }
+   if(kind==='room'){
+    if(!view||ended){m.append(el('p',S('gone')),btn('resetRoom',()=>{h.closeDialog();updateEntry();},true));return;}
+    const summary=el('p',describe(view.config)),status=el('p');status.setAttribute('role','status');
+    const list=el('ul',null,'online-seats');m.append(summary,status,list);
+    let controls=null;
+    if(view.seat===1){
+     const label=el('label',S('invite')),input=el('input');input.type='text';input.readOnly=true;input.value=controller.invitationLink(page());label.append(input);
+     const copy=btn('copy',async()=>{try{await navigator.clipboard.writeText(input.value);status.dataset.copied='yes';status.textContent=S('copied');}catch{input.focus();input.select();}});
+     const actions=el('div',null,'actions');actions.append(copy);
+     if(navigator.share)actions.append(btn('send',()=>navigator.share({title:S('title'),url:input.value}).catch(()=>{})));
+     m.append(label,actions);
+     controls=btn('start',()=>{try{controller.start();adopt(controller.snapshot());}catch{status.textContent=S('waiting');}},true);
+     m.append(controls);
+    }
+    m.append(btn(view.seat===1?'abort':'leave',()=>open('close')));
+    dialogRefs={list,status,controls,labels:''};paintLobby();return;
+   }
+   const parsed=invited?adapter().parseInvite(invited):null, continuing=openKind==='resume';
+   const list=el('div',null,'online-entry');
+   list.append(el('p',S('notice')),el('p',S('fair')),notice());
+   if(invalid)list.append(el('p',S('invalid')));
+   if(parsed)list.append(el('p',describe({level:parsed.rules[1],length:parsed.rules[2],difficulty:parsed.rules[3]})+' · '+parsed.rules[4]+' '+S('seats')));
+   else if(!continuing)list.append(el('p',S('options')));
+   const status=el('p');status.setAttribute('role','status');
+   const p=h.selected();
+   const label=el('label',S('name')),name=el('input');name.id='online-name';name.type='text';name.maxLength=26;name.autocomplete='off';name.value=p.name||'';label.append(name);
+   const pick=el('label',null,'online-profile'),check=el('input');check.type='checkbox';check.id='online-profile';check.checked=!!p.figure;pick.append(check,document.createTextNode(S('profile')));
+   const count=el('select');count.id='online-seats';for(let i=2;i<=8;i++){const o=el('option',String(i));o.value=String(i);count.append(o);}
+   count.value=String(h.defaultCount());
+   const amounts=el('label',S('seats'));amounts.append(count);
+   if(!continuing){list.append(label);if(p.figure)list.append(pick);if(!parsed)list.append(amounts);}
+   const go=btn(continuing?'resume':parsed?'join':'setup',async()=>{
+    go.disabled=true;status.textContent=S('waiting');
+    try{await connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));}
+    catch(e){status.textContent=S(e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed');}
+    finally{go.disabled=false;}
+   },true);
+   go.id='online-connect';
+   const actions=el('div',null,'actions');actions.append(go);
+   if(!continuing&&!parsed){
+    const l=el('label',S('paste')),i=el('input');i.type='url';i.maxLength=2000;i.id='online-invite';l.append(i);
+    const paste=btn('join',()=>{const exact=adapter().scanInvite(i.value.trim(),[PAGE]);if(!exact){status.textContent=S('invalid');return;}invited=new URL(i.value.trim()).hash;invalid=false;open('entry');});
+    list.append(actions,l,paste);
+   }else list.append(actions);
+   if(available()&&!continuing)list.append(btn('resume',()=>open('resume')));
+   if(available()&&continuing)list.append(btn('leave',()=>{if(controller?.snapshot().active){open('close');return;}relay.clear();forgetRun();h.closeDialog();updateEntry();}));
+   list.append(status);m.append(list);
+  }
+  function paintLobby(){
+   if(!dialogRefs||!view||openKind!=='room'||!h.dialogOpen())return;
+   const {list,status,controls}=dialogRefs;
+   if(!status.dataset.copied||view.issue)status.textContent=view.issue?S('error'):view.joined+' / '+view.seats+' · '+S('waiting');
+   if(controls)controls.disabled=!view.canStart||busy;
+   const data=Array.from({length:view.joined},(_,i)=>person(i+1));
+   const key=JSON.stringify(data)+h.lang();
+   if(key===dialogRefs.labels)return;dialogRefs.labels=key;
+   list.replaceChildren(...data.map((p,i)=>{
+    const l=el('li');l.append(h.badge(p.name,p.figure),document.createTextNode((i+1)+'. '+p.name+(i+1===view.seat?' · '+S('you'):'')));return l;
+   }));
+  }
+  async function connect(parsed,resume,profile,count){
+   if(busy||pending)return;
+   if(available()&&!resume)throw Error('room_already_open');
+   pending=true;
+   try{
+    const catalog=await h.catalog();
+    const figures=Object.keys(catalog||{}).filter(id=>h.figureFile(catalog[id]?.file));
+    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures)});
+    roomId=null;view=null;ended=false;quitAfter=false;overlayKey='';boardKey='';
+    const next=resume?controller.resume():parsed?await controller.join(parsed,profile):await controller.create(count,h.config(),profile);
+    if(!resume)forgetRun();
+    invited=null;invalid=false;
+    adopt(next);
+    if(next.phase==='lobby')open('room');
+   }finally{pending=false;updateEntry();}
+  }
+  function loadRun(startAt){
+   try{const a=JSON.parse(sessionStorage.getItem(KEY));return a?.startAt===startAt&&a.gameId===roomId?a:null;}catch{return null;}
+  }
+  function forgetRun(){try{sessionStorage.removeItem(KEY);}catch{}}
+  function save(p,elapsed){
+   if(!view?.startAt||!roomId)return;
+   try{sessionStorage.setItem(KEY,JSON.stringify({startAt:view.startAt,gameId:roomId,p,elapsed}));}catch{}
+  }
+  function adopt(next){
+   if(!next.active){
+    if(view?.allResults){ended=true;}
+    else if(view){ended=true;if(h.active())h.exit();open('gone');}
+    updateEntry();return;
+   }
+   view=next;roomId=saved()?.gameId??roomId;
+   if(view.startAt&&!h.active()){
+    if(h.dialogOpen())h.closeDialog();
+    h.start(view,person(view.seat),colors[(view.seat-1)%colors.length],loadRun(view.startAt));
+   }
+   paintLobby();
+  }
+  async function tick(){
+   if(!controller||busy||pending||ended)return;
+   busy=true;
+   try{
+    const next=await controller.step({hidden:document.hidden});
+    adopt(next);
+    if(!next.active)return;
+    const withdrawalSent=next.seat!==1&&quitAfter&&next.localResult&&!saved()?.pending&&saved()?.gameState?.resultQueued;
+    if(next.canFinish&&Date.now()>=finishRetry){try{await controller.finish();ended=true;forgetRun();}catch{finishRetry=Date.now()+6000;}}
+    if(withdrawalSent)quitAfter=false;
+   }finally{busy=false;paintLobby();}
+  }
+  function clear(){view=null;controller=null;ended=false;quitAfter=false;roomId=null;forgetRun();updateEntry();}
+  async function exitOnline(){
+   if(busy||pending)return;
+   if(!view||ended){if(available())relay.clear();h.closeDialog();h.exit();clear();return;}
+   if(view.seat===1){
+    pending=true;
+    try{if(view.canFinish)await controller.finish();else await controller.abort();clear();h.closeDialog();h.exit();}
+    catch{open('room');}finally{pending=false;}
+   }else if(view.startAt&&h.active()&&!view.allResults){
+    quitAfter=true;h.withdraw();h.closeDialog();
+   }else{
+    if(view.allResults&&!view.receiptSent){h.closeDialog();return;}
+    controller.leave();clear();h.closeDialog();h.exit();
+   }
+  }
+  function rows(selfX){
+   if(!view)return[];
+   return Array.from({length:view.seats},(_,i)=>{
+    const seat=i+1,own=seat===view.seat,r=own?{result:view.localResult,progress:{x:selfX}}:view.runners[seat]||{},p=person(seat);
+    return {seat,own,...p,result:r.result,progress:r.progress,x:r.result?.x??r.progress?.x??0};
+   });
+  }
+  function ghosts(track,elapsed,ownX){
+   const sorted=rows(ownX).sort((a,b)=>Number(a.result?.outcome==='out')-Number(b.result?.outcome==='out')||b.x-a.x||a.seat-b.seat);
+   return sorted.filter(r=>!r.own&&(r.progress||r.result)).map(r=>{
+    const f=r.progress||{};
+    return {name:r.name,fur:colors[(r.seat-1)%colors.length],bib:r.seat,place:sorted.indexOf(r)+1,x:Math.min(track.finish,r.x),y:r.result?0:f.y??0,elapsed,face:1,step:elapsed*15,climb:f.pose==='climb'?0:-1,drop:f.pose==='drop'?0:-1,tunnel:f.pose==='tunnel'?0:-1,wheel:f.pose==='wheel'?0:-1,bridge:f.pose==='raft'?0:-1,hidden:f.pose==='hide'&&!r.result,moving:!r.result,ghostOut:r.result?.outcome==='out'};
+   });
+  }
+  function paint(p,track){
+   if(!view)return;
+   const rs=rows(p.x),done=!!view.localResult||quitAfter,all=view.allResults;
+   const live=rs.slice().sort((a,b)=>Number(a.result?.outcome==='out')-Number(b.result?.outcome==='out')||b.x-a.x||a.seat-b.seat);
+   const pct=x=>Math.round(Math.max(0,Math.min(x,track.finish))/track.finish*100)+' %';
+   const status=$('online-race-status');
+   status.hidden=!view.issue||ended||done;
+   const note=view.issue&&!ended&&!done?S('error'):'';
+   if(status.textContent!==note)status.textContent=note;
+   const compare=$('race-compare');
+   compare.hidden=done||!view.startAt;
+   const labels=live.map((r,i)=>[r,r.result?.outcome==='out'?'×':i+1,pct(r.x)]);
+   const next=JSON.stringify(labels.map(([r,n,perc])=>[r.seat,r.name,r.figure,n,perc]))+h.lang();
+   if(next!==boardKey){
+    boardKey=next;
+    compare.replaceChildren(...labels.map(([r,n,perc])=>{
+     const node=el('span'),strong=el('strong');strong.append(h.badge(r.name,r.figure),document.createTextNode(n+'. '+r.name));
+     node.append(strong,el('small',(r.own?S('you')+' · ':'')+perc));return node;
+    }));
+   }
+   if(!done)return;
+   $('overlay').hidden=false;$('again').hidden=true;$('next-course').hidden=true;$('finish-care').hidden=true;
+   $('finish-exit').hidden=!ended&&(view.seat===1?!all||!view.canFinish:!view.receiptSent);
+   $('overlay-text').textContent=all?S('done'):quitAfter?S('leavePending'):S('waitingResults');
+   const ready=ended||(view.seat===1?view.canFinish:view.receiptSent);
+   $('finish-detail').textContent=all&&!ready?S('receipt'):all&&ended?S('closed'):view.issue&&!ended?S('error'):'';
+   $('finish-exit').textContent=S('resetRoom');
+   $('duel-rank').hidden=!all;
+   if(!all)return;
+   const result=rs.map(r=>({...r,adjusted:r.result.outcome==='out'?Infinity:Math.max(10,r.result.elapsedMs-(r.result.points||0)*500)}))
+    .sort((a,b)=>a.adjusted-b.adjusted||((!Number.isFinite(a.adjusted)&&!Number.isFinite(b.adjusted))?(b.x-a.x||(b.result.points||0)-(a.result.points||0)):0)||a.seat-b.seat);
+   const key=JSON.stringify(result)+h.lang();if(key===overlayKey&&$('duel-rank-list').children.length)return;overlayKey=key;
+   let place=0,previous=-1;
+   $('duel-rank-list').replaceChildren(...result.map((r,i)=>{
+    if(!Number.isFinite(r.adjusted)||r.adjusted!==previous)place=i+1;previous=r.adjusted;
+    const li=el('li');li.value=place;
+    const title=el('strong');title.append(h.badge(r.name,r.figure),document.createTextNode(r.name));li.append(title);
+    li.append(el('small',(Number.isFinite(r.adjusted)?S('adjusted')+' '+h.format(r.adjusted/1000)+' · '+S('raw')+' '+h.format(r.result.elapsedMs/1000):S('out')+' · '+pct(r.x))+' · '+(r.result.points||0)+' '+S('points')));
+    return li;
+   }));
+  }
+  function report(p,elapsed,track,points){
+   if(!view||ended||view.localResult||!view.startAt)return;
+   const ms=Math.min(1200000,Math.max(0,Math.round((p.finished??elapsed)*1000)));
+   if(p.caught||p.finished!==null||elapsed>=1200){
+    controller.result(ms,p.caught||p.finished===null?'out':'finished',{x:Math.min(10000,Math.max(0,Math.round(p.caught?(p.failedAt||p.x):p.x))),points});
+   }else{
+    const pose=p.hidden?'hide':p.tunnel>=0?'tunnel':p.wheel>=0?'wheel':p.bridge>=0?'raft':p.climb>=0?'climb':p.drop>=0?'drop':'run';
+    controller.progress({elapsedMs:ms,x:Math.min(10000,Math.max(0,Math.round(p.x))),y:Math.max(-400,Math.min(400,p.y)),pose});
+   }
+  }
+  $('online-resume').onclick=()=>open(view?.phase==='lobby'&&!ended?'room':'resume');
+  updateEntry();if(invited||invalid)queueMicrotask(()=>open('entry'));
+  setInterval(()=>{tick().catch(()=>{});},280);
+  return {open,build:(m,title)=>openKind==='gone'?(title.textContent=S('title'),m.append(el('p',S('gone')),btn('resetRoom',()=>{clear();h.closeDialog();}))):build(openKind,m,title),updateEntry,save,roomOpen:()=>!!view?.active&&!ended,clock:()=>view?.startAt??0,ghosts,paint,report,exit:exitOnline,hasResults:ends};
+ }
+ return {create};
+})();

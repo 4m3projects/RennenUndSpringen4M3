@@ -1098,6 +1098,7 @@ function advanceWithRaceSound(p,dt,input){
 
 }
 function translate(){
+ online?.updateEntry();
  updateSoundToggle();
  document.documentElement.lang=lang;$('language').value=lang;document.title=t('title')+' | RennenUndSpringen4M3';
  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));
@@ -1216,8 +1217,10 @@ $('race-exit').onclick=e=>openDialog('end',e);
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
-function save(){if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
+function save(){if(mode==='online'){if(players[0])online?.save(players[0],elapsed);return;}if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
 function start(resume,restart=false){
+ if(mode!=='online'&&online?.roomOpen()){online.open('room');return;}
+ if(!resume&&$('mode').value==='online'&&online){online.open('entry');return;}
  $('race-confetti').replaceChildren();$('point-note').hidden=true;$('point-note-opponent').hidden=true;pointNoticeUntil=[0,0];chimeNumber=0;
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
@@ -1290,7 +1293,7 @@ function updateBoardPlayers(done,handoff){
  if(second)lanes.push([second,1,$('board-opponent-name'),$('race-points-opponent'),$('point-note-opponent')]);
  lanes.forEach(([p,index,title,badge,note],lane)=>{
   const role=p.cpu?t('boardComputer'):mode==='cpu'?t('boardYou'):duel?t('boardTurn'):lane||second&&!second.cpu?t('player')+' '+(lane+1):t('boardYou');
-  const label=(duel&&racePlace?t('place')+' '+racePlace+' · ':role+' · ')+p.name+(p.fur!==p.name?' ('+p.fur+')':'');
+  const label=(duel&&racePlace?t('place')+' '+racePlace+' · ':role+' · ')+p.name+((p.onlineLook||p.fur)!==p.name?' ('+(p.onlineLook||p.fur)+')':'');
   const badgeKey=label+'|'+(p.cpu?'computer':p.figure||'');
   if(title.dataset.label!==badgeKey){title.dataset.label=badgeKey;title.replaceChildren(profileBadge(p.name,p.figure,p.cpu),document.createTextNode(label));}
   badge.hidden=p.cpu;
@@ -1311,7 +1314,7 @@ function refresh(){
  const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
  $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty,courseLength)));
- $('progress').value=(duel?players[duel.turn].x:Math.max(...players.map(p=>p.x)))/TRACK.finish;
+ $('progress').value=players[duel?.turn??0].x/TRACK.finish;
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
@@ -1319,6 +1322,26 @@ function refresh(){
   const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
+ if(mode==='online'){
+  const p=players[0],done=terminal(p);
+  $('race-target').hidden=false;$('pause').hidden=true;$('continue').hidden=true;
+  $('finish-care').hidden=true;$('next-course').hidden=true;$('again').hidden=true;
+  $('andy-after').hidden=true;$('pass-device').hidden=true;$('duel-turn').hidden=true;
+  $('finish-exit').hidden=true;$('duel-rank').hidden=true;$('board-opponent').hidden=true;
+  $('overlay').hidden=!done&&countdown<=0;
+  $('overlay').classList.toggle('start-count',!done&&countdown>0);
+  $('count-go').hidden=goTimer<=0;
+  if(!done){
+   const label=countdown>0?t('startIn')+' '+Math.ceil(countdown):'';
+   if($('overlay-text').textContent!==label)$('overlay-text').textContent=label;
+   $('finish-detail').textContent='';
+  }
+  updateBoardPlayers(done,false);
+  $('race-points').textContent=t('roundPoints')+': '+racePointGain(p,level,difficulty,courseLength);
+  online.paint(p,TRACK);
+  return;
+ }
+ $('race-target').hidden=false;$('online-race-status').hidden=true;
  const handoff=needsHandoff();
  $('pass-device').hidden=!handoff;
  $('duel-turn').hidden=!duel;
@@ -1331,6 +1354,7 @@ function refresh(){
  const rules=duel?[level,difficulty,courseLength]:null,{leaders}=done?raceStandings(players,rules):{leaders:[]},winner=leaders[0];
  $('finish-care').hidden=!done;
  $('overlay').hidden=!done&&!handoff&&!paused&&countdown<=0;$('continue').hidden=done||handoff||!paused;$('again').hidden=!done;$('finish-exit').hidden=!done;$('next-course').hidden=true;
+ $('finish-exit').textContent=t('end');
  $('overlay').classList.toggle('start-count',!done&&!paused&&countdown>0);
  const startText=(duel?players[duel.turn].name+' · ':'')+t('startIn')+' '+Math.ceil(countdown);
  const go=$('count-go');go.hidden=goTimer<=0;
@@ -1457,6 +1481,33 @@ function inputFor(i){
 function frame(now){
  if(stickPointer!==null)checkThumbstickOrientation();
  const dt=last?Math.min(.035,(now-last)/1000):0;last=now;
+ if(mode==='online'&&players[0]){
+  const p=players[0],startAt=online.clock(),nowMs=Date.now();
+  const prior=countdown;
+  countdown=Math.max(0,(startAt-nowMs)/1000);
+  if(countdown>0){
+   const n=Math.ceil(countdown);if(n!==chimeNumber&&n<=3){chimeNumber=n;raceSound.play('count');}
+  }else if(prior>0){taps.forEach(a=>a.clear());goTimer=.6;raceSound.play('go');}
+  else goTimer=Math.max(0,goTimer-dt);
+  if(countdown<=0&&!terminal(p)){
+   const target=Math.min(1200,Math.max(elapsed,(nowMs-startAt)/1000));
+   // Room time does not pause on a slow frame or when a tab loses focus.
+   // Time missed while suspended is simulated with neutral controls.
+   const neutral=document.hidden||$('dialog').open;
+   let budget=180;
+   while(elapsed+.07<target&&budget-->0&&!terminal(p)){
+    const step=Math.min(.05,target-elapsed);elapsed+=step;advance(p,step,{});
+   }
+   if(!terminal(p)&&elapsed<target&&target-elapsed<=.071){
+    const step=Math.min(.04,target-elapsed);elapsed+=step;
+    advanceWithRaceSound(p,step,neutral?{}:inputFor(0));
+   }
+   if(elapsed>=1200&&!terminal(p)){p.caught=true;p.failedAt=p.x;}
+   if(elapsed-savedAt>.6||terminal(p)){save();savedAt=elapsed;}
+  }
+  if(countdown<=0)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength));
+  refresh();render();requestAnimationFrame(frame);return;
+ }
  if(canControl()&&countdown>0){
   const count=Math.ceil(countdown);if(chimeNumber!==count){chimeNumber=count;raceSound.play('count');}countdown=Math.max(0,countdown-dt);if(countdown===0){raceSound.play('go');chimeNumber=0;}if(countdown===0){goTimer=.6;taps.forEach(s=>s.clear());}
   refresh();
@@ -1476,19 +1527,19 @@ function keyFor(code){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusRace()&&!document.fullscreenElement&&!$('dialog').open){e.preventDefault();openDialog('end');return;}const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
 document.addEventListener('keyup',e=>{const k=keyFor(e.code);if(k)inputs[k[0]].delete(k[1]+':'+e.code)});
-function away(){clearInputs();if(canControl()){paused=true;refresh();}save();}
+function away(){clearInputs();if(mode==='online'){save();return;}if(canControl()){paused=true;refresh();}save();}
 addEventListener('blur',away);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
 $('difficulty').onchange=()=>{write('difficulty',difficultyFor($('difficulty').value));updateSetupTarget();};
 $('course').onchange=updateSetupTarget;
 $('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
 $('duel-count').onchange=()=>{write('duel-count',setupCount());setupGuests();defaultDuelNames();translate();};
-$('mode').onchange=()=>{write('mode',$('mode').value);setupGuests();defaultDuelNames();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
+$('mode').onchange=()=>{if($('mode').value!=='online')write('mode',$('mode').value);setupGuests();defaultDuelNames();translate()};$('hamster').onchange=()=>{write('hamster',$('hamster').value);setupProgress();};$('hamster2').onchange=()=>{write('hamster2',$('hamster2').value);setupProgress();};
 for(const id of ['name1','name2'])$(id).oninput=()=>manualName($(id));
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
 function raceAgain(course){start({mode,level:course,difficulty:$('difficulty').value,courseLength,players:players.map(p=>({...racer(p.name,p.cpu,p.fur),owner:p.owner,figure:p.figure})),elapsed:0},true);}
 $('again').onclick=()=>raceAgain(level);
-$('finish-exit').onclick=leaveRace;
+$('finish-exit').onclick=()=>mode==='online'?online.exit():leaveRace();
 function resetGame(){
  const prefix='rennen4m3:',keep=new Set(['lang','theme','sound','touch-control','view']);
  try{
@@ -1505,10 +1556,14 @@ function resetGame(){
 }
 function leaveRace(){
  // Leaving the finished race is explicit; restarting or advancing keeps the current view.
+ const wasOnline=mode==='online';
  clearInputs();
- players=[];duel=null;write('current',null);
- $('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;$('resume').hidden=true;
- syncTouch();exitRaceFullscreen();
+ players=[];duel=null;mode='solo';
+ if(!wasOnline)write('current',null);
+ $('game').hidden=true;$('part-actions').hidden=true;$('setup').hidden=false;
+ $('resume').hidden=!validResume(read('current',null));
+ $('race-compare').hidden=true;$('duel-spectator').hidden=true;
+ $('online-race-status').hidden=true;syncTouch();exitRaceFullscreen();
  if($('dialog').open)$('dialog').close();
  setupProgress();$('setup-form').querySelector('button').focus();
 }
@@ -1596,7 +1651,7 @@ function drawScale(picture,fur,weighed,state,current){
  c.textAlign='left';
 }
 
-function openDialog(k,e){if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
+function openDialog(k,e){if(k==='end'&&mode==='online'){online.open('close');return;}if(k==='end'&&players.length&&players.every(terminal)){leaveRace();return;}trigger=e?.currentTarget||document.activeElement;clearInputs();save();renderDialog(k);$('dialog').showModal();$('close').focus();}
 $('dialog').addEventListener('close',()=>{
  if($('dialog').open)return;
  disposeExample();disposeExample=()=>{};
@@ -1614,7 +1669,9 @@ function renderDialog(k){
  disposeExample();disposeExample=()=>{};
  clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
- dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();$('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
+ dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();
+ if(k==='online'){online?.build(m,$('modal-title'));return;}
+ $('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
  if(k==='people'){
   const input=$(nameId(personSlot)),profiles=localProfiles(),active=currentPerson(input,profiles),used=namesInUse(personSlot);
@@ -1905,6 +1962,23 @@ function render(){
   });
   lastReplayDraw=elapsed;
  }
+ if(mode==='online'){
+  const one=players[0],ghosts=online.ghosts(TRACK,elapsed,one.x);
+  drawRace(view,TRACK,level,[{...one,fur:one.onlineLook||one.fur}],elapsed,ghosts);
+  const picker=$('replay-select'), prior=picker.value;
+  const opts=ghosts.map(g=>String(g.bib)).sort().join(',');
+  if(opts!==picker.dataset.onlineSeats){
+   picker.dataset.onlineSeats=opts;
+   picker.replaceChildren(...ghosts.map(g=>{const o=el('option',g.name);o.value=String(g.bib);return o;}));
+   if(ghosts.some(g=>String(g.bib)===prior))picker.value=prior;
+  }
+  const remote=ghosts.find(g=>String(g.bib)===picker.value)||ghosts[0],show=!landscapeCompare.matches&&remote&&!terminal(one);
+  $('duel-spectator').hidden=!show;
+  if(show){drawReplay(view,TRACK,level,[remote],elapsed);$('replay-status').textContent=remote.name+' · '+percentReached(remote.x);}
+  picker.hidden=ghosts.length<=1;
+  return;
+ }
+ $('replay-select').hidden=false;delete $('replay-select').dataset.onlineSeats;
   if(mode==='cpu'&&players[1]){
   const cpu=players[1],out=!!cpu.effect||cpu.caught;
   const opponent=out?{...cpu,x:cpu.effect?cpu.failedAt:cpu.x,y:cpu.failedY??0,
@@ -1913,6 +1987,30 @@ function render(){
   drawRace(view,TRACK,level,[players[0]],elapsed,[opponent]);
  }else drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[]);
 }
+const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
+ get:$,element:el,lang:()=>lang,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),
+ defaultCount:setupCount,selected:()=>{const f=$('name1'),profile=currentPerson(f);return {name:f.value.trim()||profile?.name||'',figure:profile?.figure||''};},
+ describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
+ catalog:figureFiles,figureFile:file=>typeof file==='string'&&/^[a-z0-9][a-z0-9-]*\.(svg|png|webp|jpg|jpeg)$/.test(file),badge:profileBadge,
+ dialog:()=>{if($('dialog').open){renderDialog('online');$('close').focus();}else openDialog('online');},
+ dialogOpen:()=>$('dialog').open,closeDialog:()=>{if($('dialog').open)$('dialog').close();},
+ active:()=>mode==='online'&&players.length>0,format:fmt,
+ start(room,person,look,snapshot){
+  mode='online';duel=null;level=room.config.level;difficulty=room.config.difficulty;courseLength=room.config.length;TRACK=courseTrack(level,courseLength);
+  const p=snapshot?.p&&Number.isFinite(snapshot.p.x)&&snapshot.p.x>=0&&snapshot.p.x<=TRACK.finish&&Number.isFinite(snapshot.p.elapsed)?restoreRacer(snapshot.p):racer(person.name,false,'Flocke');
+  p.fur='Flocke';p.raceFit=1;p.name=person.name;p.figure=person.figure;p.onlineLook=look;
+  if(room.localResult){
+   p.x=room.localResult.x??0;p.finished=room.localResult.outcome==='finished'?room.localResult.elapsedMs/1000:null;p.caught=p.finished===null;p.failedAt=p.x;
+  }
+  clearInputs();players=[p];elapsed=Number.isFinite(snapshot?.elapsed)?clamp(snapshot.elapsed,0,1200):p.elapsed;savedAt=elapsed;
+  countdown=Math.max(0,(room.startAt-Date.now())/1000);paused=false;goTimer=0;chimeNumber=0;
+  pointNoticeUntil=[0,0];$('race-confetti').replaceChildren();$('point-note').hidden=true;
+  $('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
+  buildRunners();translate();render();
+ },
+ withdraw(){const p=players[0];if(p&&!terminal(p)){p.caught=true;p.failedAt=p.x;save();}if(p)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength));},
+ exit:()=>{if(mode==='online'&&players.length)leaveRace();},
+});
 $('andy-after-portrait').src=ANDY_PORTRAIT;
 $('mode').value=read('mode','solo');$('duel-count').value=String(read('duel-count',2));setupGuests();$('difficulty').value=difficultyFor(read('difficulty','normal'));$('course-length').value=lengthFor(read('course-length','short'));$('hamster').value=skinFor(read('hamster','Flocke'));$('hamster2').value=skinFor(read('hamster2','Pünktchen'));
 for(const id of ['name1','name2']){$(id).value=read(id,'');restorePerson($(id));}
