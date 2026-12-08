@@ -52,6 +52,7 @@ const race=(mode)=>{
    return {page:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,
     hud:r(document.querySelector('.game-head')),views:r(document.querySelector('#views')),tools:r(document.querySelector('.race-tools')),
     sound:r(document.querySelector('#race-sound')),timing:r(document.querySelector('.race-timing')),
+    timerFits:[...document.querySelectorAll('.race-timing > :not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth),
     scene:r(document.querySelector('#scene')),rank:r(document.querySelector('#race-compare')),stick:r(document.querySelector('#thumbstick')),
     runner:r(document.querySelector('#runners')),you:r(document.querySelector('#board-you')),
     icons:[...document.querySelectorAll('.race-tools .icon:not([hidden]), #views button')].map(r)};
@@ -62,7 +63,7 @@ const race=(mode)=>{
   if(phone){
    if(width>height&&width>=480){
     assert.ok(a.views.y<a.sound.bottom&&a.views.bottom>a.sound.y&&a.views.right<=a.sound.x,'views and actions share one toolbar '+width);
-    assert.ok(a.timing.right<=a.views.x,'clock has its own slot '+width);
+    assert.ok(a.timing.right<=a.views.x&&a.timerFits,'clock and target fit their slot '+width);
    }else{
     assert.ok(a.views.y>=a.tools.bottom&&a.views.x===a.tools.x,'fallback arranges views below actions '+width);
    }
