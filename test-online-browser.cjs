@@ -108,6 +108,20 @@ async function wait(pred,label,ms=35000){
  await wait(async()=>await w.locator('#watch-rows li').count()===3,'watcher gets three anonymous runners');
  assert.doesNotMatch(await w.locator('main').innerText(),/Test Gast|Test Host|Third Runner/);
  await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden(),'both countdowns finish');
+ // The standings and the active-racer status must not cover each other in
+ // the mobile landscape view with the in-board joystick.
+ await wait(async()=>await g.locator('#race-compare > span').count()===3,'three entries on mobile standings');
+ for(const [width,height] of [[760,306],[480,320]]){
+  await g.setViewportSize({width,height});
+  const rect=async selector=>g.locator(selector).boundingBox();
+  const ranking=await rect('#race-compare'), status=await rect('#runners'), stick=await rect('#thumbstick');
+  assert.ok(ranking && status && stick);
+  assert.ok(ranking.y+ranking.height<=status.y,'standings clear race status');
+  assert.ok(ranking.x+ranking.width<=stick.x,'standings clear joystick');
+  assert.ok(status.x+status.width<=stick.x,'race status clears joystick');
+  assert.equal(await g.locator('#race-compare > span').count(),3);
+ }
+ await g.setViewportSize(devices['Pixel 7'].viewport);
  for(const p of [h,g])await p.keyboard.down('ArrowRight');
  await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.15,'host moves');
  await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.15,'mobile guest moves');
