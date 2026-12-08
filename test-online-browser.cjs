@@ -14,7 +14,7 @@ async function intercepted(route){
  if(data.gameId==='1000000123'){
   let status=404,json={error:'game_or_access_unknown'};
   if(oldRoomActive&&data.action==='poll'){
-   status=200;json={gameId:data.gameId,playerId:1,players:2,joined:1,ready:false,nextClientSeq:1,messages:[]};
+   status=200;json={gameId:data.gameId,playerId:1,players:2,joined:1,ready:false,expiresAt:2000000000,nextClientSeq:1,messages:[]};
   }
   if(oldRoomActive&&data.action==='abort'){
    assert.equal(req.headers()['x-game4m3-token'],'f'.repeat(64));
