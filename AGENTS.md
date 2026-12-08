@@ -55,3 +55,7 @@ Die lokale Personenauswahl verwendet denselben Dialog für Einzelspiel, Computer
 Online-Rennen nutzen Game4M3 nur nach ausdrücklicher Schaltflächenwahl. Die Helfer unter `online/` unverändert aus Brettspiel4M3 übernehmen. Keine API-Aufrufe, Profile oder Ressourcen des Online-Modus im Offline-Build. Rennversion und Streckenregeln in der Einladung prüfen. Die lokale Physik bleibt die Referenz; keine Serveränderungen für die Client-Anbindung. Ablauf, Empfangsbestätigung und Privacy siehe [Online-Dokumentation](prototype/ONLINE-PROFILE.md).
 
 Vorzeitiger Start schließt freie Plätze ab zwei Beitritten. Nur die bestätigte Teilnehmerzahl zählt für Countdown, Ergebnisse und Quittungen. Die Zuschauerfreigabe verwendet den getrennten Game4M3-Zugang und dieselben Dialoge wie Brettspiel4M3. Nur anonymen, erkennbar verzögerten Fortschritt und Rennergebnisse zeigen. Profil- und Zuschauerschlüssel strikt trennen.
+
+## Mobiles Spiellayout
+
+Den [Handy-Standard für Hoch- und Querformat](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat) bei Rennansicht, Einrichtung, Pflege, Hilfe und Ergebnis anwenden. `test-phone-layout.cjs` für die kleinen Größen mit Stick und Pfeiltasten ausführen, `test-online-browser.cjs` für den Lagewechsel im Onlinespiel. Große Screens können eine Zusatzansicht bekommen; auf kleinen darf sie nicht mit der Rennsteuerung konkurrieren.
