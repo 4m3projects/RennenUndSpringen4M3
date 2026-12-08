@@ -9,6 +9,7 @@ const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
 let holdHostPoll=false,releaseHostPoll=null;
 const oldRoomActive=process.env.HAMSTER_TEST_SAVED_ACTIVE==='1';let oldAbortAttempts=0;
+const offlineWithdrawal=process.env.HAMSTER_TEST_OFFLINE_LEAVE==='1';let blockWithdrawal=false,blockedWithdrawals=0;
 async function intercepted(route){
  const req=route.request(),data=req.postDataJSON();calls.push(data);
  if(data.gameId==='1000000123'){
@@ -31,6 +32,10 @@ async function intercepted(route){
 async function mock(req,data,route){
  assert.equal(req.method(),'POST');
  const p=seats.find(s=>s.token===req.headers()['x-game4m3-token']);
+ if(blockWithdrawal&&p?.playerId===2&&data.action==='send'&&data.data.startsWith('h1:["f"')){
+  blockedWithdrawals++;
+  return route.fulfill({status:503,json:{error:'network_error'},headers:{'access-control-allow-origin':'*'}});
+ }
  let body={},status=200;
  const info=()=>({gameId,ready:seats.length===count,joined:seats.length,players:count,planned,startedEarly,expiresAt:2000000000});
  if(deleted){body={error:'game_or_access_unknown'};status=404;}
@@ -173,12 +178,22 @@ async function wait(pred,label,ms=35000){
  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
  for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');await p.keyboard.press('Escape').catch(()=>{});}
  // Use the ordinary finish/withdraw protocol: guest withdraws, host runs the course.
+ blockWithdrawal=offlineWithdrawal;
  for(const p of [g,j]){
   if(!await p.getByRole('button',{name:'Jetzt bestätigen'}).isVisible()){
    if(await p.locator('#dialog').isVisible())await p.locator('#close').click();
    await p.locator('#race-exit').click();
   }
   await p.getByRole('button',{name:'Jetzt bestätigen'}).click();
+ }
+ if(offlineWithdrawal){
+  await wait(()=>blockedWithdrawals>0,'guest result could not be sent over the network');
+  const menu=g.locator('#finish-exit');await menu.waitFor();
+  assert.match(await g.locator('#finish-detail').textContent(),/offenem Tab/);
+  await menu.click();await g.locator('#setup').waitFor();
+  assert.ok(await g.locator('#game').isHidden());
+  assert.equal(messages.some(m=>m.from===2&&m.data.startsWith('h1:["f"')),false);
+  blockWithdrawal=false;
  }
  await wait(()=>[2,3].every(seat=>messages.some(m=>m.from===seat&&m.data.startsWith('h1:["f"'))),'both withdrawals submitted');
  if(await h.locator('#dialog').isVisible())await h.locator('#close').click();
@@ -189,8 +204,12 @@ async function wait(pred,label,ms=35000){
  await h.keyboard.up('ArrowRight');
  await wait(()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["f"')),'host submits finish');
  await wait(()=>deleted,'host deletes room after guest receipt');
- await wait(async()=>await h.locator('#duel-rank-list li').count()===3&&await g.locator('#duel-rank-list li').count()===3&&await j.locator('#duel-rank-list li').count()===3,'results survive room cleanup');
+ await wait(async()=>await h.locator('#duel-rank-list li').count()===3&&(offlineWithdrawal||await g.locator('#duel-rank-list li').count()===3)&&await j.locator('#duel-rank-list li').count()===3,'results survive room cleanup');
  assert.equal(await h.locator('#duel-rank-list li').filter({hasText:'Test Gast'}).count(),1);
+ if(offlineWithdrawal){
+  assert.ok(await g.locator('#setup').isVisible(),'retry does not reopen the withdrawn race');
+  assert.ok(await g.locator('#dialog').isHidden(),'room closure does not interrupt the menu');
+ }
  assert.doesNotMatch(JSON.stringify(calls),/Test Host|Test Gast|Third Runner|andy|kai/);
  assert.equal(messages.filter(m=>m.data.startsWith('H4P1:')).length,3);
  assert.ok(messages.every(m=>/^H4P1:|^h1:/.test(m.data)));
