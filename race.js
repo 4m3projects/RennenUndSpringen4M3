@@ -1456,7 +1456,7 @@ function updateReplayMenu(reset=true){
  });
  compare.replaceChildren(...compareNodes.map(x=>x.node));
 }
-for(const media of [landscapeCompare,roomyRace])media.addEventListener('change',()=>{updateReplayMenu(false);if(players.length)render();});
+for(const media of [landscapeCompare,roomyRace])media.addEventListener('change',()=>{if(mode!=='online')updateReplayMenu(false);if(players.length)render();});
 function handOver(){
  if(!needsHandoff())return;
  pointNoticeUntil=[0,0];racePlace=0;

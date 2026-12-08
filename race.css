@@ -380,3 +380,24 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
   --board-top:max(104px,calc(env(safe-area-inset-top) + 98px));
  }
 }
+
+/* Landscape stick: keep the race state below the standings, not on top of them. */
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus][data-touch=stick]:has(.race-compare:not([hidden])) #runners{
+  bottom:max(10px,env(safe-area-inset-bottom));
+  max-width:min(65%,calc(100% - 150px));
+  grid-template-columns:minmax(0,1fr);
+ }
+ #game[data-race-focus][data-touch=stick]:has(.race-compare:not([hidden])) .runner-card{
+  min-width:0;gap:0;line-height:20px;
+ }
+ #game[data-race-focus][data-touch=stick]:has(.race-compare:not([hidden])) .runner-card p{display:none}
+ #game[data-race-focus][data-touch=stick]:has(.race-compare:not([hidden])) .runner-card small{
+  min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ }
+ #game[data-race-focus][data-touch=stick] .race-compare{
+  bottom:max(42px,calc(env(safe-area-inset-bottom) + 32px));
+  left:max(8px,env(safe-area-inset-left));
+  max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)) - clamp(86px,27dvh,118px) - 8px);
+ }
+}
