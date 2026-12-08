@@ -6,7 +6,7 @@
  * UI drives await race.step({hidden: document.hidden}) (e.g. every 250 ms;
  * the controller throttles actual network requests) and reads race.snapshot().
  * Host shares race.invitation() deliberately and calls race.start() when
- * canStart=true. Test/prototype expects a full room; no early start.
+ * canStart=true. Current relay versions can close empty seats before the countdown.
  * Optional encrypted profile adapter: createController(client,{roomProfiles}),
  * race.create(seats, config, selectedProfile), race.invitationLink(gamePage),
  * race.join(roomProfiles.parseInvite(fragment), selectedProfile).
@@ -40,6 +40,7 @@
  const elapsed = v => int(v, 0, MAX_ELAPSED);
  const validConfig = c => c && int(c.level, 0, LEVEL_COUNT-1) && LENGTHS.includes(c.length) && DIFFICULTIES.includes(c.difficulty);
  const pickConfig = c => ({level:c.level, length:c.length, difficulty:c.difficulty});
+ const sameConfig=(a,b)=>a?.level===b?.level&&a?.length===b?.length&&a?.difficulty===b?.difficulty;
  const validSample = p => p && elapsed(p.elapsedMs) && int(p.x, 0, 10000) &&
     int(p.y, -400, 400) && POSES.includes(p.pose);
  const validResult = r => r && elapsed(r.elapsedMs) && RESULTS.includes(r.outcome) &&
@@ -95,7 +96,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   startAt:0, localResult:null, resultQueued:false, runners:{}};
+   startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -114,6 +115,10 @@
   d.receipts=Array.isArray(s.receipts)?[...new Set(s.receipts.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.receiptQueued=s.receiptQueued===true;
   d.startAt=s.startAt||0;
+  d.earlyLocked=s.earlyLocked===true;
+  d.watchThrough=int(s.watchThrough,0,Number.MAX_SAFE_INTEGER)?s.watchThrough:0;
+  d.watchSecret=localSeat===1&&typeof s.watchSecret==='string'&&/^[A-Za-z0-9_-]{43}$/.test(s.watchSecret)?s.watchSecret:'';
+  d.ownProgress=validSample(s.ownProgress)?{...s.ownProgress}:null;
   if (d.startAt) {
    if (validResult(s.localResult)) d.localResult=pickResult(s.localResult);
    d.resultQueued=!!d.localResult && s.resultQueued===true;
@@ -153,10 +158,35 @@
   const allResults=()=>!!state?.localResult && Object.values(state.runners).filter(r=>r.result).length===state.seats-1;
   const canFinish=s=>!!(s?.playerId===1 && allResults() && state.resultQueued &&
     state.receipts.length===state.seats-1 && !s.pending && !s.ackPending);
-  function canStart(s) {
-   return !!(active && s?.playerId===1 && s.ready && s.joined===state.seats &&
-    !s.pending && !state.startAt && state.ready.length===state.seats-1 &&
-    (!state.profileLobby||state.profileLobby.sent&&Object.keys(state.profileLobby.peers).length===state.seats-1));
+  function rosterReady(s){
+   if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt)return false;
+   for(let i=2;i<=state.seats;i++){
+    if(!state.ready.includes(i)||state.profileLobby&&!Object.hasOwn(state.profileLobby.peers,i))return false;
+   }
+   return !state.profileLobby||state.profileLobby.sent;
+  }
+  function canStart(s){
+   return !!(active&&s?.playerId===1&&!s.pending&&!state.startAt&&!state.earlyLocked&&
+    (rosterReady(s)||!s.ready&&s.watchKey&&int(s.joined,2,state.seats-1)&&typeof client.startWithJoined==='function'));
+  }
+  function applyRoster(s,auto){
+   if(!s?.ready||!int(s.joined,2,state.seats)||s.joined<s.playerId||state.startAt)return;
+   if(s.joined===state.seats&&(!auto||state.earlyLocked))return;
+   const next=restore({...state,seats:s.joined,earlyLocked:state.earlyLocked||auto,
+    ...(state.profileLobby?{profileLobby:{...state.profileLobby,seatCount:s.joined}}:{})},s.playerId,roomProfiles);
+   client.saveGameState(next);state=next;
+  }
+  function sendStart(){
+   const startAt=now()+START_DELAY;
+   queue({type:'start',startAt,seats:state.seats,config:state.config},{...state,startAt});
+   return startAt;
+  }
+  async function sendPending(){
+   const r=await client.sendPending(),s=session();
+   if(s?.playerId===1&&int(r?.messageId,1,Number.MAX_SAFE_INTEGER)&&r.messageId>state.watchThrough){
+    const next={...state,watchThrough:r.messageId};
+    client.saveGameState(next);state=next;
+   }
   }
   function snapshot() {
    const s=active?session():null, t=now();
@@ -168,7 +198,7 @@
    return {active, issue, retryAt, seat:s?.playerId??null, joined:s?.joined??0,
     readyGuests:state?.ready.length??0, seats:state?.seats??0, startAt:state?.startAt??0,
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
-    canStart:canStart(s), allResults:allResults(), canFinish:canFinish(s), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
+    canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
     ...(s&&state?.profileLobby?{profiles:display}:{})};
@@ -188,8 +218,7 @@
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
     if (event.type==='start' && from===1 && !next.startAt && s.ready &&
         event.seats===s.joined && event.seats>=s.playerId &&
-        (!next.profileLobby||(event.seats===next.seats&&event.config.level===next.config.level&&
-          event.config.length===next.config.length&&event.config.difficulty===next.config.difficulty)) &&
+        (!next.profileLobby||(event.seats===next.seats&&sameConfig(event.config,next.config))) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
      next.startAt=event.startAt;next.seats=event.seats;next.config=event.config;
     }
@@ -218,11 +247,13 @@
    try {
     let s=session();
     if(s.pending){
-     await client.sendPending();
+     await sendPending();
      s=session();
     }
     if (t>=pollAt) {
      const response=await client.poll();s=session();
+     // A lost response to start is reconciled from the server-closed roster.
+     if(response.startedEarly===true||s.ready&&s.joined<state.seats)applyRoster(s,s.playerId===1);
      for(const m of response.messages) await accept(m,s,now());
      // A full batch remains throttled; large backlogs are deliberately
      // drained over subsequent steps rather than flooding the relay.
@@ -233,6 +264,7 @@
     if(s.ready&&!s.pending) {
      if(roomProfiles&&state.profileLobby&&!state.startAt&&!state.profileLobby.sent&&await roomProfiles.queueProfile(client))
       state=restore(session().gameState,s.playerId,roomProfiles);
+     else if(s.playerId===1&&state.earlyLocked&&rosterReady(s))sendStart();
      else if(s.playerId!==1&&!state.readyQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent))
       queue({type:'ready'},{...state,readyQueued:true});
      else if(state.localResult&&!state.resultQueued)
@@ -240,10 +272,10 @@
      else if(s.playerId!==1&&allResults()&&!state.receiptQueued)
       queue({type:'received'},{...state,receiptQueued:true});
      else if(!hidden&&latest&&t>=progressAt&&!state.localResult) {
-      queue({type:'progress',...latest},state);
+      queue({type:'progress',...latest},s.playerId===1?{...state,ownProgress:latest}:state);
       latest=null;progressAt=t+PROGRESS_MS;
      }
-     if(session().pending)await client.sendPending();
+     if(session().pending)await sendPending();
     }
     issue=null;backoff=0;retryAt=0;
    } catch(e) {
@@ -304,10 +336,32 @@
    },
    start(){
     assertIdle();
-    if(!canStart(session()))throw Error('race_not_ready');
-    const startAt=now()+START_DELAY;
-    queue({type:'start',startAt,seats:state.seats,config:state.config},{...state,startAt});
-    return startAt;
+    const s=session();
+    if(!canStart(s))throw Error('race_not_ready');
+    if(rosterReady(s))return sendStart();
+    busy=true;
+    return (async()=>{
+     try{await client.startWithJoined(s.joined);applyRoster(session(),true);pollAt=0;}
+     finally{busy=false;}
+    })();
+   },
+   allowWatch({module,base}={}){
+    const s=active?session():null;
+    if(s?.playerId!==1||!s.watchKey||!module)throw Error('race_host_only');
+    const watchSecret=state.watchSecret||module.newKey();
+    const url=module.createInvite('hamster',base,s.gameId,s.watchKey,watchSecret);
+    if(!state.watchSecret){const next={...state,watchSecret};client.saveGameState(next);state=next;}
+    return url;
+   },
+   watchState(){
+    const s=active?session():null;
+    if(!state?.watchSecret||s?.playerId!==1||!s.watchKey||s.pending||!state.startAt)return null;
+    return {gameId:s.gameId,token:s.token,secret:state.watchSecret,through:Math.max(s.receivedThrough,state.watchThrough),
+     data:{v:1,runners:Array.from({length:state.seats},(_,i)=>{
+      const r=i===0?{result:state.localResult,progress:state.ownProgress}:state.runners[i+1];
+      const result=r?.result,progress=r?.progress;
+      return [result?.x??progress?.x??0,result?.outcome??null,result?.elapsedMs??null,result?.points??null];
+     })}};
    },
    progress({elapsedMs,x,y,pose}={}){
     const t=now();

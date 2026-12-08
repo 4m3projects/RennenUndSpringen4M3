@@ -4,25 +4,32 @@ const assert=require('node:assert/strict');
 const {encode,decode,createController,timing}=require('./race-online.js');
 const config={level:5,length:'regular',difficulty:'hard'};
 const copy=x=>JSON.parse(JSON.stringify(x));
-function fakeRelay(){
- let count=0, joined=0, id=1, deleted=false;
+function fakeRelay({current=false}={}){
+ let count=0, planned=0, joined=0, id=1, deleted=false, startedEarly=false;
  const messages=[], calls=[];
  const makeError=(code,status=0,retryAfter=0)=>Object.assign(Error(code),{code,status,retryAfter});
  function client() {
   let s=null, next=1, offered=0;
   let nextFault=null;
   const status=()=>{if(deleted)throw makeError('game_or_access_unknown',404);
-    s.ready=joined===count;s.joined=joined;return {ready:s.ready,joined};};
+    s.ready=joined===count;s.joined=joined;return {ready:s.ready,joined,players:count,startedEarly};};
   const enter=(playerId,state)=>{
-   s={playerId,gameId:'test-room',joinKey:playerId===1?'join-secret':null,
+   s={playerId,gameId:'test-room',joinKey:playerId===1?'join-secret':null,...(current&&playerId===1?{watchKey:'a'.repeat(64)}:{}),
     token:'seat-secret-'+playerId,gameState:copy(state),receivedThrough:0,ackPending:false,pending:null};
    status();return copy(s);
   };
   return {
    getSession:()=>s&&copy(s),
-   async create(seats,state){calls.push('create');count=seats;return enter(++joined,state);},
+   async create(seats,state){calls.push('create');count=planned=seats;return enter(++joined,state);},
    async join(room,key,state){calls.push('join');assert.equal(room,'test-room');assert.equal(key,'join-secret');
+    if(joined>=count)throw makeError('game_or_access_unknown',404);
     return enter(++joined,state);},
+   async startWithJoined(){
+    assert.ok(current);assert.equal(s.playerId,1);
+    calls.push('start');count=joined;startedEarly=count<planned;
+    const r=status();
+    if(nextFault){const e=nextFault;nextFault=null;throw e;}return r;
+   },
    async poll(){calls.push('poll');const current=status();
     const available=messages.filter(m=>m.from!==s.playerId&&m.id>s.receivedThrough).slice(0,16);
     if(available.length)offered=available.at(-1).id;
@@ -31,12 +38,12 @@ function fakeRelay(){
    queue(data,state){assert.equal(s.pending,null);
     s.pending={data,clientSeq:next};s.gameState=copy(state);},
    async sendPending(){
-    calls.push('send');status();
+    calls.push('send');assert.ok(status().ready);
     const prev=messages.find(m=>m.from===s.playerId&&m.clientSeq===s.pending.clientSeq);
     if(prev)assert.equal(prev.data,s.pending.data);
     else messages.push({id:id++,from:s.playerId,...s.pending});
     if(nextFault){const e=nextFault;nextFault=null;throw e;}
-    next++;s.pending=null;
+    const messageId=prev?.id??id-1;next++;s.pending=null;return {messageId,duplicate:!!prev};
    },
    accept(n,state){assert.ok(n> s.receivedThrough && n<=offered);
     s.gameState=copy(state);s.receivedThrough=n;s.ackPending=true;},
@@ -194,4 +201,28 @@ test('a full eight-seat race retains terminal positions and waits for every deli
  assert.ok(guests.every(r=>r.snapshot().allResults&&r.snapshot().receiptSent));
  assert.equal(host.snapshot().canFinish,true);
  await host.finish();assert.ok(net.calls.includes('finish'));
+});
+
+test('a 3-of-4 start closes the roster before exchange; lost reply recovers from poll',async()=>{
+ const net=fakeRelay({current:true}),t={value:1780000000000},now=()=>t.value;
+ const sdk=net.client(),h=createController(sdk,{now}),p=createController(net.client(),{now}),q=createController(net.client(),{now});
+ const pump=async(count=1)=>{for(let i=0;i<count;i++){for(const r of [h,p,q])await r.step();t.value+=2500;}};
+ await h.create(4,config);const invite=h.invitation();
+ await p.join(invite);await q.join(invite);
+ await pump(2);
+ assert.equal(h.snapshot().canStart,true);
+ assert.equal(net.calls.includes('send'),false,'no pre-start packets');
+ sdk.failAfterNextSend(43);
+ await assert.rejects(h.start(),{code:'rate_limited'});
+ assert.equal(h.snapshot().startAt,0);
+ await assert.rejects(createController(net.client(),{now}).join(invite),{status:404});
+ await pump(6);
+ assert.ok([h,p,q].every(r=>r.snapshot().seats===3&&r.snapshot().startAt===h.snapshot().startAt));
+ assert.equal(net.calls.filter(x=>x==='start').length,1);
+ t.value=Math.max(t.value,h.snapshot().startAt+6000);
+ await Promise.all([h,p,q].map((r,i)=>r.result(5300+i*100,'finished',{x:1120,points:i})));
+ await pump(9);
+ assert.equal(h.snapshot().canFinish,true);
+ assert.ok([p,q].every(r=>r.snapshot().allResults&&r.snapshot().receiptSent));
+ await h.finish();assert.ok(net.calls.includes('finish'));
 });
