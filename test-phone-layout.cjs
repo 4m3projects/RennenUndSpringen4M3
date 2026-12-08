@@ -38,8 +38,10 @@ const race=(mode)=>{
       .filter(e=>e.getBoundingClientRect().width>0).map(r);
     return {nav:r(document.querySelector('.bar nav')),tabs:[...document.querySelectorAll('#setup-views button')].map(r),
      options:[...document.querySelectorAll('.hamster-option')].slice(0,4).map(r),dock,start:r(document.querySelector('.dock-start')),
+     portraits:[...document.querySelectorAll('.hamster-option canvas')].slice(0,2).map(r),dockTop:document.querySelector('.game-dock').getBoundingClientRect().top,
      page:document.documentElement.scrollWidth};
    });
+   if(width>height&&height>=280)assert.ok(setup.portraits.every(r=>r.bottom<=setup.dockTop),'both first hamster portraits visible without scrolling '+width+JSON.stringify([setup.portraits,setup.dockTop]));
    assert.ok(setup.nav.h<26,'breadcrumb stays in one row '+width);
    assert.ok(setup.tabs.every(x=>x.y===setup.tabs[0].y&&x.h>=44&&Math.abs(x.w-setup.tabs[0].w)<1),'3 equal view buttons '+width);
    assert.ok(setup.options[0].y===setup.options[1].y&&setup.options[2].y===setup.options[3].y&&setup.options[2].y>setup.options[0].y,'2 hamster cards per row '+width);
