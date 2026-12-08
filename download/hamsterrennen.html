@@ -345,6 +345,57 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .online-seats li,.race-compare strong,#duel-rank-list strong {display:flex;align-items:center;gap:.35rem}
 .race-compare .profile-avatar,#duel-rank-list .profile-avatar,.online-seats .profile-avatar {width:1.5rem;height:1.5rem;flex:none}
 .game4m3-watch-qr{width:min(100%,290px);margin:12px auto;background:#fff}.game4m3-watch-qr svg{display:block;width:100%;height:auto}.race-lobby-early{color:var(--muted)}
+/* Narrow portrait: keep the track usable, even with browser chrome or larger text. */
+@media (orientation:portrait) and (max-width:480px){
+ #game[data-race-focus] .game-head{min-width:0;gap:4px}
+ #game[data-race-focus] .race-tools{
+  flex:0 0 100%;min-width:0;flex-wrap:wrap;gap:4px;
+ }
+ #game[data-race-focus] .race-tools .icon{min-height:44px}
+ #game[data-race-focus] .race-timing{
+  flex:1 0 63px;min-width:0;margin-inline-end:0;gap:2px;overflow-wrap:anywhere;
+ }
+ #game[data-race-focus] #clock{font-size:.94rem}
+ #game[data-race-focus] #race-target{font-size:.72rem}
+ #game[data-race-focus] #views{max-width:100%;gap:3px}
+ #game[data-race-focus] #views button{padding-inline:7px;font-size:.82rem}
+ #game[data-race-focus] .thumbstick{--pad:clamp(78px,24vw,100px)}
+ #game[data-race-focus] .board-player{max-width:calc(50% - 10px)}
+ #game[data-race-focus] #duel-turn,
+ #game[data-race-focus] .board-player strong{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ }
+ #game[data-race-focus] .board-player strong .profile-avatar{
+  width:18px;height:18px;margin-inline-end:4px;vertical-align:middle;
+ }
+ #game[data-race-focus] .board-player :is(strong,small){font-size:.75rem;padding:3px 5px}
+ #game[data-race-focus] .race-compare{
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+  max-width:calc(100% - 14px);pointer-events:auto;scrollbar-width:thin;
+ }
+ #game[data-race-focus][data-touch=stick] .race-compare{
+  max-width:calc(100% - 33vw - 14px);
+ }
+ #game[data-race-focus] .race-compare>span{flex:0 0 auto;max-width:min(122px,85%)}
+ #game[data-race-focus] #duel-spectator canvas{height:clamp(42px,8.5dvh,68px)}
+ #game[data-race-focus] #duel-spectator .replay-head h3{font-size:.86rem}
+ #game[data-race-focus] #duel-spectator .replay-footer{font-size:.75rem;line-height:1.2}
+ #game[data-race-focus] #duel-spectator select{min-width:0;min-height:44px;padding:4px}
+ #game[data-race-focus] .runner-card{font-size:.84rem;line-height:1.25}
+}
+
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+ #game[data-race-focus] .race-compare{
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+  pointer-events:auto;scrollbar-width:thin;
+ }
+ #game[data-race-focus] .race-compare>span{flex:0 0 auto;max-width:min(122px,85%)}
+}
+@media (orientation:landscape) and (max-width:560px) and (pointer:coarse){
+ #game[data-race-focus][data-touch=stick]:not([data-lanes="2"][data-touch="buttons"]) #board-players{
+  --board-top:max(104px,calc(env(safe-area-inset-top) + 98px));
+ }
+}
 
 </style>
 <!-- 4M3:share-preview -->
