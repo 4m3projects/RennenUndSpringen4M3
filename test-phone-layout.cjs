@@ -19,12 +19,14 @@ const race=(mode)=>{
  try{
  for(const [width,height,mode,lang,zoom,touch,offline] of [
   [280,420,'solo','de',1,true],[320,480,'solo','de',1,false],[320,480,'duo','de',1,true],[360,640,'cpu','en',1.25,true],[390,844,'solo','en',1,true],
-  [540,960,'duo','de',1,true],[480,280,'solo','de',1,true],[568,320,'cpu','de',1,true],
+  [540,960,'duo','de',1,true],[410,280,'solo','de',1,true],[480,280,'solo','de',1,true],[568,320,'cpu','de',1,true],
   [760,306,'duo','de',1,true,true],[932,430,'duo','en',1,true],
   [768,1024,'solo','de',1,true],[1024,768,'cpu','de',1,true],[1280,720,'duo','de',1,false]
  ]){
   const c=await b.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,offline:!!offline});
-  await c.addInitScript(({s,z})=>{localStorage.setItem('rennen4m3:current',JSON.stringify(s));if(z!==1)addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize=(z*100)+'%')},{s:race(mode),z:zoom});
+  const saved=race(mode);
+  if(width===480){const [,right,y]=tr.ledges[0];Object.assign(saved.players[0],{x:right,y,ledge:0});assert.ok(validResume(saved));}
+  await c.addInitScript(({s,z})=>{localStorage.setItem('rennen4m3:current',JSON.stringify(s));if(z!==1)addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize=(z*100)+'%')},{s:saved,z:zoom});
   const p=await c.newPage();
   const url=offline?pathToFileURL(join(__dirname,'download','hamsterrennen.html')).href:(process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942')+'/hamsterrennen.html';
   await p.goto(url+'?lang='+lang);
@@ -49,6 +51,8 @@ const race=(mode)=>{
    const r=(e)=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom};};
    return {page:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,
     hud:r(document.querySelector('.game-head')),views:r(document.querySelector('#views')),tools:r(document.querySelector('.race-tools')),
+    sound:r(document.querySelector('#race-sound')),timing:r(document.querySelector('.race-timing')),
+    timerFits:[...document.querySelectorAll('.race-timing > :not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth),
     scene:r(document.querySelector('#scene')),rank:r(document.querySelector('#race-compare')),stick:r(document.querySelector('#thumbstick')),
     runner:r(document.querySelector('#runners')),you:r(document.querySelector('#board-you')),
     icons:[...document.querySelectorAll('.race-tools .icon:not([hidden]), #views button')].map(r)};
@@ -57,12 +61,26 @@ const race=(mode)=>{
   assert.ok(a.page<=a.w+1,'page not wider '+width);
   assert.ok(a.icons.every(r=>r.x>=0&&r.right<=width+.01&&r.bottom<=height&&r.h>=43.9),'all buttons fit '+width);
   if(phone){
-   assert.ok(a.views.y>=a.tools.bottom && a.views.x===a.tools.x,'fixed tools then view tabs '+width);
+   if(width>height&&width>=480){
+    assert.ok(a.views.y<a.sound.bottom&&a.views.bottom>a.sound.y&&a.views.right<=a.sound.x,'views and actions share one toolbar '+width);
+    assert.ok(a.timing.right<=a.views.x&&a.timerFits,'clock and target fit their slot '+width);
+   }else{
+    assert.ok(a.views.y>=a.tools.bottom&&a.views.x===a.tools.x,'fallback arranges views below actions '+width);
+   }
    assert.ok(a.scene.y>=a.hud.bottom && a.you.y>=a.scene.y,'player badge below toolbar '+width);
    assert.ok(a.scene.h>=115,'usable course '+width+':'+height+':'+a.scene.h);
    if(mode==='duo'){
     assert.ok(a.rank.right<=a.stick.x+.01,'rank clears stick '+width);
     assert.ok(a.rank.bottom<=a.runner.y,'rank clears status '+width);
+   }
+   if(width===480){
+    assert.ok(a.scene.h>=168,'one toolbar row frees space for the course');
+    await p.keyboard.press('ArrowDown');
+    const note=p.locator('#point-note');
+    await note.waitFor({timeout:3000});
+    assert.match(await note.innerText(),/\+1/);
+    const gain=await note.boundingBox(),score=await p.locator('#race-points').boundingBox();
+    assert.ok(gain.x>=score.x+score.width&&gain.y<score.y+score.height&&gain.y+gain.height>score.y,'real crate reward appears beside score');
    }
    for (const v of ['top','3d','side']){
     await p.locator('#views [data-view="'+v+'"]').tap();

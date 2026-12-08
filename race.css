@@ -546,3 +546,43 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  }
  body:has(#setup:not([hidden])) .game-dock .dock-start{grid-area:1 / 1 / 2 / -1;justify-self:center}
 }
+
+/* Keep the controls on one line on short phones whenever there is enough
+   usable width (after subtracting safe areas). Keep 44px touch targets. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:499px) and (max-width:1050px){
+ #game[data-race-focus]{container:race-landscape / inline-size}
+ #game[data-race-focus] .board-player{
+  display:flex;align-items:center;gap:4px;
+ }
+ #game[data-race-focus] .board-player strong{min-width:0}
+ #game[data-race-focus] .board-player>small,
+ #game[data-race-focus] .board-player>span{
+  flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:clamp(.65rem,2.2vw,.82rem);padding:3px 4px;
+ }
+ #game[data-race-focus] .board-player>span{max-width:35%}
+ #game[data-race-focus] #board-players:has(#board-opponent[hidden]) #board-you{
+  inset-inline:8px;max-width:none;
+ }
+ #game[data-race-focus] #board-players:has(#board-opponent[hidden]) #board-you>small{margin-inline-start:auto}
+ @container race-landscape (min-width:442px){
+  #game[data-race-focus] .game-head,
+  #game[data-race-focus][data-touch=stick] .game-head{
+   grid-template-columns:minmax(72px,1fr) minmax(132px,3fr) repeat(5,44px);
+   align-items:start;gap:3px;
+  }
+  #game[data-race-focus] .race-tools{display:contents}
+  #game[data-race-focus] .race-timing{align-self:center;padding-inline:3px;min-width:0}
+  #game[data-race-focus] #clock{font-size:clamp(.8rem,2.1vw,.94rem)}
+  #game[data-race-focus] #race-target{font-size:clamp(.65rem,1.8vw,.76rem);white-space:normal}
+  #game[data-race-focus] #views{grid-area:1 / 2;justify-self:center;gap:3px}
+  #game[data-race-focus] #views button{
+   height:44px;padding-inline:2px;font-size:clamp(.68rem,2vw,.83rem);line-height:1.04;
+  }
+  #game[data-race-focus] #race-sound{grid-column:3}
+  #game[data-race-focus] #touch-toggle{grid-column:4}
+  #game[data-race-focus] #pause{grid-column:5}
+  #game[data-race-focus] #focus-toggle{grid-column:6}
+  #game[data-race-focus] #race-exit{grid-column:7}
+ }
+}
