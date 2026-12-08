@@ -1416,11 +1416,15 @@ function percentReached(x){return Math.floor(clamp((x??0)/TRACK.finish,0,1)*100)
 function showRank(){
  const list=$('duel-rank-list');
  const {ranked:sorted,results}=raceStandings(players,[level,difficulty,courseLength]);
- list.replaceChildren(...sorted.map(p=>{
-  const r=results.get(p),detail=Number.isFinite(r.time)
+ let place=0,previous=-1;
+ list.replaceChildren(...sorted.map((p,i)=>{
+  const r=results.get(p);
+  if(!Number.isFinite(r.adjusted)||r.adjusted!==previous)place=i+1;
+  previous=r.adjusted;
+  const detail=Number.isFinite(r.time)
    ?t('scoredTime')+' '+fmt(r.adjusted/100)+' · '+t('rawTime')+' '+fmt(r.time/100)+' − '+fmt((r.time-r.adjusted)/100)
    :t(failureKey(p))+' · '+percentReached(r.distance);
-  const li=el('li');li.append(el('strong',p.name),el('small',detail+' · +'+r.points+' '+t('pointsShort')));
+  const li=el('li');li.value=place;li.append(el('strong',p.name),el('small',detail+' · +'+r.points+' '+t('pointsShort')));
   const care=[p.flaxEaten?t('flaxAte'):'',p.sandBathed?t('sandSpent'):''].filter(Boolean).join(' · ');
   if(care)li.append(el('small',care));
   return li;
