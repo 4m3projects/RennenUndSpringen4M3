@@ -8,10 +8,21 @@ const remote='https://api.game4m3.net/';
 const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
 let holdHostPoll=false,releaseHostPoll=null;
+const oldRoomActive=process.env.HAMSTER_TEST_SAVED_ACTIVE==='1';let oldAbortAttempts=0;
 async function intercepted(route){
  const req=route.request(),data=req.postDataJSON();calls.push(data);
- if(data.action==='poll'&&data.gameId==='1000000123')
-  return route.fulfill({status:404,json:{error:'game_or_access_unknown'},headers:{'access-control-allow-origin':'*'}});
+ if(data.gameId==='1000000123'){
+  let status=404,json={error:'game_or_access_unknown'};
+  if(oldRoomActive&&data.action==='poll'){
+   status=200;json={gameId:data.gameId,playerId:1,players:2,joined:1,ready:false,nextClientSeq:1,messages:[]};
+  }
+  if(oldRoomActive&&data.action==='abort'){
+   assert.equal(req.headers()['x-game4m3-token'],'f'.repeat(64));
+   if(++oldAbortAttempts===1){status=503;json={error:'network_error'};}
+   else{status=200;json={deleted:true};}
+  }
+  return route.fulfill({status,json,headers:{'access-control-allow-origin':'*'}});
+ }
  if(holdHostPoll&&data.action==='poll'&&req.headers()['x-game4m3-token']==='1'.repeat(64)){
   holdHostPoll=false;await new Promise(r=>{releaseHostPoll=r;});releaseHostPoll=null;
  }
@@ -87,9 +98,26 @@ async function wait(pred,label,ms=35000){
  await h.goto(pageUrl);assert.equal(calls.length,0);
  await h.selectOption('#mode','online');await h.locator('#setup-form button[type=submit]').click();
  assert.equal(calls.length,0);await h.locator('#online-seats').selectOption('4');
- await h.locator('#online-name').fill('Test Host');await h.locator('#online-connect').click();
+ await h.locator('#online-name').fill('Test Host');
+ const oldCard=h.locator('#online-saved-room');
+ assert.ok(await oldCard.isVisible(),'saved race choices shown before requesting a new room');
+ assert.ok((await oldCard.boundingBox()).y<150);
+ assert.equal(calls.length,0);
+ await h.locator('#online-connect').click();
+ if(oldRoomActive){
+  await h.getByText('In diesem Tab ist schon ein Raum gespeichert.',{exact:false}).waitFor();
+  await h.locator('#online-replace').click();
+  assert.ok(await h.getByText('Das alte Rennen wird für alle Mitspielenden beendet.').isVisible());
+  await oldCard.getByRole('button',{name:'Zurück',exact:true}).click();
+  assert.equal(calls.filter(c=>c.action==='abort').length,0,'cancel leaves the old race intact');
+  await h.locator('#online-replace').click();
+  await h.locator('#online-replace-confirm').click();
+  await h.getByText('Der alte Raum wurde nicht bestätigt geschlossen.',{exact:false}).waitFor();
+  assert.equal(calls.filter(c=>c.action==='create').length,0,'do not replace if closing failed');
+  await h.locator('#online-replace-confirm').click();
+ }
  const il=h.locator('#modal input[readonly]');await il.waitFor();const link=await il.inputValue();
- assert.deepEqual(calls.slice(0,2).map(d=>d.action),['poll','create'],'expired rooms are cleared only after opt-in');
+ assert.deepEqual(calls.slice(0,oldRoomActive?4:2).map(d=>d.action),oldRoomActive?['poll','abort','abort','create']:['poll','create']);
  const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
  await g.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
