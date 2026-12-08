@@ -418,6 +418,101 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  }
 }
 
+/* One phone HUD: the clock and actions keep their order and the view tabs
+   always take the next row. Desktop and tablet keep their existing layout. */
+@media (pointer:coarse) and (max-width:599px),
+       (pointer:coarse) and (orientation:landscape) and (max-height:499px) and (max-width:1050px){
+ #game[data-race-focus] .game-head,
+ #game[data-race-focus][data-touch=stick] .game-head{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+  position:relative;inset:auto;min-width:0;pointer-events:auto;
+ }
+ #game[data-race-focus] .race-tools{
+  display:grid;grid-template-columns:minmax(0,1fr) repeat(5,44px);
+  align-items:start;gap:clamp(2px,0.8vw,5px);min-width:0;grid-row:1;
+ }
+ #game[data-race-focus] .race-tools .icon{width:44px;min-width:44px;min-height:44px;padding:0}
+ #game[data-race-focus] .race-timing,
+ #game[data-race-focus][data-touch=stick] .race-timing{
+  grid-column:1;grid-row:1;justify-self:start;align-self:start;min-width:0;max-width:100%;
+  margin:0;padding:4px 5px;line-height:1.12;gap:2px;overflow-wrap:anywhere;
+ }
+ #game[data-race-focus] #clock{font-size:clamp(.83rem,3.8vw,1.08rem)}
+ #game[data-race-focus] :is(#race-target,#online-race-status){font-size:clamp(.69rem,2.7vw,.82rem)}
+ #game[data-race-focus] #race-sound{grid-column:2;grid-row:1}
+ #game[data-race-focus] #touch-toggle{grid-column:3;grid-row:1}
+ #game[data-race-focus] #pause{grid-column:4;grid-row:1}
+ #game[data-race-focus] #focus-toggle{grid-column:5;grid-row:1}
+ #game[data-race-focus] #race-exit{grid-column:6;grid-row:1}
+ #game[data-race-focus] :is(#race-keys,#replay-detail){display:none}
+ #game[data-race-focus] #views{
+  grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  justify-self:start;width:min(100%,22rem);max-width:100%;gap:4px;
+ }
+ #game[data-race-focus] #views button{
+  min-width:0;padding-inline:3px;font-size:clamp(.8rem,3.25vw,.94rem);overflow-wrap:anywhere;
+ }
+ #game[data-race-focus] .board-player{max-width:calc(50% - 10px)}
+ #game[data-race-focus] .board-player strong,
+ #game[data-race-focus] #duel-turn{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ }
+ #game[data-race-focus] .board-player strong .profile-avatar{
+  width:18px;height:18px;margin-inline-end:4px;vertical-align:middle;
+ }
+ #game[data-race-focus] .board-player :is(strong,small){
+  font-size:clamp(.73rem,2.9vw,.84rem);padding:3px 5px;
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:499px) and (max-width:1050px){
+ #game[data-race-focus][data-touch=stick]{
+  display:grid;
+  padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+ }
+ #game[data-race-focus][data-touch=stick] #race-board{
+  position:relative;inset:auto;min-height:0;
+ }
+ #game[data-race-focus][data-touch=stick] #progress,
+ #game[data-race-focus][data-touch=stick] #runners{
+  position:static;max-width:100%;
+ }
+ #game[data-race-focus][data-touch=stick] #runners{
+  display:flex;
+ }
+ #game[data-race-focus][data-touch=stick]:not([data-race-result]) .runner-card{
+  min-width:0;gap:0;line-height:1.2;
+ }
+ #game[data-race-focus][data-touch=stick] .runner-card p{display:none}
+ #game[data-race-focus][data-touch=stick][data-race-result] #runners{display:none}
+ #game[data-race-focus][data-touch=stick] #runners .runner-card :is(p,small){
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ }
+ #game[data-race-focus] #board-players,
+ #game[data-race-focus][data-touch=stick]:not([data-lanes="2"][data-touch="buttons"]) #board-players{--board-top:7px}
+ #game[data-race-focus][data-touch=stick] #duel-turn,
+ #game[data-race-focus] #duel-turn{display:none}
+ #game[data-race-focus] .race-compare,
+ #game[data-race-focus][data-touch=stick] .race-compare{bottom:7px}
+ #game[data-race-focus] .thumbstick{--pad:clamp(64px,25dvh,100px)}
+ #game[data-race-focus][data-touch=stick] .race-compare{
+  max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)) - clamp(64px,25dvh,100px) - 8px);
+ }
+ #game[data-race-result][data-race-focus] #overlay{padding-block-start:10px}
+ #game[data-race-focus] #count-go{inset-block-start:8px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px){
+ #game[data-race-focus] .thumbstick{--pad:clamp(78px,24vw,100px)}
+ #game[data-race-focus] .race-compare{
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+  pointer-events:auto;scrollbar-width:thin;
+ }
+ #game[data-race-focus][data-touch=stick] .race-compare{
+  max-width:calc(100% - clamp(78px,24vw,100px) - 25px);
+ }
+ #game[data-race-focus] .race-compare>span{flex:0 0 auto;max-width:min(122px,85%)}
+ #game[data-race-focus] #duel-spectator canvas{height:clamp(42px,8.5dvh,68px)}
+}
+
 </style>
 <!-- 4M3:share-preview -->
 <meta name="description" content="Renne mit deinem Hamster, klettere über Hindernisse und entdecke Abkürzungen. Direkt im Browser, allein oder mit Mitspielern.">
