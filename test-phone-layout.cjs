@@ -18,7 +18,7 @@ const race=(mode)=>{
  const b=await chromium.launch(options);
  try{
  for(const [width,height,mode,lang,zoom,touch,offline] of [
-  [280,420,'solo','de',1,true],[320,480,'duo','de',1,true],[360,640,'cpu','en',1.25,true],[390,844,'solo','en',1,true],
+  [280,420,'solo','de',1,true],[320,480,'solo','de',1,false],[320,480,'duo','de',1,true],[360,640,'cpu','en',1.25,true],[390,844,'solo','en',1,true],
   [540,960,'duo','de',1,true],[480,280,'solo','de',1,true],[568,320,'cpu','de',1,true],
   [760,306,'duo','de',1,true,true],[932,430,'duo','en',1,true],
   [768,1024,'solo','de',1,true],[1024,768,'cpu','de',1,true],[1280,720,'duo','de',1,false]
@@ -27,7 +27,24 @@ const race=(mode)=>{
   await c.addInitScript(({s,z})=>{localStorage.setItem('rennen4m3:current',JSON.stringify(s));if(z!==1)addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize=(z*100)+'%')},{s:race(mode),z:zoom});
   const p=await c.newPage();
   const url=offline?pathToFileURL(join(__dirname,'download','hamsterrennen.html')).href:(process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942')+'/hamsterrennen.html';
-  await p.goto(url+'?lang='+lang);await p.locator('#resume').evaluate(e=>e.click());await p.locator('#board-you').waitFor();
+  await p.goto(url+'?lang='+lang);
+  await p.locator('#setup-views button').first().waitFor();
+  if(width<=1050){
+   const setup=await p.evaluate(()=>{
+    const r=(e)=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom};};
+    const dock=[...document.querySelectorAll('.game-dock .dock-side>:is(button,a),.game-dock .dock-start')]
+      .filter(e=>e.getBoundingClientRect().width>0).map(r);
+    return {nav:r(document.querySelector('.bar nav')),tabs:[...document.querySelectorAll('#setup-views button')].map(r),
+     options:[...document.querySelectorAll('.hamster-option')].slice(0,4).map(r),dock,start:r(document.querySelector('.dock-start')),
+     page:document.documentElement.scrollWidth};
+   });
+   assert.ok(setup.nav.h<26,'breadcrumb stays in one row '+width);
+   assert.ok(setup.tabs.every(x=>x.y===setup.tabs[0].y&&x.h>=44&&Math.abs(x.w-setup.tabs[0].w)<1),'3 equal view buttons '+width);
+   assert.ok(setup.options[0].y===setup.options[1].y&&setup.options[2].y===setup.options[3].y&&setup.options[2].y>setup.options[0].y,'2 hamster cards per row '+width);
+   assert.ok(setup.dock.every((a,i)=>setup.dock.every((b,j)=>i===j||a.right<=b.x+.5||b.right<=a.x+.5||a.bottom<=b.y+.5||b.bottom<=a.y+.5)),'dock controls do not overlap '+width);
+   assert.ok(setup.page<=width+1&&Math.abs(setup.start.x+setup.start.w/2-width/2)<1,'no page overflow and start centred '+width);
+  }
+  await p.locator('#resume').evaluate(e=>e.click());await p.locator('#board-you').waitFor();
   const pos=()=>p.evaluate(()=>{
    const r=(e)=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom};};
    return {page:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,
@@ -54,7 +71,7 @@ const race=(mode)=>{
    await p.locator('#touch-toggle').tap();assert.equal(await p.locator('#game').getAttribute('data-touch'),'buttons');
    assert.ok(await p.locator('.runner-control button').first().isVisible());
    const d=await pos();assert.equal(d.views.y,a.views.y,'view tabs stay in the same position');
-  } else{
+  } else if(width>599){
    assert.ok(a.views.y<a.tools.bottom,'tablet/desktop still put views next to tools');
   }
   console.log(mode,width,height,touch,offline,a.scene.h);await c.close();

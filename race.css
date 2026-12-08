@@ -496,3 +496,53 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #game[data-race-focus] .race-compare>span{flex:0 0 auto;max-width:min(122px,85%)}
  #game[data-race-focus] #duel-spectator canvas{height:clamp(42px,8.5dvh,68px)}
 }
+
+/* Setup keeps the same reading and control order across compact screens.
+   Only large screens use the spacious desktop presentation. */
+@media (max-width:1050px){
+ body:has(#setup:not([hidden])) .bar{
+  gap:5px;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+ }
+ body:has(#setup:not([hidden])) .bar nav{
+  display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap;
+  font-size:clamp(.72rem,3.55vw,.87rem);
+ }
+ body:has(#setup:not([hidden])) .bar nav a:first-child{flex:none}
+ body:has(#setup:not([hidden])) .bar nav a:last-child{text-overflow:ellipsis;overflow:hidden}
+ body:has(#setup:not([hidden])) .bar .right{gap:4px;flex:none}
+ body:has(#setup:not([hidden])) .bar select{width:62px;min-width:0;font-size:.81rem;padding-inline:3px}
+ main:has(>#setup:not([hidden])){
+  width:min(calc(100% - 20px),42rem);padding-top:clamp(10px,3vw,16px);
+ }
+ #setup .eyebrow{font-size:clamp(.63rem,2.7vw,.74rem);margin-block:2px 6px}
+ #setup h1{font-size:clamp(1.55rem,7vw,2.4rem);line-height:1.04}
+ #setup [data-t=intro]{font-size:clamp(.86rem,3.6vw,1rem);line-height:1.36;margin-block:8px 11px}
+ #setup-form{padding:clamp(8px,2.8vw,15px)}
+ #setup .setup-view-row{display:grid;gap:4px;margin-bottom:8px;font-size:.88rem}
+ #setup-views{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #setup-views button{width:100%;min-width:0;padding:4px;overflow-wrap:anywhere;font-size:clamp(.76rem,3.2vw,.91rem)}
+ #setup .hamster-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #setup .hamster-option{min-width:0;overflow-wrap:anywhere}
+ #setup .hamster-option strong{font-size:clamp(.85rem,3.6vw,1rem)}
+ #setup .hamster-option span{font-size:clamp(.73rem,3.1vw,.84rem);line-height:1.18}
+ #setup .hamster-option small{font-size:clamp(.7rem,2.9vw,.8rem);line-height:1.25}
+ body:has(#setup:not([hidden])) .game-dock:has(.dock-start:not([hidden])){
+  column-gap:3px;padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right));
+ }
+ body:has(#setup:not([hidden])) .game-dock .dock-side{gap:2px}
+ body:has(#setup:not([hidden])) .game-dock .dock-side>:is(button,a){width:44px;min-width:44px;padding-inline:0}
+ body:has(#setup:not([hidden])) .game-dock .dock-start{width:44px;padding-inline:0;font-size:.81rem}
+}
+@media (max-width:332px){
+ body:has(#setup:not([hidden])) .game-dock:has(.dock-start:not([hidden])){
+  column-gap:0;padding-inline:max(2px,env(safe-area-inset-left)) max(2px,env(safe-area-inset-right));
+ }
+ body:has(#setup:not([hidden])) .game-dock .dock-side{gap:0}
+}
+@media (max-width:319px){
+ body:has(#setup:not([hidden])) main{padding-bottom:126px}
+ body:has(#setup:not([hidden])) .game-dock:has(.dock-start:not([hidden])){
+  grid-template-columns:1fr 1fr;row-gap:3px;
+ }
+ body:has(#setup:not([hidden])) .game-dock .dock-start{grid-area:1 / 1 / 2 / -1;justify-self:center}
+}
