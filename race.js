@@ -661,7 +661,14 @@ const words={
  careReady:['Du kannst jetzt weiterspielen.','You can continue playing now.'],
  careTooLight:['ist fürs Rennen zu leicht. Gib Futter, das das Gewicht erhöht: die Gratisportion oder Körnermischung.','is too light to race. Give food that increases weight: a free ration or the seed mix.'],
  careTooTired:['hat zu wenig Kraft. Lass ihn ausruhen oder gib ihm Futter.','does not have enough energy. Let it rest or give it food.'],
- careWait:['Wenn deine Punkte nicht reichen, warte auf die nächste Gratisportion.','If you do not have enough points, wait for the next free ration.'],
+ careReserve:['Die normale Gratisportion lädt noch. Nutze die kostenlose Notration; du brauchst keine Punkte und musst nicht warten.','The regular free ration is on cooldown. Use the free reserve ration: no points or waiting required.'],
+ careRest:['Ausruhen bringt sofort Kraft, auch ohne Futterpunkte.','Resting restores energy immediately, even without food points.'],
+ careFeedNext:['Zum Füttern und Ausruhen','Go to feeding and rest'],
+ recovery:['Kostenlose Notration geben','Give free reserve ration'],
+ reserveFed:['Notration gegeben. Die Wartezeit der normalen Gratisportion bleibt unverändert.','Reserve ration given. The regular free ration keeps its existing cooldown.'],
+ costBalance:['Futterpunkte verfügbar','Food points available'],
+ noPaidFood:['Deine Futterpunkte reichen gerade nicht für diese Angebote. Die kostenlose Pflege steht oben.','You do not have enough food points for these options. Free care is above.'],
+ weighBeforeFood:['Wiege deinen Hamster zuerst. Danach stehen hier Futter und Ausruhen zur Auswahl.','Weigh your hamster first. Food and rest will be available afterward.'],
  careNoWeigh:['Wiegen ist dafür nicht nötig.','You do not need to weigh your hamster to continue.'],
  checkNow:['Jetzt wiegen','Weigh now'],
  checkNeeded:['Gewicht prüfen, bevor es weitergeht','Check weight before the next race'],
@@ -1752,7 +1759,7 @@ function renderDialog(k){
    }
    status.append(currentMeasurement?weightNotice():el('p',t(check.checked?'reweighHint':'houseWeighPrompt')));
    const actions=el('div',null,'house-feeds');
-   const weigh=el('button',t(check.checked?'reweigh':'weigh'),'primary'),back=el('button',t('houseBack'),currentMeasurement?'primary':null);
+   const weigh=el('button',t(check.checked?'reweigh':'weigh'),'primary'),back=el('button',t(currentMeasurement&&RaceCare.blocked(state)?'careFeedNext':'houseBack'),currentMeasurement?'primary':null);
    weigh.id='weigh';back.id='house-back';weigh.hidden=currentMeasurement;
    actions.append(weigh,back);instructions.append(status,actions,el('small',t('weighNeededOptional')));
    weigh.onclick=()=>{
@@ -1760,11 +1767,13 @@ function renderDialog(k){
     renderDialog('house');$('house-back').focus();
    };
    back.onclick=()=>{houseScreen='overview';renderDialog('house');const go=$('care-continue');
-    (go&&!go.disabled?go:m.querySelector('[data-feed=basic]:not(:disabled)')||$('house-scale-open')).focus();
+    (go&&!go.disabled?go:m.querySelector('[data-feed].primary:not(:disabled)')||$('house-scale-open')).focus();
    };
    return;
   }
   const {lowWeight,lowEnergy}=RaceCare.gate(state);
+  const reserve=!!RaceCare.feed(h,fur,'recovery');
+  let reserveHint=null;
   if(houseRetry){
    const gate=el('section',null,'care-gate');m.append(gate);
    const explanation=el('div');explanation.setAttribute('role','status');
@@ -1774,7 +1783,8 @@ function renderDialog(k){
    if(lowEnergy)explanation.append(el('p',houseRetry.name+' '+t('careTooTired')));
    if(!lowWeight&&!lowEnergy&&!check.due)explanation.append(el('p',t('careReady')));
    else if(!check.due){
-    if(lowWeight&&RaceCare.rationWait(h,fur)>0&&RaceCare.balance(h)<RaceCare.MENU.mix.cost)explanation.append(el('p',t('careWait')));
+    if(reserve){reserveHint=el('p',t('careReserve'));explanation.append(reserveHint);}
+    else if(lowEnergy&&!lowWeight)explanation.append(el('p',t('careRest')));
     explanation.append(el('small',t('careNoWeigh')));
    }
    const resume=el('button',t('careGo'),'primary');resume.id='care-continue';resume.disabled=lowWeight||lowEnergy||check.due;
@@ -1808,7 +1818,7 @@ function renderDialog(k){
    b.disabled=!RaceCare.feed(h,fur,kind);
    b.onclick=()=>{
     const updated=RaceCare.feed(houseEntry(owner),fur,kind);if(!updated)return;
-    houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':'houseFed');
+    houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':kind==='recovery'?'reserveFed':'houseFed');
     const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
     setupProgress();renderDialog('house');
     ($('care-continue')&&!$('care-continue').disabled?$('care-continue'):m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||$('house-scale-open')).focus();
@@ -1820,21 +1830,25 @@ function renderDialog(k){
   if(showCareActions){
    const feeds=el('div',null,'house-feeds');
    const recommendFood=currentMeasurement&&weightIndex===0||state.energy<40&&(!currentMeasurement||weightIndex!==2);
-   if(recommendFood||directFood){
-    const rationAvailable=!!RaceCare.feed(h,fur,'basic');
-    action(feeds,'giveFeed','basic',rationAvailable);
-    if(directFood)action(feeds,directFood,directFood,!rationAvailable);
-    action(feeds,'rest','rest');
-   }else{action(feeds,'rest','rest',state.energy<72);action(feeds,'giveFeed','basic');}
+   if(reserve)action(feeds,'recovery','recovery',true);
+   if(lowEnergy&&!lowWeight)action(feeds,'rest','rest',true);
+   const rationAvailable=!!RaceCare.feed(h,fur,'basic');
+   action(feeds,'giveFeed','basic',!reserve&&!(lowEnergy&&!lowWeight)&&recommendFood&&rationAvailable);
+   if(directFood)action(feeds,directFood,directFood,lowWeight&&!reserve&&!rationAvailable);
+   if(!(lowEnergy&&!lowWeight))action(feeds,'rest','rest',!recommendFood&&!reserve&&state.energy<72);
    card.append(feeds);
    const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
-   const free=feeds.querySelector('[data-feed=basic]');
+   const free=feeds.querySelector('[data-feed=basic]'),backup=feeds.querySelector('[data-feed=recovery]');
    let waiting=RaceCare.rationWait(h,fur)>0;
    const updateRation=()=>{
     const now=Date.now(), wait=RaceCare.rationWait(h,fur,now), seconds=Math.ceil(wait/1000);
     free.disabled=!RaceCare.feed(h,fur,'basic',now);
     ration.textContent=wait?t('rationWait')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):waiting?t('rationReady'):'';
-    if(wait===0){clearInterval(rationTicker);rationTicker=0;}
+    if(wait===0){
+     if(backup){backup.hidden=true;if(document.activeElement===backup)free.focus();}
+     if(reserveHint)reserveHint.hidden=true;
+     clearInterval(rationTicker);rationTicker=0;
+    }
    };
    updateRation();if(waiting&&RaceCare.rationWait(h,fur)>0)rationTicker=setInterval(updateRation,1000);
   }
@@ -1845,7 +1859,10 @@ function renderDialog(k){
   const goScale=el('button',t(check.due?'checkNow':'houseScale'),check.due?'primary':null);goScale.id='house-scale-open';
   goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(currentMeasurement?'house-back':'weigh')).focus();};m.append(goScale);
   const extra=panel('house-extra-food','houseExtras');
-  extra.append(el('p',t('pointSpend')),el('small',t('pointsGuide')));
+  const points=RaceCare.balance(h);
+  extra.append(el('strong',t('costBalance')+': '+points),el('p',t('pointSpend')),el('small',t('pointsGuide')));
+  if(houseRetry&&check.due)extra.append(el('p',t('weighBeforeFood')));
+  else if(showCareActions&&points<RaceCare.MENU.greens.cost)extra.append(el('p',t('noPaidFood')));
   if(showCareActions){
    const other=el('div',null,'house-feeds');
    for(const kind of ['mix','greens'])if(kind!==directFood)action(other,kind,kind);

@@ -59,3 +59,5 @@ Vorzeitiger Start schließt freie Plätze ab zwei Beitritten. Nur die bestätigt
 ## Mobiles Spiellayout
 
 Den [Handy-Standard für Hoch- und Querformat](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat) bei Rennansicht, Einrichtung, Pflege, Hilfe und Ergebnis anwenden. `test-phone-layout.cjs` für die kleinen Größen mit Stick und Pfeiltasten ausführen, `test-online-browser.cjs` für den Lagewechsel im Onlinespiel. Große Screens können eine Zusatzansicht bekommen; auf kleinen darf sie nicht mit der Rennsteuerung konkurrieren.
+
+Die Hamsterpflege darf eine Partie nie wegen fehlender Futterpunkte festsetzen: Bei Kraftmangel bleibt kostenloses Ausruhen möglich. Nach Wiegen gibt die normale Gratisportion bei sperrendem Untergewicht mindestens genug Spielgewicht für den Start. Während ihrer Wartezeit gibt es nur ohne ausreichende Futterpunkte eine kostenlose Notration; sie reicht zum Start, ändert die Wartezeit nicht und wird nach der Erholung nicht erneut angeboten. Guthaben und Restzeit im Mehrkammernhaus anzeigen.

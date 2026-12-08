@@ -726,3 +726,25 @@ test('profile snapshots only take a device display name and known-format figure 
  assert.equal(validFigureId('https://example.test/portrait.svg'),'');
  assert.equal(validFigureId('abc-123'),'abc-123');
 });
+
+test('free care can always release an exhausted hamster without points',()=>{
+ const care=require('./race-care.js'),fur='Flocke',now=400000;
+ for(const weight of [-8,-7,-6,0,6]){
+  for(const energy of [0,14,100]){
+   for(const cooldown of [true,false]){
+    let h={tokens:0,care:{[fur]:{weight,energy}},freeRationAt:cooldown?{[fur]:now-1000}:{}};
+    assert.equal(care.feed(h,fur,'recovery',now),null,'emergency feeding needs a fresh actual weight');
+    h=care.weigh(h,fur);
+    const kind=weight<=-7?(cooldown?'recovery':'basic'):'rest';
+    const fed=care.feed(h,fur,kind,now)??h;
+    assert.equal(care.blocked(care.pet(fed,fur)),false);
+    assert.equal(care.balance(fed),0);
+    assert.equal(care.feed(fed,fur,'recovery',now),null,'no repeated reserve when fit');
+    if(cooldown)assert.deepEqual(fed.freeRationAt,h.freeRationAt,'normal timer unchanged');
+   }
+  }
+ }
+ const canPurchase=care.weigh({tokens:2,care:{[fur]:{weight:-8,energy:0}},freeRationAt:{[fur]:now}},fur);
+ assert.equal(care.feed(canPurchase,fur,'recovery',now),null,'weight food affordable');
+ assert.equal(care.blocked(care.pet(care.feed(canPurchase,fur,'mix',now),fur)),false);
+});
