@@ -32,6 +32,16 @@ const HamsterOnlineUI=(()=>{
   invalid:['Die Einladung ist ungültig oder stammt aus einer anderen Spielversion.','The invitation is invalid or from a different game version.'],
   failed:['Der Server hat den Raum nicht bestätigt. Nichts wurde automatisch wiederholt.','The server did not confirm the room. Nothing was retried automatically.'],
   openRoom:['In diesem Tab ist schon ein Raum gespeichert. Setze ihn fort oder verlasse ihn zuerst.','This tab already has a saved room. Resume or leave it first.'],
+  savedRace:['In diesem Tab ist noch ein Online-Rennen gespeichert.','This tab still has a saved online race.'],
+  resumeSaved:['Altes Rennen fortsetzen','Resume saved race'],
+  replaceRace:['Altes Rennen abbrechen und neues starten','End the saved race and start a new one'],
+  replaceJoin:['Altes Rennen abbrechen und beitreten','End the saved race and join this one'],
+  replaceConfirm:['Ja, für alle abbrechen und weiter','Yes, end it for everyone and continue'],
+  replaceWarning:['Das alte Rennen wird für alle Mitspielenden beendet.','This ends the saved race for everyone in it.'],
+  closeFailed:['Der alte Raum wurde nicht bestätigt geschlossen. Es wurde kein neuer Raum eröffnet. Versuch es noch einmal.','Closing the saved room was not confirmed. No new room was created. Try again.'],
+  newTab:['Neues Rennen in einem neuen Tab','New race in a new tab'],
+  joinTab:['Einladung in einem neuen Tab öffnen','Open the invitation in a new tab'],
+  guestSaved:['Du bist dort Mitspieler. In einem neuen Tab kannst du ein anderes Rennen öffnen, ohne das laufende zu beenden.','You are a guest in that race. You can open another race in a new tab without ending it.'],
   done:['Ergebnis','Results'],out:['Ausgeschieden','Out'],points:['Punkte','points'],
   adjusted:['Wertungszeit','Adjusted time'],raw:['Laufzeit','Run time'],updating:['Zwischenstand','Latest positions'],
   receipt:['Ergebnis wird an alle übermittelt …','Delivering results to everyone …'],
@@ -58,7 +68,7 @@ const HamsterOnlineUI=(()=>{
   const available=()=>!!saved();
   const ends=()=>view?.allResults||ended;
   const person=seat=>{const p=view?.profiles?.[seat];return {name:p?.name||S('player')+' '+seat,figure:p?.figure||''};};
-  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','53');u.searchParams.set('lang',h.lang());return u.href;};
+  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','54');u.searchParams.set('lang',h.lang());return u.href;};
   const notice=()=>{const a=el('a',S('privacy'));a.href=Game4M3Invite.privacyUrl(h.lang());a.target='_blank';a.rel='noopener noreferrer';return a;};
   const btn=(label,fn,primary=false)=>{const b=el('button',S(label),primary?'primary':null);b.type='button';b.onclick=fn;return b;};
   const describe=c=>c?h.describe(c):'';
@@ -136,11 +146,14 @@ const HamsterOnlineUI=(()=>{
    }
    const parsed=invited?adapter().parseInvite(invited):null, continuing=openKind==='resume';
    const list=el('div',null,'online-entry');
-   list.append(el('p',S('notice')),el('p',S('fair')),el('p',S('directNote')),notice());
+   const stored=saved(),oldCard=stored&&!continuing?el('section',null,'house-status'):null;
+   const status=el('p');status.setAttribute('role','status');status.tabIndex=-1;status.hidden=true;
+   const announce=(message,focus=false)=>{status.hidden=false;status.textContent=S(message);if(focus)status.focus();};
+   if(oldCard){oldCard.id='online-saved-room';list.append(oldCard);}
+   list.append(status,el('p',S('notice')),el('p',S('fair')),el('p',S('directNote')),notice());
    if(invalid)list.append(el('p',S('invalid')));
    if(parsed)list.append(el('p',describe({level:parsed.rules[1],length:parsed.rules[2],difficulty:parsed.rules[3]})+' · '+parsed.rules[4]+' '+S('seats')));
    else if(!continuing)list.append(el('p',S('options')));
-   const status=el('p');status.setAttribute('role','status');
    const p=h.selected();
    const label=el('label',S('name')),name=el('input');name.id='online-name';name.type='text';name.maxLength=26;name.autocomplete='off';name.value=p.name||'';label.append(name);
    const pick=el('label',null,'online-profile'),check=el('input');check.type='checkbox';check.id='online-profile';check.checked=!!p.figure;pick.append(check,document.createTextNode(S('profile')));
@@ -148,22 +161,55 @@ const HamsterOnlineUI=(()=>{
    count.value=String(h.defaultCount());
    const amounts=el('label',S('seats'));amounts.append(count);
    if(!continuing){list.append(label);if(p.figure)list.append(pick);if(!parsed)list.append(amounts);}
+   const startEntry=()=>connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));
+   const entryError=e=>e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed';
    const go=btn(continuing?'resume':parsed?'join':'setup',async()=>{
-    go.disabled=true;status.textContent=S('waiting');
-    try{await connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));}
-    catch(e){status.textContent=S(e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed');}
+    go.disabled=true;announce('waiting');
+    try{await startEntry();}
+    catch(e){announce(entryError(e),true);}
     finally{go.disabled=false;}
    },true);
    go.id='online-connect';
+   if(oldCard){
+    const choices=el('div',null,'actions'),warn=el('div');
+    warn.hidden=true;
+    const resume=btn('resumeSaved',()=>open('resume'),true);resume.id='online-resume-saved';
+    choices.append(resume);oldCard.append(el('strong',S('savedRace')),choices,warn);
+    if(stored.playerId===1){
+     const replace=btn(parsed?'replaceJoin':'replaceRace',()=>{warn.hidden=false;confirm.focus();});
+     replace.id='online-replace';choices.append(replace);
+     const confirm=btn('replaceConfirm',async()=>{
+      if(pending||busy||saved()?.gameId!==stored.gameId)return;
+      for(const b of [confirm,cancel,resume,replace,go])b.disabled=true;
+      announce('waiting');
+      try{await abortSavedRace(stored.gameId);}
+      catch{announce('closeFailed',true);return;}
+      finally{for(const b of [confirm,cancel,resume,replace,go])b.disabled=false;}
+      oldCard.remove();
+      go.disabled=true;try{await startEntry();}
+      catch(e){announce(entryError(e),true);}
+      finally{go.disabled=false;}
+     },true);
+     confirm.id='online-replace-confirm';
+     const cancel=btn('back',()=>{warn.hidden=true;replace.focus();});
+     const actions=el('div',null,'actions');actions.append(confirm,cancel);
+     warn.append(el('p',S('replaceWarning')),actions);
+    }else{
+     const fresh=el('a',S(parsed?'joinTab':'newTab'),'action');
+     const url=new URL(page());if(parsed)url.hash=invited;
+     fresh.href=url.href;fresh.target='_blank';fresh.rel='noopener noreferrer';
+     oldCard.append(el('p',S('guestSaved')));choices.append(fresh);
+    }
+   }
    const actions=el('div',null,'actions');actions.append(go);
    if(!continuing&&!parsed){
     const l=el('label',S('paste')),i=el('input');i.type='url';i.maxLength=2000;i.id='online-invite';l.append(i);
     const paste=btn('join',()=>{const exact=adapter().scanInvite(i.value.trim(),[PAGE]);if(!exact){status.textContent=S('invalid');return;}invited=new URL(i.value.trim()).hash;invalid=false;open('entry');});
     list.append(actions,l,paste);
    }else list.append(actions);
-   if(available()&&!continuing)list.append(btn('resume',()=>open('resume')));
+
    if(available()&&continuing)list.append(btn('leave',()=>{if(controller?.snapshot().active){open('close');return;}relay.clear();forgetRun();h.closeDialog();updateEntry();}));
-   list.append(status);m.append(list);
+   m.append(list);
   }
   function paintLobby(){
    if(!dialogRefs||!view||openKind!=='room'||!h.dialogOpen())return;
@@ -177,6 +223,19 @@ const HamsterOnlineUI=(()=>{
    list.replaceChildren(...data.map((p,i)=>{
     const l=el('li');l.append(h.badge(p.name,p.figure),document.createTextNode((i+1)+'. '+p.name+(i+1===view.seat?' · '+S('you'):'')));return l;
    }));
+  }
+  async function abortSavedRace(gameId){
+   const s=saved();
+   if(busy||pending||s?.gameId!==gameId||s.playerId!==1)throw Error('room_not_replaceable');
+   pending=true;
+   try{
+    if(controller?.snapshot().active)await controller.abort();
+    else await relay.abort();
+   }catch(e){
+    if(e?.status!==404&&e?.code!=='game_or_access_unknown')throw e;
+    relay.clear();
+   }finally{pending=false;}
+   clear();
   }
   async function connect(parsed,resume,profile,count){
    if(busy||pending)return;
