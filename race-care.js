@@ -5,6 +5,7 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 const clampInt=(v,fallback,lo,hi)=>Number.isFinite(v)?clamp(Math.round(v),lo,hi):fallback;
 const MENU=Object.freeze({
  basic:{cost:0,weight:1,energy:32},
+ recovery:{cost:0,weight:1,energy:32},
  mix:{cost:2,weight:2,energy:48},
  greens:{cost:1,weight:0,energy:22},
  rest:{cost:0,weight:0,energy:26}
@@ -33,10 +34,19 @@ function rationWait(entry,fur,now=Date.now()){
 }
 function feed(entry,fur,kind,now=Date.now()){
  const item=MENU[kind];if(!item||!Object.hasOwn(MENU,kind))return null;
- const old=pet(entry,fur),tokens=balance(entry);
- if(tokens<item.cost||(kind==='basic'&&rationWait(entry,fur,now)>0))return null;
+ const old=pet(entry,fur),tokens=balance(entry),wait=rationWait(entry,fur,now);
+ const checked=weighStatus(entry,fur);
+ const measuredUnderweight=gate(old).lowWeight&&checked.fresh&&checked.lastWeight===old.weight;
+ if(tokens<item.cost||(kind==='basic'&&wait>0))return null;
+ // Only a freshly weighed, blocked hamster without affordable weight food
+ // can receive a reserve portion during the usual cooldown.
+ if(kind==='recovery'&&(!measuredUnderweight||wait<=0||tokens>=MENU.mix.cost))return null;
  let energy=clamp(old.energy+item.energy,0,100),weight=clamp(old.weight+item.weight,-8,8);
- if(kind==='basic'){energy=Math.max(old.energy,Math.min(energy,72));weight=Math.max(old.weight,Math.min(weight,0));}
+ if(kind==='basic'||kind==='recovery'){
+  energy=Math.max(old.energy,Math.min(energy,72));
+  weight=Math.max(old.weight,Math.min(weight,0));
+  if(measuredUnderweight)weight=Math.max(weight,-6);
+ }
  if(kind==='rest')energy=Math.max(old.energy,Math.min(energy,72));
  if(weight===old.weight&&energy===old.energy)return null;
  return {...entry,tokens:tokens-item.cost,care:{...entry?.care,[fur]:{weight,energy}},
