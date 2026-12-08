@@ -7,8 +7,14 @@ const pageUrl=origin+'/hamsterrennen.html?online-test=1';
 const remote='https://api.game4m3.net/';
 const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
+let holdHostPoll=false,releaseHostPoll=null;
 async function intercepted(route){
  const req=route.request(),data=req.postDataJSON();calls.push(data);
+ if(data.action==='poll'&&data.gameId==='1000000123')
+  return route.fulfill({status:404,json:{error:'game_or_access_unknown'},headers:{'access-control-allow-origin':'*'}});
+ if(holdHostPoll&&data.action==='poll'&&req.headers()['x-game4m3-token']==='1'.repeat(64)){
+  holdHostPoll=false;await new Promise(r=>{releaseHostPoll=r;});releaseHostPoll=null;
+ }
  await mock(req,data,route);
 }
 async function mock(req,data,route){
@@ -69,7 +75,12 @@ async function wait(pred,label,ms=35000){
   await c.route('**/spiele-assets/figuren/katalog.json',r=>r.fulfill({json:{andy:{file:'andy.webp'},kai:{file:'kai.webp'}}}));
   await c.route('**/spiele-assets/figuren/*.webp',r=>r.fulfill({status:404}));
  }
- await hostContext.addInitScript(()=>localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Host',figure:'andy'})));
+ await hostContext.addInitScript(()=>{
+  localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Host',figure:'andy'}));
+  sessionStorage.setItem('4m3-game4m3-hamsterrennen-v2-v1',JSON.stringify({
+   version:1,gameId:'1000000123',token:'f'.repeat(64),playerId:1,clientSeq:1,receivedThrough:0,pending:null
+  }));
+ });
  await guestContext.addInitScript(()=>localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Gast',figure:'kai'})));
  const h=await hostContext.newPage(),g=await guestContext.newPage(),j=await thirdContext.newPage(),w=await watchContext.newPage();
  for(const p of [h,g,j,w])p.on('pageerror',e=>errors.push(String(e)));
@@ -78,6 +89,7 @@ async function wait(pred,label,ms=35000){
  assert.equal(calls.length,0);await h.locator('#online-seats').selectOption('4');
  await h.locator('#online-name').fill('Test Host');await h.locator('#online-connect').click();
  const il=h.locator('#modal input[readonly]');await il.waitFor();const link=await il.inputValue();
+ assert.deepEqual(calls.slice(0,2).map(d=>d.action),['poll','create'],'expired rooms are cleared only after opt-in');
  const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
  await g.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
@@ -101,7 +113,12 @@ async function wait(pred,label,ms=35000){
  await g.reload();await g.locator('#online-resume').click();
  const before=calls.filter(c=>c.action==='join').length;await g.waitForTimeout(100);assert.equal(calls.filter(c=>c.action==='join').length,before);
  await g.locator('#online-connect').click();
+ holdHostPoll=true;
+ await wait(()=>!!releaseHostPoll,'one host poll is in flight');
  await start.click();
+ assert.equal(calls.filter(c=>c.action==='start').length,0,'start waits for in-flight poll');
+ assert.ok(await start.isDisabled(),'one queued start, no duplicate clicks');
+ releaseHostPoll();
  await wait(async()=>await h.locator('#game').isVisible()&&await g.locator('#game').isVisible()&&await j.locator('#game').isVisible(),'all three start');
  assert.equal(calls.filter(c=>c.action==='start').length,1);
  assert.equal(seats.length,3);
