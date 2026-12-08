@@ -328,3 +328,4 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .online-seats {padding:0;list-style:none}
 .online-seats li,.race-compare strong,#duel-rank-list strong {display:flex;align-items:center;gap:.35rem}
 .race-compare .profile-avatar,#duel-rank-list .profile-avatar,.online-seats .profile-avatar {width:1.5rem;height:1.5rem;flex:none}
+.game4m3-watch-qr{width:min(100%,290px);margin:12px auto;background:#fff}.game4m3-watch-qr svg{display:block;width:100%;height:auto}.race-lobby-early{color:var(--muted)}

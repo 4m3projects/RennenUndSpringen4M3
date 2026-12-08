@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Hamsterrennen · Zuschauen</title>
+<link rel="stylesheet" href="4m3-ui.css">
+<style>
+main{width:min(100% - 1.5rem,42rem);margin-inline:auto}
+.watch-controls{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.watch-rows{display:grid;gap:.55rem;list-style:none;padding:0;margin:1rem 0}
+.watch-rows[hidden]{display:none}
+.watch-row{display:grid;grid-template-columns:6ch 1fr 15ch;align-items:center;gap:.5rem;padding:.45rem;background:var(--card);border:1px solid var(--line);border-radius:.7rem}
+.watch-row svg{display:block;width:100%;height:2.2rem}
+.watch-row-out{opacity:.64}
+.watch-row small{text-align:right;font-size:.8rem}
+@media(max-width:420px){.watch-row{grid-template-columns:4ch 1fr 10ch;gap:.25rem;padding:.3rem}.watch-row small{font-size:.72rem}}
+</style>
+<script defer src="online/game4m3-spectator.js?v=1"></script>
+<script defer src="race-spectator-view.js?v=1"></script>
+</head>
+<body>
+<main>
+<p><a href="./hamsterrennen.html" id="watch-home">Zum Spiel</a></p>
+<h1 id="watch-title">Hamsterrennen · Zuschauen</h1>
+<p id="watch-intro">Du schaust leicht verzögert zu und belegst keinen Spielerplatz. Sobald du bestätigst, stellt dein Browser eine Verbindung zu Game4M3 her.</p>
+<div class="watch-controls"><button class="primary" type="button" id="watch-join" hidden>Jetzt zuschauen</button><button type="button" id="watch-stop" hidden>Zuschauen beenden</button><a id="watch-privacy" href="https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/">Datenschutzhinweis zu Game4M3</a></div>
+<p role="status" id="watch-status"></p>
+<ol id="watch-rows" class="watch-rows" hidden aria-labelledby="watch-title"></ol>
+</main>
+</body>
+</html>

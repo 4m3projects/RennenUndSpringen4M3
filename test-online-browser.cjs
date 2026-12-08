@@ -5,28 +5,42 @@ const {chromium,devices}=require('playwright');
 const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
 const pageUrl=origin+'/hamsterrennen.html?online-test=1';
 const remote='https://api.game4m3.net/';
-const gameId='1200000042',joinKey='a'.repeat(64),seats=[],messages=[],calls=[];
-let count=0,deleted=false,failNext=false;
+const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
+let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
 async function intercepted(route){
  const req=route.request(),data=req.postDataJSON();calls.push(data);
+ await mock(req,data,route);
+}
+async function mock(req,data,route){
  assert.equal(req.method(),'POST');
  const p=seats.find(s=>s.token===req.headers()['x-game4m3-token']);
  let body={},status=200;
- const info=()=>({gameId,ready:seats.length===count,joined:seats.length,expiresAt:2000000000});
+ const info=()=>({gameId,ready:seats.length===count,joined:seats.length,players:count,planned,startedEarly,expiresAt:2000000000});
  if(deleted){body={error:'game_or_access_unknown'};status=404;}
  else if(data.action==='create'||data.action==='join'){
-  if(data.action==='create')count=data.players;
+  if(data.action==='create')planned=count=data.players;
   else assert.deepEqual(data,{action:'join',gameId,joinKey});
+  if(seats.length>=count)return route.fulfill({status:404,json:{error:'game_or_access_unknown'},headers:{'access-control-allow-origin':'*'}});
   const playerId=seats.length+1,token=String(playerId).repeat(64);
   seats.push({playerId,token,seq:1,ack:0});
-  body={...info(),playerId,token,...(playerId===1?{joinKey}:{})};
+  body={...info(),playerId,token,...(playerId===1?{joinKey,watchKey}:{})};
+ }else if(data.action==='watch'){
+  assert.equal(p,undefined);assert.deepEqual(data,{action:'watch',gameId,watchKey,after:0});
+  body={...info(),spectator:true,snapshot,messages:messages.slice(-16).map(({id,from,data})=>({id,from,data})),next:messages.length,behind:false};
  }else{
   assert.ok(p);assert.equal(data.gameId,gameId);
-  if(data.action==='poll'){
+  if(data.action==='start'){
+   assert.equal(p.playerId,1);assert.equal(seats.length,3);
+   count=seats.length;startedEarly=count<planned;body=info();
+  }else if(data.action==='snapshot'){
+   assert.equal(p.playerId,1);assert.match(data.data,/^G4W1:/);assert.ok(data.through<=messages.length);
+   snapshot={data:data.data,through:data.through};body={through:data.through};
+  }else if(data.action==='poll'){
    body={...info(),playerId:p.playerId,nextClientSeq:p.seq,messages:messages.filter(m=>m.from!==p.playerId&&m.id>p.ack).slice(0,16).map(({id,from,data})=>({id,from,data}))};
   }else if(data.action==='ack'){
    p.ack=data.through;body={through:p.ack};
   }else if(data.action==='send'){
+   assert.equal(info().ready,true);
    let m=messages.find(m=>m.from===p.playerId&&m.seq===data.clientSeq);let duplicate=!!m;
    if(m)assert.equal(m.data,data.data);
    else{assert.equal(p.seq++,data.clientSeq);m={id:messages.length+1,from:p.playerId,seq:data.clientSeq,data:data.data};messages.push(m);}
@@ -48,45 +62,66 @@ async function wait(pred,label,ms=35000){
  const errors=[];
  const hostContext=await b.newContext({viewport:{width:1366,height:768},permissions:['clipboard-read','clipboard-write']});
  const guestContext=await b.newContext({...devices['Pixel 7']});
- for(const c of [hostContext,guestContext]){
+ const thirdContext=await b.newContext({viewport:{width:1024,height:768}});
+ const watchContext=await b.newContext({...devices['Pixel 7']});
+ for(const c of [hostContext,guestContext,thirdContext,watchContext]){
   await c.route(remote,intercepted);
   await c.route('**/spiele-assets/figuren/katalog.json',r=>r.fulfill({json:{andy:{file:'andy.webp'},kai:{file:'kai.webp'}}}));
   await c.route('**/spiele-assets/figuren/*.webp',r=>r.fulfill({status:404}));
  }
  await hostContext.addInitScript(()=>localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Host',figure:'andy'})));
  await guestContext.addInitScript(()=>localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Gast',figure:'kai'})));
- const h=await hostContext.newPage(),g=await guestContext.newPage();
- for(const p of [h,g])p.on('pageerror',e=>errors.push(String(e)));
+ const h=await hostContext.newPage(),g=await guestContext.newPage(),j=await thirdContext.newPage(),w=await watchContext.newPage();
+ for(const p of [h,g,j,w])p.on('pageerror',e=>errors.push(String(e)));
  await h.goto(pageUrl);assert.equal(calls.length,0);
  await h.selectOption('#mode','online');await h.locator('#setup-form button[type=submit]').click();
- assert.equal(calls.length,0);await h.locator('#online-seats').selectOption('2');
+ assert.equal(calls.length,0);await h.locator('#online-seats').selectOption('4');
  await h.locator('#online-name').fill('Test Host');await h.locator('#online-connect').click();
  const il=h.locator('#modal input[readonly]');await il.waitFor();const link=await il.inputValue();
  const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
  await g.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
- const start=h.locator('#modal button').filter({hasText:'Rennen starten'});
+ const start=h.getByRole('button',{name:'Jetzt starten',exact:true});
+ const spectators=h.getByRole('button',{name:'Zuschauen erlauben',exact:true});
+ await spectators.click();await h.getByRole('button',{name:'Zuschauerlink erzeugen'}).click();
+ const watchUrl=new URL(await h.locator('#modal input[readonly]').inputValue());
+ assert.match(watchUrl.hash,/#hamster-watch=/);assert.ok(!watchUrl.href.includes(joinKey));
+ assert.ok(await h.getByRole('img',{name:'QR-Code'}).isVisible());
+ await w.goto(origin+'/zuschauen.html?lang=en'+watchUrl.hash);
+ assert.equal(new URL(w.url()).hash,'');assert.equal(calls.filter(c=>c.action==='watch').length,0);
+ await w.getByRole('button',{name:'Watch now'}).click();
+ await wait(async()=>/Waiting for the race/.test(await w.locator('#watch-status').innerText()),'spectator waits without joining lobby');
+ await h.getByRole('button',{name:'Zurück',exact:true}).click();
  await g.locator('#online-name').fill('Test Gast');failNext=true;await g.locator('#online-connect').click();
- await wait(()=>start.isEnabled(),'host starts after both profiles and guest retry');
- await wait(async()=>((await h.locator('.online-seats').innerText()).includes('Test Gast')&&(await g.locator('.online-seats').innerText()).includes('Test Host')),'mutual profiles');
+ await j.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
+ await j.locator('#online-name').fill('Third Runner');await j.locator('#online-connect').click();
+ await wait(async()=>await start.isEnabled()&&/3 \/ 4/.test(await h.locator('#modal [role=status]').innerText()),'three guests in four-seat lobby');
+ assert.equal(calls.filter(c=>c.action==='send').length,0);
+
  await g.reload();await g.locator('#online-resume').click();
  const before=calls.filter(c=>c.action==='join').length;await g.waitForTimeout(100);assert.equal(calls.filter(c=>c.action==='join').length,before);
  await g.locator('#online-connect').click();
  await start.click();
- await wait(async()=>await h.locator('#game').isVisible()&&await g.locator('#game').isVisible(),'both start');
+ await wait(async()=>await h.locator('#game').isVisible()&&await g.locator('#game').isVisible()&&await j.locator('#game').isVisible(),'all three start');
+ assert.equal(calls.filter(c=>c.action==='start').length,1);
+ assert.equal(seats.length,3);
+ await wait(async()=>await w.locator('#watch-rows li').count()===3,'watcher gets three anonymous runners');
+ assert.doesNotMatch(await w.locator('main').innerText(),/Test Gast|Test Host|Third Runner/);
  await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden(),'both countdowns finish');
  for(const p of [h,g])await p.keyboard.down('ArrowRight');
  await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.15,'host moves');
  await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.15,'mobile guest moves');
  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
- for(const p of [g,h]){await p.keyboard.up('ArrowRight');await p.keyboard.press('Escape').catch(()=>{});}
+ for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');await p.keyboard.press('Escape').catch(()=>{});}
  // Use the ordinary finish/withdraw protocol: guest withdraws, host runs the course.
- if(!await g.locator('#modal button').filter({hasText:'Jetzt bestätigen'}).isVisible()){
-  if(await g.locator('#dialog').isVisible())await g.locator('#close').click();
-  await g.locator('#race-exit').click();
+ for(const p of [g,j]){
+  if(!await p.getByRole('button',{name:'Jetzt bestätigen'}).isVisible()){
+   if(await p.locator('#dialog').isVisible())await p.locator('#close').click();
+   await p.locator('#race-exit').click();
+  }
+  await p.getByRole('button',{name:'Jetzt bestätigen'}).click();
  }
- await g.locator('#modal button').filter({hasText:'Jetzt bestätigen'}).click();
- await wait(()=>messages.some(m=>m.from===2&&m.data.startsWith('h1:["f"')),'withdrawal submitted');
+ await wait(()=>[2,3].every(seat=>messages.some(m=>m.from===seat&&m.data.startsWith('h1:["f"'))),'both withdrawals submitted');
  if(await h.locator('#dialog').isVisible())await h.locator('#close').click();
  await h.keyboard.down('ArrowRight');
  for(let i=0;i<32&&!messages.some(m=>m.from===1&&m.data.startsWith('h1:["f"'));i++){
@@ -95,10 +130,17 @@ async function wait(pred,label,ms=35000){
  await h.keyboard.up('ArrowRight');
  await wait(()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["f"')),'host submits finish');
  await wait(()=>deleted,'host deletes room after guest receipt');
- await wait(async()=>await h.locator('#duel-rank-list li').count()===2&&await g.locator('#duel-rank-list li').count()===2,'results survive room cleanup');
+ await wait(async()=>await h.locator('#duel-rank-list li').count()===3&&await g.locator('#duel-rank-list li').count()===3&&await j.locator('#duel-rank-list li').count()===3,'results survive room cleanup');
  assert.equal(await h.locator('#duel-rank-list li').filter({hasText:'Test Gast'}).count(),1);
- assert.doesNotMatch(JSON.stringify(calls),/Test Host|Test Gast|andy|kai/);
+ assert.doesNotMatch(JSON.stringify(calls),/Test Host|Test Gast|Third Runner|andy|kai/);
+ assert.equal(messages.filter(m=>m.data.startsWith('H4P1:')).length,3);
+ assert.ok(messages.every(m=>/^H4P1:|^h1:/.test(m.data)));
+ assert.equal((await w.getByRole('button',{name:/start|join|race/i}).count()),0);
+ await wait(async()=>/no longer available/.test(await w.locator('#watch-status').innerText()),'spectator sees closure');
+ const offline=await watchContext.newPage();await offline.goto(origin+'/download/hamsterrennen.html');
+ assert.equal(await offline.locator('#online-option').isHidden(),true);
+ assert.equal(await offline.locator('script[src*=spectator]').count(),0);
  assert.deepEqual(errors,[]);
- console.log('Desktop + Pixel: opt-in, invite, encryption, retry, resume, start, progress, withdrawal and finish checked.');
+ console.log('Desktop + Pixel: three of four, opt-in, separate QR/link, anonymous spectator update, encrypted profiles, retry, resume, progress, finish and offline checked.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
