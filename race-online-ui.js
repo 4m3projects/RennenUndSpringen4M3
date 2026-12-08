@@ -11,6 +11,7 @@ const HamsterOnlineUI=(()=>{
   copy:['Einladung kopieren','Copy invitation'],copied:['Link kopiert.','Link copied.'],
   send:['Einladung teilen','Share invitation'],paste:['Einladung einfügen','Paste invitation'],options:['Strecke und Schwierigkeit legst du vorher auf der Spielseite fest.','Pick the course and difficulty on the game page first.'],
   notice:['Ihr lauft gleichzeitig, jede Person auf ihrem Gerät. Ein Konto ist nicht nötig. Name und gewählte Profilfigur sehen nur Mitspielende; beides wird verschlüsselt übertragen. Teilt die Einladung nur mit der Gruppe.','Everyone races at the same time on their own device. You do not need an account. Only the other players see your name and selected character; both are encrypted. Share the invitation only with your group.'],
+  directNote:['Im Rennen zu zweit versuchen die Geräte eine Direktverbindung. Dabei können Mitspielende die technischen Netzwerkadressen der Gegenseite erfahren. Gelingt sie nicht, läuft das Rennen weiter über Game4M3.','In two-player races, your devices try to connect directly. Other players may see your device’s network addresses. If a direct connection fails, the race continues over Game4M3.'],
   privacy:['Datenschutzhinweis zu Game4M3','Game4M3 privacy notice'],
   fair:['Alle laufen mit gleich schnellen Hamstern. Nutzt die automatische Gerätezeit. Zwischenstände können ein paar Sekunden verzögert sein.','All hamsters run at the same speed. Use automatic device time. Progress can be a few seconds behind.'],
   waiting:['Warte auf die anderen …','Waiting for the others …'],
@@ -137,7 +138,7 @@ const HamsterOnlineUI=(()=>{
    }
    const parsed=invited?adapter().parseInvite(invited):null, continuing=openKind==='resume';
    const list=el('div',null,'online-entry');
-   list.append(el('p',S('notice')),el('p',S('fair')),notice());
+   list.append(el('p',S('notice')),el('p',S('fair')),el('p',S('directNote')),notice());
    if(invalid)list.append(el('p',S('invalid')));
    if(parsed)list.append(el('p',describe({level:parsed.rules[1],length:parsed.rules[2],difficulty:parsed.rules[3]})+' · '+parsed.rules[4]+' '+S('seats')));
    else if(!continuing)list.append(el('p',S('options')));
@@ -186,7 +187,7 @@ const HamsterOnlineUI=(()=>{
    try{
     const catalog=await h.catalog();
     const figures=Object.keys(catalog||{}).filter(id=>h.figureFile(catalog[id]?.file));
-    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures)});
+    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures),direct:typeof HamsterRaceDirect==='undefined'?null:HamsterRaceDirect.create()});
     roomId=null;view=null;ended=false;quitAfter=false;overlayKey='';boardKey='';resetWatch();
     const next=resume?controller.resume():parsed?await controller.join(parsed,profile):await controller.create(count,h.config(),profile);
     if(!resume)forgetRun();
@@ -229,7 +230,7 @@ const HamsterOnlineUI=(()=>{
    }finally{busy=false;paintLobby();}
   }
   function resetWatch(){watchScope++;watchLink='';watchLast='';watchAt=0;watchPending=false;}
-  function clear(){view=null;controller=null;ended=false;quitAfter=false;roomId=null;resetWatch();forgetRun();updateEntry();}
+  function clear(){try{controller?.stop();}catch{}view=null;controller=null;ended=false;quitAfter=false;roomId=null;resetWatch();forgetRun();updateEntry();}
   async function exitOnline(){
    if(busy||pending)return;
    if(!view||ended){if(available())relay.clear();h.closeDialog();h.exit();clear();return;}
@@ -248,7 +249,8 @@ const HamsterOnlineUI=(()=>{
    if(!view)return[];
    return Array.from({length:view.seats},(_,i)=>{
     const seat=i+1,own=seat===view.seat,r=own?{result:view.localResult,progress:{x:selfX}}:view.runners[seat]||{},p=person(seat);
-    return {seat,own,...p,result:r.result,progress:r.progress,x:r.result?.x??r.progress?.x??0};
+    const progress=!own&&!r.result&&view.seats===2?controller?.directPosition(r.progress??null):r.progress;
+    return {seat,own,...p,result:r.result,progress,x:r.result?.x??progress?.x??0};
    });
   }
   function ghosts(track,elapsed,ownX){

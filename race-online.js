@@ -134,12 +134,15 @@
   }
   return d;
  }
- function createController(client,{now=Date.now,roomProfiles=null}={}) {
+ function createController(client,{now=Date.now,roomProfiles=null,direct=null}={}) {
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
   const session=()=>client.getSession();
+  const prepareDirect=s=>{
+   if(direct&&state?.profileLobby)direct.prepare({gameId:s.gameId,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
+  };
   const assertIdle=()=>{if(busy)throw Error('race_busy');};
   const reset=()=>{
-   issue=null; pollAt=0; retryAt=0; backoff=0; progressAt=0; latest=null;
+   direct?.reset();issue=null; pollAt=0; retryAt=0; backoff=0; progressAt=0; latest=null;
   };
   function activate() {
    const s=session();
@@ -204,6 +207,9 @@
     ...(s&&state?.profileLobby?{profiles:display}:{})};
   }
   async function accept(m, s, t) {
+   if(direct&&typeof m.data==='string'&&m.data.startsWith('HRD1:')){
+    prepareDirect(s);await direct.accept(m.data,m.from);client.accept(m.id,state);return;
+   }
    if(state.profileLobby&&roomProfiles.looksLike(m.data)){
     const before=state;
     const inbound=await roomProfiles.receiveProfile(s,m,before);
@@ -261,6 +267,7 @@
     }
     if(session().ackPending)await client.ackReceived();
     s=session();
+    if(!hidden)prepareDirect(s);
     if(s.ready&&!s.pending) {
      if(roomProfiles&&state.profileLobby&&!state.startAt&&!state.profileLobby.sent&&await roomProfiles.queueProfile(client))
       state=restore(session().gameState,s.playerId,roomProfiles);
@@ -274,6 +281,8 @@
      else if(!hidden&&latest&&t>=progressAt&&!state.localResult) {
       queue({type:'progress',...latest},s.playerId===1?{...state,ownProgress:latest}:state);
       latest=null;progressAt=t+PROGRESS_MS;
+     }else if(!hidden&&!state.localResult&&direct?.next()){
+      client.queue(direct.next(),state);direct.shift();
      }
      if(session().pending)await sendPending();
     }
@@ -281,10 +290,10 @@
    } catch(e) {
     issue=safeError(e);
     if (e?.status===404 || issue==='game_or_access_unknown') {
-     client.clear();active=false;state=null;latest=null;
+     client.clear();active=false;state=null;latest=null;direct?.reset();
     } else if (issue==='client_sequence_mismatch') {
      // Requires manual intervention, not an automatic new room/sequence.
-     active=false;latest=null;
+     active=false;latest=null;direct?.reset();
     } else {
      const retryMs=number(e?.retryAfter,0,60)?e.retryAfter*1000:0;
      backoff=Math.min(30000,Math.max(3000,backoff*2));
@@ -370,7 +379,7 @@
     if(!validSample(sample)||!number(elapsedMs,0,MAX_ELAPSED)||
        !number(x,0,10000)||!number(y,-400,400)||sample.elapsedMs>elapsedNow(t)+30000||
        (latest&&sample.elapsedMs<latest.elapsedMs))return false;
-    latest=sample;return true;
+    latest=sample;direct?.send(sample);return true;
    },
    result(elapsedMs,outcome,metrics){
     // Persist synchronously even if a poll is awaiting the network. The shared
@@ -382,6 +391,7 @@
     client.saveGameState(next);state=next;latest=null;return true;
    },
    step,snapshot,
+   directPosition(pos){return state?.startAt?direct?.position(pos,elapsedNow(now())+30000)??pos:pos;},
    stop(){assertIdle();active=false;state=null;reset();},
    leave(){assertIdle();client.clear();active=false;state=null;reset();},
    abort(){return close('abort');},

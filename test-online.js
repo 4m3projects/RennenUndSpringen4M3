@@ -226,3 +226,26 @@ test('a 3-of-4 start closes the roster before exchange; lost reply recovers from
  assert.ok([p,q].every(r=>r.snapshot().allResults&&r.snapshot().receiptSent));
  await h.finish();assert.ok(net.calls.includes('finish'));
 });
+
+test('two-player direct extension is cosmetic and cannot replace relay progress or results',async()=>{
+ const net=fakeRelay(), hostSdk=net.client(), guestSdk=net.client(),time={value:1780000000000};
+ const now=()=>time.value,key='a'.repeat(43),calls=[];
+ const roomProfiles={restoreLobby:l=>l,looksLike:()=>false,playerDisplay:()=>null};
+ const direct={
+  prepare(info){assert.equal(info.seats,2);assert.equal(info.secret,key);},
+  async accept(raw,from){calls.push([raw,from]);},
+  send(p){calls.push(p);},position:p=>p,reset(){},next:()=>null,shift(){}
+ };
+ const started={version:1,seats:2,config,startAt:now()-1000,profileLobby:{roomKey:key,seatCount:2,sent:true}};
+ await hostSdk.create(2,started);await guestSdk.join('test-room','join-secret',started);
+ const host=createController(hostSdk,{now,roomProfiles,direct}),guest=createController(guestSdk,{now,roomProfiles});
+ host.resume();guest.resume();
+ net.inject(2,'HRD1:opaque-signal');
+ assert.equal(host.progress({elapsedMs:1000,x:100,y:0,pose:'run'}),true);
+ await host.step();await guest.step();
+ assert.deepEqual(calls, [{elapsedMs:1000,x:100,y:0,pose:'run'},['HRD1:opaque-signal',2]]);
+ assert.equal(guest.snapshot().runners[1].progress.x,100);
+ assert.equal(host.result(1000,'finished',{x:120,points:3}),true);
+ await host.step();time.value+=timing.POLL_MS;await guest.step();
+ assert.equal(guest.snapshot().runners[1].result.points,3);
+});
