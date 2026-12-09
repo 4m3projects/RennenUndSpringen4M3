@@ -40,6 +40,12 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
   }
   await feed.tap();
   assert.match(await p.locator('.house-points').textContent(),/0$/);
+  const basic=await p.locator('[data-feed=basic]').textContent();
+  const rest=await p.locator('[data-feed=rest]').textContent();
+  assert.match(basic,language==='de'?/^Grundportion · kostenlos/:/^Basic ration · free/);
+  assert.match(rest,language==='de'?/^Ausruhen · kostenlos/:/^Rest · free/);
+  if(language==='de')assert.doesNotMatch(basic,/giveFeed|free/i);
+
   assert.ok(await p.locator('[data-feed=mix]').isDisabled());
   const type=weight<=-7?(waiting?'recovery':'basic'):'rest';
   const main=p.locator('[data-feed="'+type+'"]');

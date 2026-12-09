@@ -2090,7 +2090,7 @@ function renderDialog(k){
    meta.append(heading,el('small',t('costBalance')+': '+points,'house-points'));m.append(meta);
    if(houseRetry&&due){p(t('weighBeforeFood'));return;}
    const menu=el('div',null,'house-food-menu'),options={};m.append(menu);
-   const names={recovery:['recovery','foodRecoveryEffect'],basic:['giveFeed','foodBasicEffect'],mix:['mix','foodMixEffect'],greens:['greens','foodGreensEffect'],rest:['rest','foodRestEffect']};
+   const names={recovery:['recovery','foodRecoveryEffect'],basic:['basic','foodBasicEffect'],mix:['mix','foodMixEffect'],greens:['greens','foodGreensEffect'],rest:['rest','foodRestEffect']};
    for(const kind of ['recovery','basic','mix','greens','rest']){
     const row=el('section',null,'house-food'),left=el('div'),b=el('button',t(names[kind][0])),availability=el('small');
     b.type='button';b.dataset.feed=kind;left.append(b,el('small',t(names[kind][1])),availability);
