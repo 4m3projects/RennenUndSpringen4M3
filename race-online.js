@@ -58,6 +58,7 @@
   }
   const scoped=event=>round===1?event:{...event,round};
   if(a.length===1&&a[0]==='m')return {type:'multi'};
+  if(a.length===2&&a[0]==='u'&&int(a[1],0,LEVEL_COUNT-1))return {type:'courseLimit',level:a[1]};
   if(a.length===1&&a[0]==='l')return scoped({type:'depart'});
   if (a[0] === 'w' && a.length === 1) return {type:'ready'};
   if (a[0] === 's' && a.length === 6 && time(a[1]) && int(a[2], 2, 8) &&
@@ -80,6 +81,7 @@
   let a;
   switch (event?.type) {
    case 'multi': a=['m'];break;
+   case 'courseLimit': a=['u',event.level];break;
    case 'depart': a=['l'];break;
    case 'ready': a = ['w']; break;
    case 'start':
@@ -106,7 +108,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   round:1, multi:[], multiQueued:false, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
+   round:1, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -123,8 +125,17 @@
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.readyQueued=s.readyQueued===true;
   d.round=int(s.round,1,Number.MAX_SAFE_INTEGER)?s.round:1;
+  const draft=s.roundDraft;
+  if(localSeat===1&&draft?.round===d.round+1&&int(draft.round,2,Number.MAX_SAFE_INTEGER)&&time(draft.startAt)&&validConfig(draft.config))
+   d.roundDraft={round:draft.round,startAt:draft.startAt,config:pickConfig(draft.config)};
   const guestList=a=>Array.isArray(a)?[...new Set(a.filter(n=>seat(n)&&n<=d.seats&&n>1))]:[];
   d.multi=guestList(s.multi);d.departed=guestList(s.departed);
+  d.limitQueued=s.limitQueued===true;
+  d.levelLimit=int(s.levelLimit,0,LEVEL_COUNT-1)?s.levelLimit:null;
+  for(let i=2;i<=d.seats;i++){
+   const limit=s.courseLimits?.[i];
+   if(int(limit,0,LEVEL_COUNT-1))d.courseLimits[i]=limit;
+  }
   d.multiQueued=s.multiQueued===true;d.departing=s.departing===true;d.departQueued=s.departQueued===true;
   d.receipts=Array.isArray(s.receipts)?[...new Set(s.receipts.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.receiptQueued=s.receiptQueued===true;
@@ -148,9 +159,13 @@
   }
   return d;
  }
- function createController(client,{now=Date.now,roomProfiles=null,direct=null}={}) {
+ function createController(client,{now=Date.now,roomProfiles=null,direct=null,courseLimit=()=>LEVEL_COUNT-1}={}) {
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
   const session=()=>client.getSession();
+  const localCourseLimit=()=>{const limit=courseLimit();return int(limit,0,LEVEL_COUNT-1)?limit:0;};
+  const ownCourseLimit=()=>Math.min(state?.levelLimit??LEVEL_COUNT-1,localCourseLimit());
+  // A v56 (or unannounced) seat does not prove access above the first level.
+  const commonCourseLimit=()=>Math.min(ownCourseLimit(),...Array.from({length:Math.max(0,(state?.seats??1)-1)},(_,i)=>state.courseLimits[i+2]??0));
   const prepareDirect=s=>{
    if(direct&&state?.profileLobby)direct.prepare({gameId:state.round===1?s.gameId:s.gameId+':'+state.round,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
   };
@@ -174,15 +189,15 @@
   const elapsedNow=t=>Math.max(0,t-state.startAt);
   const allResults=()=>!!state?.localResult && Object.values(state.runners).filter(r=>r.result).length===state.seats-1;
   const canFinish=s=>!!(s?.playerId===1 && allResults() && state.resultQueued &&
-    state.receipts.length===state.seats-1 && !s.pending && !s.ackPending);
+    state.receipts.length===state.seats-1 && !s.pending && !s.ackPending && !state.roundDraft);
   const supportsRounds=()=>!!state&&state.multi.length===state.seats-1&&!state.departed.length;
   function nextRace(d,config,startAt,round){
    return {...d,config:pickConfig(config),startAt,round,localResult:null,resultQueued:false,runners:Object.fromEntries(d.departed.map(i=>[i,{result:{outcome:'out',elapsedMs:0,x:0,points:0}}])),
-    receipts:[...d.departed],receiptQueued:false,ownProgress:null};
+    receipts:[...d.departed],receiptQueued:false,ownProgress:null,roundDraft:null};
   }
   function resetMotion(){latest=null;progressAt=0;direct?.reset();}
   function rosterReady(s){
-   if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt)return false;
+   if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt||state.config.level>commonCourseLimit())return false;
    for(let i=2;i<=state.seats;i++){
     if(!state.ready.includes(i)||state.profileLobby&&!Object.hasOwn(state.profileLobby.peers,i))return false;
    }
@@ -204,12 +219,20 @@
    queue({type:'start',startAt,seats:state.seats,config:state.config},{...state,startAt});
    return startAt;
   }
+  function commitRepeat(s){
+   if(s?.playerId!==1||s.pending||!state.roundDraft)return;
+   const {config,startAt,round}=state.roundDraft,next=nextRace(state,config,startAt,round);
+   client.saveGameState(next);state=next;resetMotion();
+  }
   async function sendPending(){
    const r=await client.sendPending(),s=session();
    if(s?.playerId===1&&int(r?.messageId,1,Number.MAX_SAFE_INTEGER)&&r.messageId>state.watchThrough){
     const next={...state,watchThrough:r.messageId};
     client.saveGameState(next);state=next;
    }
+   // Only clear the previous result and start the host's clock when the
+   // exact persisted start packet has been acknowledged by the relay.
+   commitRepeat(s);
   }
   function snapshot() {
    const s=active?session():null, t=now();
@@ -222,7 +245,8 @@
     readyGuests:state?.ready.length??0, seats:state?.seats??0, startAt:state?.startAt??0,
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
     canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), round:state?.round??1,
-    canRepeat:canFinish(s)&&supportsRounds(), closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
+    courseLimit:s?.playerId===1?commonCourseLimit():ownCourseLimit(), courseLocked:!!(s?.playerId===1&&s.ready&&!state.startAt&&state.ready.length===state.seats-1&&state.config.level>commonCourseLimit()),
+    canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
     departing:!!state?.departing, departureSent:!!(s&&state.departQueued&&state.receiptQueued&&!s.pending&&!s.ackPending), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
@@ -244,6 +268,9 @@
    if (event && seat(from) && from!==s.playerId) {
     const round=event.round??1;
     if(event.type==='multi'&&s.playerId===1&&!next.startAt&&from<=next.seats&&!next.multi.includes(from))next.multi.push(from);
+    if(event.type==='courseLimit'&&s.playerId===1&&from<=next.seats&&(!next.startAt||!Object.hasOwn(next.courseLimits,from))){
+     next.courseLimits[from]=event.level;
+    }
     if(event.type==='depart'&&from>1&&from<=next.seats&&round<=next.round&&!next.departed.includes(from)){
      next.departed.push(from);
      if(round<next.round&&!next.receipts.includes(from))next.receipts.push(from);
@@ -256,7 +283,7 @@
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
     if (event.type==='start' && from===1 && s.ready &&
         (round===1?!next.startAt:round===next.round+1&&allResults()&&!next.departing) &&
-        event.seats===s.joined && event.seats>=s.playerId &&
+        event.seats===s.joined && event.seats>=s.playerId && (round===1||event.config.level<=ownCourseLimit()) &&
         (!next.profileLobby||(event.seats===next.seats&&(round>1||sameConfig(event.config,next.config)))) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
      const restarted=round>1;
@@ -268,7 +295,9 @@
     if (next.startAt && round===next.round && from<=next.seats && ['progress','result'].includes(event.type) &&
         t>=next.startAt-30000 && event.elapsedMs<=t-next.startAt+30000) {
      const r=next.runners[from]??{};
-     if (!r.result && event.elapsedMs>=(r.progress?.elapsedMs??0)) {
+     if (!r.result && (event.type==='result'||event.elapsedMs>=(r.progress?.elapsedMs??0))) {
+      // A resumed tab may have sent a later progress timestamp than its
+      // authoritative finish. Do not lose that result and block the room.
       if(event.type==='result')r.result=pickResult(event);
       else if (!r.progress || event.elapsedMs>r.progress.elapsedMs)
        r.progress={elapsedMs:event.elapsedMs,x:event.x,y:event.y,pose:event.pose};
@@ -280,7 +309,18 @@
   }
   function queue(event,next) {
    const scoped=['start','result','progress','received','depart'].includes(event.type);
-   client.queue(encode(scoped?{...event,round:next.round}:event),next);state=next;
+   client.queue(encode(scoped?{...event,round:event.round??next.round}:event),next);state=next;
+  }
+  async function receivePending({hidden=false}={}){
+   const response=await client.poll(),s=session();
+   // A lost response to start is reconciled from the server-closed roster.
+   if(response.startedEarly===true||s.ready&&s.joined<state.seats)applyRoster(s,s.playerId===1);
+   for(const m of response.messages)await accept(m,s,now());
+   if(session().ackPending)await client.ackReceived();
+   // A full batch remains throttled; large backlogs are deliberately
+   // drained over subsequent steps rather than flooding the relay.
+   pollAt=now()+(hidden?IDLE_MS:POLL_MS);
+   return response.messages.length===16;
   }
   async function step({hidden=false}={}) {
    const t=now();
@@ -292,29 +332,20 @@
      await sendPending();
      s=session();
     }
-    if (t>=pollAt) {
-     const response=await client.poll();s=session();
-     // A lost response to start is reconciled from the server-closed roster.
-     if(response.startedEarly===true||s.ready&&s.joined<state.seats)applyRoster(s,s.playerId===1);
-     for(const m of response.messages) await accept(m,s,now());
-     // A full batch remains throttled; large backlogs are deliberately
-     // drained over subsequent steps rather than flooding the relay.
-     pollAt=now()+(hidden?IDLE_MS:POLL_MS);
-    }
-    if(session().ackPending)await client.ackReceived();
+    if(!s.pending)commitRepeat(s);
+    if(t>=pollAt)await receivePending({hidden});
+    else if(session().ackPending)await client.ackReceived();
     s=session();
     if(!hidden)prepareDirect(s);
     if(s.ready&&!s.pending) {
      if(roomProfiles&&state.profileLobby&&!state.startAt&&!state.profileLobby.sent&&await roomProfiles.queueProfile(client))
       state=restore(session().gameState,s.playerId,roomProfiles);
      else if(s.playerId===1&&state.earlyLocked&&rosterReady(s))sendStart();
-     else if(s.playerId!==1&&!state.multiQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent)){
-      queue({type:'multi'},{...state,multiQueued:true});
-      await sendPending();
+     else if(s.playerId!==1&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent)){
+      if(!state.multiQueued){queue({type:'multi'},{...state,multiQueued:true});await sendPending();}
+      if(!state.limitQueued){queue({type:'courseLimit',level:ownCourseLimit()},{...state,limitQueued:true});await sendPending();}
       if(!state.readyQueued)queue({type:'ready'},{...state,readyQueued:true});
      }
-     else if(s.playerId!==1&&!state.readyQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent))
-      queue({type:'ready'},{...state,readyQueued:true});
      else if(state.localResult&&!state.resultQueued)
       queue({type:'result',...state.localResult},{...state,resultQueued:true});
      else if(s.playerId!==1&&allResults()&&state.departing&&!state.departQueued)
@@ -358,7 +389,8 @@
   return Object.freeze({
    create(seats, config, selectedProfile) {
     if(!int(seats,2,8)||!validConfig(config))throw Error('race_invalid_config');
-    const next=initial(seats,pickConfig(config));
+    if(config.level>localCourseLimit())throw Error('race_course_locked');
+    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();
     if(roomProfiles)next.profileLobby=roomProfiles.host(seats,selectedProfile);
     return enter('create',[seats,next]);
    },
@@ -367,13 +399,14 @@
     // The injected SDK validates standard relay IDs and separate join keys.
     // In a profiled room the invite supplies the isolated profile key and
     // the race configuration; never put the key into the API payload.
-    let next=initial();
+    let next=initial();next.levelLimit=localCourseLimit();
     if(roomProfiles){
      const lobby=roomProfiles.guest(invite,selectedProfile);
      const [,level,length,difficulty]=invite.rules;
      const config={level,length,difficulty};
      if(!validConfig(config))throw Error('race_invalid_config');
-     next={...initial(lobby.seatCount,config),profileLobby:lobby};
+     if(level>localCourseLimit())throw Error('race_course_locked');
+     next={...initial(lobby.seatCount,config),profileLobby:lobby,levelLimit:localCourseLimit()};
     }
     return enter('join',[gameId,joinKey,next]);
    },
@@ -397,13 +430,19 @@
      finally{busy=false;}
     })();
    },
-   repeat(level){
+   async repeat(level){
     assertIdle();
-    if(!active||!canFinish(session())||!supportsRounds()||!int(level,0,LEVEL_COUNT-1)||
+    if(!active||!canFinish(session())||!supportsRounds()||!int(level,0,commonCourseLimit())||
        !int(state.round+1,2,Number.MAX_SAFE_INTEGER))throw Error('race_not_ready');
-    const config={...state.config,level},startAt=now()+START_DELAY;
-    queue({type:'start',startAt,seats:state.seats,config},nextRace(state,config,startAt,state.round+1));
-    resetMotion();return startAt;
+    busy=true;
+    try{
+     // Recheck the room before scheduling, not merely the last painted UI:
+     // a guest may explicitly leave after sending their result receipt.
+     if(await receivePending()||!canFinish(session())||!supportsRounds()||level>commonCourseLimit())throw Error('race_not_ready');
+     const config={...state.config,level},startAt=now()+START_DELAY,round=state.round+1;
+     queue({type:'start',startAt,seats:state.seats,config,round},{...state,roundDraft:{config,startAt,round}});
+     return startAt;
+    }finally{busy=false;}
    },
    depart(){
     if(!active||session()?.playerId===1||!state.startAt||!state.localResult)return false;

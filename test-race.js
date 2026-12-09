@@ -32,7 +32,7 @@ function eagleOpportunity(){
  let time=0;while(time<3.54&&Math.abs(birdFlight(time,0,a,b).x-x)>1)time+=.005;
  return {time,x};
 }
-test('eagle patrol moves left to right, dives and carries an exposed hamster away',()=>{
+test('eagle patrol dives and sets the hamster back down at the start without ending the run',()=>{
  const {birdFlight,courseTrack}=require('./race.js');
  const [a,b]=courseTrack(2).birds[0];
  assert.ok(birdFlight(1.2,0,a,b).x>birdFlight(.5,0,a,b).x);
@@ -40,8 +40,11 @@ test('eagle patrol moves left to right, dives and carries an exposed hamster awa
  Object.assign(p,{x,elapsed:time});
  tick(p,2);assert.equal(p.eagle,0);assert.equal(p.caught,false);
  tick(p,66);assert.equal(p.effect,'eagle');assert.ok(p.y>0);
- tick(p,100);assert.equal(p.caught,false,'result waits for the visible departure');
- tick(p,130);assert.ok(p.caught);assert.equal(p.failure,'eagle');
+ const before=p.x;p.rewards=['drop:0'];p.sandBathed=true;
+ tick(p,105);assert.ok(p.x<before&&p.x>0&&p.y>0,'carrier stays visible while returning');
+ assert.ok(!p.caught);tick(p,300);assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.effect,null);
+ assert.deepEqual(p.rewards,['drop:0']);assert.equal(p.sandBathed,true);
+ tick(p,20,{right:true});assert.ok(p.x>0&&!p.caught);
 });
 test('ducking into a green shelter after a dive starts cancels it',()=>{
  setCourse(2);const {time,x}=eagleOpportunity(),p=racer('Flocke');
@@ -196,12 +199,20 @@ test('the raft moves continuously through the entire cycle, including docking an
  }
  assert.equal(raftPose(BRIDGE_PERIOD,0,a,b).x,raftPose(0,0,a,b).x);
 });
-test('at a missing raft waiting is safe; stepping forward ends the run',()=>{
+test('a missing raft causes a splash, a climb back and exactly ten seconds of recovery',()=>{
  const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
  const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.42;
  tick(p,25,{});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);assert.equal(p.caught,false);
  tick(p,1,{right:true});assert.equal(p.effect,'water');assert.equal(p.caught,false);
- tick(p,73);assert.equal(p.caught,true);assert.equal(p.failure,'water');
+ const at=p.elapsed;tick(p,73,{right:true});assert.equal(p.effect,'water');assert.ok(p.x>397&&p.y<0);
+ tick(p,180,{right:true});assert.ok(p.x<397&&p.y===0&&!p.caught);
+ const save={v:1,mode:'solo',level:4,elapsed:p.elapsed,players:[p]};
+ assert.equal(validResume(save),save);
+ const resumed=restoreRacer(p);tick(resumed,746,{right:true});assert.equal(resumed.effect,'water');
+ tick(resumed,2,{right:true});assert.equal(resumed.effect,null);assert.ok(resumed.elapsed-at>=10);
+ assert.ok(resumed.x<397-18&&!resumed.caught);
+ const bank=resumed.x;tick(resumed,50,{right:true});assert.equal(resumed.x,bank);
+ tick(resumed,1,{});tick(resumed,5,{right:true});assert.ok(resumed.x>bank);
 });
 test('boarding in the last safe moment carries the hamster across before return',()=>{
  const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
@@ -394,7 +405,7 @@ test('later patrols turn around and the returning eagle can catch or be avoided 
  assert.ok(hidden.hidden&&!hidden.caught);
  tick(exposed,Math.ceil((DIVE_TIME+.25)*100));
  assert.equal(exposed.effect,'eagle');assert.ok(exposed.x<x&&exposed.y>0);
- tick(exposed,225);assert.ok(exposed.caught);
+ tick(exposed,400);assert.equal(exposed.x,0);assert.ok(!exposed.caught&&exposed.effect===null);
  setCourse(0);
 });
 
@@ -438,9 +449,9 @@ test('a late patrol can take a hamster directly off a crate without snapping it 
  assert.equal(validResume(save),save);
  const resumed=restoreRacer(p);
  advance(resumed,.5,{},t);
- assert.ok(resumed.y>height+40);assert.equal(validResume({...save,players:[resumed]}).players[0],resumed);
- advance(resumed,2,{},t);
- assert.equal(resumed.failure,'eagle');
+ assert.ok(resumed.y>height);assert.equal(validResume({...save,players:[resumed]}).players[0],resumed);
+ advance(resumed,4,{},t);
+ assert.equal(resumed.x,0);assert.ok(!resumed.caught&&resumed.effect===null);
 });
 test('running directly through a hunting shadow is not enough to escape a dive',()=>{
  const {birdFlight,courseTrack}=require('./race.js');
@@ -537,12 +548,17 @@ test('Andy previews use real obstacle rules on their own independent course',()=
  for(const [key,direction] of [['bird',1],['returningBird',-1]]){
   const bird=simulated(key);
   assert.ok(bird.some(p=>p.eagle===0&&p.eagleDir===direction));
-  assert.equal(bird.at(-1).failure,'eagle');
+  assert.ok(bird.some(p=>p.effect==='eagle'));
+  assert.ok(!bird.at(-1).caught&&bird.at(-1).effect===null&&bird.at(-1).x===0);
  }
  assert.ok(simulated('goal').at(-1).finished!==null);
  assert.ok(simulated('flax').some(p=>p.flaxUntil!=null));
  assert.ok(simulated('sand').some(p=>p.sandUntil!=null));
  assert.ok(simulated('cat').some(p=>p.hidden&&p.catCover===0));
+ const returnCat=simulated('catReturn'),drying=simulated('waterRecovery');
+ assert.ok(returnCat.some(p=>p.effect==='cat')&&!returnCat.at(-1).caught&&returnCat.at(-1).x===0);
+ assert.ok(drying.some(p=>p.effect==='water'&&p.x>229&&p.y<0));
+ assert.ok(!drying.at(-1).caught&&drying.at(-1).x<211&&drying.at(-1).effect===null);
  assert.ok(!simulated('cat').at(-1).caught&&simulated('cat').at(-1).catPassed.includes(0));
  assert.equal(simulated('tunnel','Ähre')[0].fur,'Ähre');
  assert.equal(run[0].x,165,'later frames cannot change the still image');
@@ -626,7 +642,7 @@ test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep i
  const save={v:1,mode:'solo',level:12,elapsed:exposed.elapsed,players:[exposed]};
  assert.equal(validResume(save),save);
  advance(exposed,.5,{},track);assert.equal(exposed.caught,false);
- advance(exposed,api.CAT_EXIT_TIME,{},track);assert.equal(exposed.failure,'cat');
+ advance(exposed,api.CAT_EXIT_TIME,{},track);assert.equal(exposed.x,0);assert.ok(!exposed.caught&&exposed.effect===null);
  const hidden={...racer('Flocke'),x:spot};
  advance(hidden,.02,{},track);advance(hidden,.02,{down:true},track);
  assert.ok(hidden.hidden&&hidden.catCover===0);

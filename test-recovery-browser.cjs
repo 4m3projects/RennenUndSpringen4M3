@@ -1,0 +1,56 @@
+/* Exercise the actual browser entry point, using ordinary local saved games. */
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium,devices}=require('playwright');
+const {racer,courseTrack,validResume,BRIDGE_OPEN}=require('./race.js');
+const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
+(async()=>{
+ const options=process.env.HAMSTER_CHROME?{executablePath:process.env.HAMSTER_CHROME,args:['--no-sandbox']}:{};
+ const browser=await chromium.launch(options);
+ try{
+  for(const [kind,level,view,offline] of [['eagle',11,'side',false],['cat',12,'3d',false],['water',4,'top',true]]){
+   const context=await browser.newContext({...devices['Pixel 7']});
+   const p=racer('Flocke');
+   const track=courseTrack(level,'short');
+   if(kind==='eagle'){
+    const [a,b,height]=track.ledges.find(([lo,hi])=>track.birds.some(([start,end])=>lo>=start&&hi<=end))||track.ledges[0];
+    const x=(a+b)/2;
+    Object.assign(p,{x,y:height,ledge:track.ledges.findIndex(r=>r[0]===a),eagle:0,eagleAim:x,eagleFrom:x-80,eagleTime:.56,eagleDir:1,elapsed:1});
+   }else if(kind==='cat'){
+    const [x]=track.cats[0];Object.assign(p,{x,cat:0,catAt:0,catSide:-1,catFrom:x-48,elapsed:1.02});
+   }else Object.assign(p,{x:track.bridges[0][0]-18,elapsed:BRIDGE_OPEN+.67});
+   const saved={v:1,mode:'solo',level,courseLength:'short',difficulty:'normal',elapsed:p.elapsed,players:[p]};
+   assert.ok(validResume(saved));
+   await context.addInitScript(({saved,view})=>{
+    localStorage.setItem('rennen4m3:current',JSON.stringify(saved));
+    localStorage.setItem('rennen4m3:view',JSON.stringify(view));
+   },{saved,view});
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',err=>errors.push(err.message));
+   await page.goto(origin+(offline?'/download':'')+'/hamsterrennen.html?lang=de');
+   await page.locator('#resume').click();
+   if(kind==='water')await page.keyboard.press('ArrowRight');
+   await page.waitForFunction(kind=>{
+    const text=document.querySelector('#runners small')?.textContent||'';
+    return kind==='water'?text.includes('Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
+   },kind);
+   const max=kind==='water'?p.x:0;
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham57-'+kind+'.png'});
+   if(kind==='water'){
+    await page.waitForFunction(()=>document.querySelector('#runners small')?.textContent.includes('Schüttelt sich trocken'));
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham57-drying.png'});
+   }
+   await page.waitForFunction(max=>{
+    const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];
+    return p&&p.effect===null&&p.caught===false&&p.x<=max&&p.elapsed>3;
+   },max);
+   assert.ok(await page.locator('#overlay').isHidden(),'recovery is not a result screen');
+   await page.keyboard.down('ArrowRight');
+   await page.waitForFunction(max=>document.querySelector('#progress').value>max,kind==='water'?(max-15)/track.finish:0);
+   await page.keyboard.up('ArrowRight');
+   assert.deepEqual(errors,[]);
+   console.log(kind+' '+view+': resumes running without a loss'+(offline?' (offline)':''));
+   await context.close();
+  }
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exit(1)});

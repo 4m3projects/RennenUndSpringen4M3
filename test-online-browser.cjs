@@ -7,7 +7,7 @@ const pageUrl=origin+'/hamsterrennen.html?online-test=1';
 const remote='https://api.game4m3.net/';
 const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
-let holdHostPoll=false,releaseHostPoll=null;
+let holdHostPoll=false,releaseHostPoll=null,blockRepeat=false,blockedRepeats=0;
 const oldRoomActive=process.env.HAMSTER_TEST_SAVED_ACTIVE==='1';let oldAbortAttempts=0;
 const offlineWithdrawal=process.env.HAMSTER_TEST_OFFLINE_LEAVE==='1';let blockWithdrawal=false,blockedWithdrawals=0;
 async function intercepted(route){
@@ -34,6 +34,10 @@ async function mock(req,data,route){
  const p=seats.find(s=>s.token===req.headers()['x-game4m3-token']);
  if(blockWithdrawal&&p?.playerId===2&&data.action==='send'&&data.data.startsWith('h1:["f"')){
   blockedWithdrawals++;
+  return route.fulfill({status:503,json:{error:'network_error'},headers:{'access-control-allow-origin':'*'}});
+ }
+ if(blockRepeat&&p?.playerId===1&&data.action==='send'&&data.data.startsWith('h1:["r",2,["s"')){
+  blockedRepeats++;
   return route.fulfill({status:503,json:{error:'network_error'},headers:{'access-control-allow-origin':'*'}});
  }
  let body={},status=200;
@@ -92,7 +96,7 @@ async function wait(pred,label,ms=35000){
    const response=await r.fetch(),js=await response.text();
    const anchor="translate();requestAnimationFrame(frame);\n}";
    assert.ok(js.includes(anchor));
-   await r.fulfill({response,body:js.replace(anchor,anchor.replace('\n}',"\nwindow.__seriesTest={finishForSeries:()=>{players[0].x=TRACK.finish;players[0].finished=players[0].elapsed;},running:i=>players[0]?.finished===null&&level===i};\n}"))});
+   await r.fulfill({response,body:js.replace(anchor,anchor.replace('\n}',"\nwindow.__seriesTest={finishForSeries:(out=false)=>{const p=players[0];if(out){p.caught=true;p.failedAt=p.x;}else{p.x=TRACK.finish;p.finished=p.elapsed;}},running:i=>!players[0]?.caught&&players[0]?.finished===null&&level===i};\n}"))});
   });
 
   await c.route('**/spiele-assets/figuren/katalog.json',r=>r.fulfill({json:{andy:{file:'andy.webp'},kai:{file:'kai.webp'}}}));
@@ -100,11 +104,16 @@ async function wait(pred,label,ms=35000){
  }
  await hostContext.addInitScript(()=>{
   localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Host',figure:'andy'}));
+  localStorage.setItem('rennen4m3:goals',JSON.stringify({v:1,rosterVersion:2,profiles:[['test host',{unlocked:7,best:{}}],['@local',{unlocked:7,best:{}}]]}));
   sessionStorage.setItem('4m3-game4m3-hamsterrennen-v2-v1',JSON.stringify({
    version:1,gameId:'1000000123',token:'f'.repeat(64),playerId:1,clientSeq:1,receivedThrough:0,pending:null
   }));
  });
- await guestContext.addInitScript(()=>localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Gast',figure:'kai'})));
+ await guestContext.addInitScript(()=>{
+  localStorage.setItem('4m3-player-profile-v1',JSON.stringify({name:'Test Gast',figure:'kai'}));
+  localStorage.setItem('rennen4m3:goals',JSON.stringify({v:1,rosterVersion:2,profiles:[['test gast',{unlocked:2,best:{}}],['@local',{unlocked:2,best:{}}]]}));
+ });
+ await thirdContext.addInitScript(()=>localStorage.setItem('rennen4m3:goals',JSON.stringify({v:1,rosterVersion:2,profiles:[['@local',{unlocked:5,best:{}}]]})));
  const h=await hostContext.newPage(),g=await guestContext.newPage(),j=await thirdContext.newPage(),w=await watchContext.newPage();
  for(const p of [h,g,j,w])p.on('pageerror',e=>errors.push(String(e)));
  await h.goto(pageUrl);assert.equal(calls.length,0);
@@ -133,6 +142,16 @@ async function wait(pred,label,ms=35000){
  const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
  await g.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
+ if(process.env.HAMSTER_TEST_SERIES==='1'){
+  const high=JSON.parse(Buffer.from(hash.split('=')[1],'base64url').toString('utf8'));high[4][1]=3;
+  const lockedPage=await guestContext.newPage();
+  await lockedPage.goto(origin+'/hamsterrennen.html?online-test=1#hamster-online='+Buffer.from(JSON.stringify(high)).toString('base64url'));
+  await lockedPage.getByText('Diese Strecke hast du noch nicht freigeschaltet.',{exact:false}).waitFor();
+  assert.ok(await lockedPage.locator('#online-connect').isDisabled());
+  assert.equal(calls.filter(c=>c.action==='join').length,0,'locked course is not joined');
+  await lockedPage.close();
+ }
+
  const start=h.getByRole('button',{name:'Jetzt starten',exact:true});
  const spectators=h.getByRole('button',{name:'Zuschauen erlauben',exact:true});
  await spectators.click();await h.getByRole('button',{name:'Zuschauerlink erzeugen'}).click();
@@ -187,22 +206,34 @@ async function wait(pred,label,ms=35000){
  if(process.env.HAMSTER_TEST_SERIES==='1'){
   // Finish without replaying the long obstacle loop each round. The browser
   // still sends the ordinary end-of-lap messages to the mock.
-  const crossFinish=async()=>{
+  const crossFinish=async(out=false)=>{
    for(const p of [h,g,j]){
-    await p.evaluate(()=>window.__seriesTest.finishForSeries());
+    await p.evaluate(knockedOut=>window.__seriesTest.finishForSeries(knockedOut),out&&p===g);
    }
    await wait(async()=>await h.locator('#again').isVisible(),'host gets rematch controls');
   };
-  await crossFinish();
+  await crossFinish(true);
   assert.match(await h.locator('#overlay-text').innerText(),/Runde 1/);
+  assert.match(await g.locator('#duel-rank-list').innerText(),/Ausgeschieden/);
+  assert.match(await g.locator('#finish-detail').innerText(),/noch im Online-Raum/);
   assert.equal(await g.locator('#again').isHidden(),true);
   assert.equal(deleted,false);
+  await g.locator('#finish-exit').click();
+  await g.getByRole('button',{name:'Im Raum bleiben'}).click();
+  assert.equal(messages.some(m=>m.from===2&&m.data==='h1:["l"]'),false);
+  blockRepeat=true;
   await h.locator('#again').click();
+  await wait(()=>blockedRepeats>0,'first repeat dispatch reaches the relay and is unavailable');
+  await wait(async()=>/erneut gesendet/.test(await h.locator('#finish-detail').innerText()),'host reports retry, not a local-only countdown');
+  assert.match(await h.locator('#overlay-text').innerText(),/Runde 1/);
+  assert.match(await g.locator('#overlay-text').innerText(),/Runde 1/);
+  blockRepeat=false;
   await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(0)),'same-course restart');
   await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden()&&await j.locator('#overlay').isHidden(),'round 2 countdown');
   await crossFinish();
   assert.match(await h.locator('#overlay-text').innerText(),/Runde 2/);
   await h.locator('#next-course').click();
+  assert.deepEqual(await h.locator('#online-next-level option').evaluateAll(options=>options.map(o=>o.value)),['0','1','2']);
   await h.locator('#online-next-level').selectOption('2');
   await h.locator('#dialog').getByRole('button',{name:'Rennen starten',exact:true}).click();
   await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(2))&&await j.evaluate(()=>window.__seriesTest.running(2)),'all guests get changed level');

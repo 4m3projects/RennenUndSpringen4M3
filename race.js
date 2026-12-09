@@ -191,6 +191,8 @@ function validResume(a){
   if(p.flaxEaten!=null&&(!Number.isFinite(track.flax)||p.flaxEaten!==true))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
   if(p.effect!=null&&(!['eagle','water','cat'].includes(p.effect)||!Number.isFinite(p.effectTime)||!Number.isFinite(p.failedAt)))return null;
+  if(p.waterWait!=null&&p.waterWait!==true)return null;
+  if(p.waterBank!=null&&(!Number.isFinite(p.waterBank)||!between(p.waterBank,0,track.finish)))return null;
   if(p.failedY!=null&&(!Number.isFinite(p.failedY)||!between(p.failedY,0,100)))return null;
   if(['climb','ledge','drop','tunnel','wheel','bridge'].filter(k=>p[k]>=0).length>1)return null;
  }
@@ -233,13 +235,13 @@ function restoreRacer(p){
  }
  if(!Number.isFinite(p.dropX))copy.dropX=p.x;
  if(copy.tunnel>=0&&copy.x>=TRACK.tunnels[copy.tunnel][1]){copy.tunnel=-1;copy.y=0;}
- if(copy.caught&&!copy.failure)copy.failure='eagle';
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
-const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=1.62;
+const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=3.45;
 const CAT_HIDE_REACH=18;
-const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=2.15;
+const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_CLIMB_END=2.24;
+const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=3.65;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
  return:{period:5.7,start:0,overhang:97,altitude:.53},
@@ -322,7 +324,7 @@ function catPose(p,track,k,elapsed=p.elapsed){
 const catZoneAt=(p,track)=>(track.cats||[]).findIndex(([a,b],k)=>!p.catPassed?.includes(k)&&between(p.x,a,b));
 function watchCat(p,track){
  if(p.cat>=0){
-  if(p.elapsed-p.catAt+1e-8>=CAT_POUNCE){beginFailure(p,'cat');return true;}
+  if(p.elapsed-p.catAt+1e-8>=CAT_POUNCE){beginRecovery(p,'cat');return true;}
   return false;
  }
  const zone=catZoneAt(p,track);
@@ -332,20 +334,45 @@ function watchCat(p,track){
  }
  return false;
 }
-function failureKey(p){return p.failure==='cat'?'catCaught':p.failure==='water'?'drowned':'caught';}
-function beginFailure(p,kind){
- if(kind==='eagle'&&p.y>0)p.failedY=p.y;
+function failureKey(p){return 'runnerOut';}
+function beginRecovery(p,kind){
+ p.failedY=Math.max(0,p.y);p.effect=kind;p.effectTime=0;p.failedAt=p.x;
+ if(kind==='water')p.waterBank=p.x-18;
  delete p.flaxUntil;delete p.sandUntil;
- p.effect=kind;p.effectTime=0;p.failedAt=p.x;p.bridge=-1;p.climb=-1;p.ledge=-1;p.drop=-1;p.wheel=-1;
+ p.bridge=-1;p.climb=-1;p.ledge=-1;p.drop=-1;p.wheel=-1;p.moving=false;
 }
-function animateFailure(p,dt){
- p.effectTime+=dt;p.moving=false;
- const water=p.effect==='water',duration=water?.65:p.effect==='cat'?CAT_EXIT_TIME:EAGLE_EXIT_TIME;
- const q=clamp(p.effectTime/duration,0,1);
- if(water){p.x=p.failedAt+27*ease(q);p.y=-33*ease(q);}
- else if(p.effect==='cat'){p.x=p.failedAt+8*ease(q);}
- else{const lift=ease(clamp(p.effectTime/.63,0,1));p.x=p.failedAt+(p.eagleDir===-1?-25:25)*lift;p.y=(p.failedY??0)+42*lift;}
- if(q>=1){p.failure=p.effect;p.caught=true;}
+function animateRecovery(p,dt){
+ const water=p.effect==='water',flying=p.effect==='eagle';
+ const duration=water?WATER_RECOVERY_TIME:flying?EAGLE_EXIT_TIME:CAT_EXIT_TIME;
+ const t=p.effectTime=Math.min(duration,p.effectTime+dt);p.moving=false;
+ if(water){
+  const bank=p.waterBank??Math.max(0,p.failedAt-18),edge=p.failedAt;
+  // A splash, a climb back onto the same bank, then a long dry-off.
+  if(t<WATER_SPLASH_END){
+   const q=ease(t/WATER_SPLASH_END);
+   p.x=edge+46*q;p.y=-24*q;
+  }else if(t<WATER_CLIMB_END){
+   const q=ease((t-WATER_SPLASH_END)/(WATER_CLIMB_END-WATER_SPLASH_END));
+   p.x=mix(edge+46,bank,q);p.y=mix(-24,0,q)+Math.sin(q*Math.PI)*21;
+  }else{p.x=bank;p.y=0;}
+  if(t>=duration){
+   p.effect=null;p.effectTime=0;p.waterWait=true;p.land=.12;delete p.waterBank;
+  }
+  return;
+ }
+ const arrival=duration-(flying?.64:.52);
+ const q=ease(clamp((t-.18)/(arrival-.18),0,1));
+ const startY=p.failedY??0;
+ p.x=p.failedAt*(1-q);
+ p.face=q>0?-1:p.face;
+ const lift=27*ease(clamp(t/.38,0,1))*(1-q);
+ p.y=flying?mix(startY,0,q)+lift+Math.sin(q*Math.PI)*(65-startY*.4):startY*(1-ease(clamp(t/.36,0,1)));
+ if(t>=duration){
+  // The trip costs time and distance, but never ends the run. Keep earned
+  // points and one-off food/sand actions; only reset the live obstacles.
+  p.x=0;p.y=0;p.face=1;p.effect=null;p.effectTime=0;p.eagle=-1;p.eagleUntil=p.elapsed+.8;p.land=.14;
+  for(const key of ['cat','catAt','catFrom','catSide','catTurn','catPassed','failedY'])delete p[key];
+ }
 }
 function watchEagle(p,dt,track){
  if(p.eagle>=0){
@@ -353,7 +380,7 @@ function watchEagle(p,dt,track){
   if(p.eagleTime<DIVE_TIME-.19)p.eagleAim=p.x;
   if(p.eagleTime+1e-8>=DIVE_TIME){
    const willCatch=Math.abs(p.x-p.eagleAim)<64;
-   if(willCatch){beginFailure(p,'eagle');return true;}
+   if(willCatch){beginRecovery(p,'eagle');return true;}
    p.eagle=-1;p.eagleUntil=p.elapsed+.95;
   }
   return false;
@@ -398,7 +425,8 @@ function scriptedWheel(p,dt){
 function advance(p,dt,i,track=TRACK){
  if(p.caught||p.finished!==null)return;
  p.elapsed+=dt;p.slow=Math.max(0,p.slow-dt);p.land=Math.max(0,p.land-dt);p.moving=false;
- if(p.effect){animateFailure(p,dt);return;}
+ if(p.effect){animateRecovery(p,dt);return;}
+ if(p.waterWait){if(i.right||i.pulseRight)return;delete p.waterWait;}
  if(p.wheel>=0){advanceWheel(p,dt,i,track);return;}
  if(p.bridge>=0){advanceBridge(p,dt,track);return;}
  if(p.hidden){
@@ -494,7 +522,7 @@ function advance(p,dt,i,track=TRACK){
   p.x=a-WALL_DISTANCE;
   if(dir>0||(!i.left&&i.pulseRight)){
    if(raftPose(arrival,bridge,a,b).left||raftPose(p.elapsed,bridge,a,b).left){p.bridge=bridge;p.motion=0;p.face=1;}
-   else beginFailure(p,'water');
+   else beginRecovery(p,'water');
   }
   return;
  }
@@ -596,7 +624,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_CLIMB_END,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -700,7 +728,7 @@ const words={
  catWarning:['Katze! ↓ ins Versteck oder in den Tunnel','Cat! ↓ Duck into a hideout or tunnel'],
  catWaiting:['Warten, bis die Katze abdreht …','Wait for the cat to turn away …'],
  catClear:['Katze weg · mit → weiter','Cat has turned away · → to continue'],
- catPouncing:['Die Katze springt!','The cat pounces!'],catCarries:['Die Katze trägt den Hamster weg …','The cat carries the hamster off …'],catCaught:['Von der Katze erwischt','Caught by the cat'],
+ catPouncing:['Die Katze springt!','The cat pounces!'],catCarries:['Die Katze bringt dich zurück zum Start.','The cat takes you back to the start.'],catCaught:['Von der Katze erwischt','Caught by the cat'],
  andyCat:['Bei der Katze nicht auf der Strecke bleiben: Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis die Katze abdreht.','Do not stay out on the track with the cat around. Press ↓ at a tunnel or green shelter, then wait in the shelter until the cat turns away.'],
  andyEagle:['Achte auf den Schatten. Drück ↓ an einer grünen Schutznische, bevor der Adler zugreift. Echte Feldhamster können in ihren Bau flüchten.','Watch the shadow. Press ↓ at a green shelter before the eagle grabs you. Real European hamsters can rush into their burrows.'],
  roborovski:['Roborowski-Zwerghamster','Roborovski dwarf hamster'],djungarian:['Dsungarischer Zwerghamster','Djungarian dwarf hamster'],syrian:['Goldhamster','Syrian hamster'],
@@ -738,7 +766,8 @@ const words={
  sandSource:['Quelle: Zürcher Tierschutz','Source: Zurich Animal Welfare'],
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
- splashing:['Platsch!','Splash!'],drowned:['Im Wasser ertrunken','Drowned in the water'],carried:['Der Adler trägt den Hamster davon','The eagle is carrying the hamster away'],
+ splashing:['Platsch!','Splash!'],waterClimb:['Klettert zurück ans Ufer …','Climbing back onto the bank …'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
+ carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],runnerOut:['Lauf beendet','Run ended'],
  fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
 
  newTracksHelp:['Im Laufradgarten kommst du mit ↑ ins Laufrad. Tippe ← und → abwechselnd, bis es voll ist. Alternativ kannst du → halten; das dauert etwas länger. Auf der Bachwiese musst du vor dem Ufer anhalten, wenn der Steg fehlt. Geh erst mit → weiter, wenn der Steg angelegt hat. Ohne Steg fällt der Hamster ins Wasser. Auf dem Abenteuerpfad treffen beide Aufgaben auf Tunnel, Kisten und Greifvögel.','In the Wheel garden, press ↑ to enter the wheel. Alternate ← and → until it fills. You can also hold →; it takes a little longer. In Brook meadow, stop before the bank if the bridge is absent. Move with → only when it has docked. Without the bridge your hamster falls in. Adventure trail combines both challenges with tunnels, crates and birds of prey.'],
@@ -748,7 +777,6 @@ const words={
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
  raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
- onlineTracks:['Online sind alle Strecken wählbar. Dein lokaler Fortschritt bleibt unverändert.','All courses are available online. Your local progress stays unchanged.'],
  raceNativeFullscreen:['Browser-Vollbild wieder öffnen','Restore browser fullscreen'],
  stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
  sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
@@ -757,7 +785,7 @@ const words={
  nextCourse:['Nächste Strecke','Next course'],
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert die Zielzeit und, im Rennen gegen den Computer, sein Tempo und seine Reaktion an Kisten und Laufrädern. Dein Hamster bleibt unverändert. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes the target time and, in races against the computer, its speed and reaction at crates and wheels. Your hamster stays the same. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
- climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte wähle für jeden Platz einen anderen Spielernamen.','Please choose a different player name for each seat.'],caught:['Vom Adler gefressen','Eaten by the eagle'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
+ climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte wähle für jeden Platz einen anderen Spielernamen.','Please choose a different player name for each seat.'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
  runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen, Kiesel und Ähre laufen freiwillig um die Wette. Ähre ist ein Feldhamster.','Flocke, Pünktchen, Kiesel and Ähre love to race. Ähre is a European hamster.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
@@ -1041,14 +1069,14 @@ function updateRoster(){
 function setupProgress(){
  updatePersonChoices();updateRoster();
  const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
- const limit=$('mode').value==='online'?TRACKS.length-1:personal.unlocked;
+ const limit=personal.unlocked;
  const existing=Number($('course').value);$('course').replaceChildren();
  for(let i=0;i<TRACKS.length;i++){
   const o=el('option',courseLabel(i)+(i>limit?' 🔒':''));
   o.value=i;o.disabled=i>limit;$('course').append(o);
  }
  $('course').value=existing<=limit?existing:0;
- $('progress-note').textContent=$('mode').value==='online'?t('onlineTracks'):one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
+ $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
  $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=true;$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
@@ -1327,8 +1355,8 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
-  const k=p.caught?failureText:p.effect==='water'?'splashing':p.effect==='eagle'?'carried':p.effect==='cat'?'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
-  const s=t(k)+' · '+(p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
+  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'?'carried':p.effect==='cat'?'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
  if(mode==='online'){
@@ -2005,7 +2033,7 @@ function render(){
  }
  $('replay-select').hidden=false;delete $('replay-select').dataset.onlineSeats;
   if(mode==='cpu'&&players[1]){
-  const cpu=players[1],out=!!cpu.effect||cpu.caught;
+  const cpu=players[1],out=cpu.caught;
   const opponent=out?{...cpu,x:cpu.effect?cpu.failedAt:cpu.x,y:cpu.failedY??0,
    moving:false,hidden:false,tunnel:-1,climb:-1,drop:-1,ledge:-1,wheel:-1,bridge:-1,effect:null,ghostOut:true,bib:1}:
    {...cpu,bib:1};
@@ -2015,7 +2043,7 @@ function render(){
 const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  get:$,element:el,lang:()=>lang,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),
  defaultCount:setupCount,selected:()=>{const f=$('name1'),profile=currentPerson(f);return {name:f.value.trim()||profile?.name||'',figure:profile?.figure||''};},
- courseLabel,describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
+ courseLabel,courseLimit:()=>profileData(setupProfile(0)).unlocked,describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
  catalog:figureFiles,figureFile:file=>typeof file==='string'&&/^[a-z0-9][a-z0-9-]*\.(svg|png|webp|jpg|jpeg)$/.test(file),badge:profileBadge,
  dialog:()=>{if($('dialog').open){renderDialog('online');$('close').focus();}else openDialog('online');},
  dialogOpen:()=>$('dialog').open,closeDialog:()=>{if($('dialog').open)$('dialog').close();},
