@@ -864,3 +864,35 @@ test('the meadow is a distinct sixth track; old IDs and best times do not move',
  api.setCourse(4);assert.equal(api.restoreRacer(p).butterflyUntil,undefined);
  assert.ok(require('./race-demo.js').make('butterflies','Flocke',api).frames.some(({p})=>p.butterflyUntil!=null));
 });
+
+test('eagle and owl spot a runner at either edge of their visible hunting shadow',()=>{
+ const {birdFlight,courseTrack,DIVE_TIME}=require('./race.js'),dt=.012;
+ for(const level of [2,9,14])for(const length of ['short','veryLong']){
+  const t=courseTrack(level,length),k=0,[a,b,pattern]=t.birds[k];
+  for(const [x,want,key] of [[a-9,a+5,'right'],[b+9,b-5,'left']]){
+   const p={...racer('Kiesel'),x};
+   let time=0;
+   while(time<12&&Math.abs(birdFlight(time+dt,k,a,b,pattern).x-want)>1)time+=.005;
+   assert.ok(time<12);p.elapsed=time;
+   advance(p,dt,{[key]:true},t);assert.equal(p.eagle,k);
+   for(let n=0;n<Math.ceil((DIVE_TIME+.05)/dt);n++)advance(p,dt,{[key]:true},t);
+   assert.equal(p.effect,'eagle');
+  }
+ }
+});
+
+test('a late but timely dive into cover sends the bird away without ending the run',()=>{
+ const {courseTrack,DIVE_TIME,validResume}=require('./race.js');
+ for(const level of [2,9,14]){
+  const t=courseTrack(level),[a,b]=t.birds[0];
+  const x=t.hides.find(x=>x>=a&&x<=b&&!t.tunnels.some(([enter])=>Math.abs(enter-x)<50));
+  assert.ok(Number.isFinite(x));
+  const p={...racer('Flocke'),x,elapsed:2,eagle:0,eagleAim:x,eagleFrom:x-40,eagleDir:1,eagleTime:DIVE_TIME-.018};
+  advance(p,.025,{down:true},t);
+  assert.ok(p.hidden&&!p.effect&&!p.caught);
+  assert.equal(p.eagle,-1);assert.equal(p.eagleRetreat.zone,0);
+  assert.ok(validResume({v:1,mode:'solo',level,courseLength:'short',difficulty:'normal',elapsed:p.elapsed,players:[p]}));
+  for(let n=0;n<115;n++)advance(p,.012,{},t);
+  assert.ok(p.hidden&&!p.effect&&!p.eagleRetreat);
+ }
+});

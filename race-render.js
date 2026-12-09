@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -286,9 +286,10 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
  const highAt=(distance)=>Math.min((isTop?66:109)+(isTop?32:53)*distance,h*(isTop?.66:.51)/scale);
  for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
   const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
-  const fly=birdFlight(elapsed,k,a,b,pattern);
-  if(!engaged&&(!fly.visible||group.some(({p})=>p.eagle===k&&p.failure==='eagle')))continue;
-  const z=projected?lane(engaged?.i??group[0].i):0;
+  const fly=birdFlight(group[0]?.p.elapsed??elapsed,k,a,b,pattern);
+  const escaping=engaged?null:group.find(({p})=>p.eagleRetreat?.zone===k);
+  if(!engaged&&!escaping&&(!fly.visible||group.some(({p})=>p.eagle===k&&p.failure==='eagle')))continue;
+  const z=projected?lane(engaged?.i??escaping?.i??group[0].i):0;
   let flight=fly,at=fly.x,q=0,carrying=false,direction=fly.direction??1;
   if(engaged){
    const {p}=engaged;
@@ -300,8 +301,11 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    direction=carrying&&p.effectTime>.18?-1:(p.eagleDir??flight.direction??1);
    at=carrying?p.x:(1-q)*p.eagleFrom+q*p.eagleAim;
   }
+  const escape=escaping?.p.eagleRetreat,leave=escape?clamp((escaping.p.elapsed-escape.at)/EAGLE_RETREAT,0,1):0;
+  if(escape){direction=escape.dir;at=escape.x+direction*105*leave;q=escape.takeoff*(1-leave)*(1-leave);}
   const altitude=clamp(flight.altitude??.72,0,1),high=highAt(altitude);
-  const av=engaged?hamsterScale(engaged.p,engaged.i,scale,iso):0;
+  const actor=engaged??escaping;
+  const av=actor?hamsterScale(actor.p,actor.i,scale,iso):0;
   const farSize=scale*(.78-.32*altitude),closeSize=Math.min(av*1.48,Math.max(1.06,h/118));
   let size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
   const [shx,shy]=sc(at,z,0);
@@ -329,12 +333,14 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    size*=1-.24*glide;
   }
   ctx.save();
-  const hunting=engaged||fly.x+EAGLE_SHADOW>=a&&fly.x-EAGLE_SHADOW<=b;
-  ctx.globalAlpha=carrying?.28*(1-released):(engaged?.60+.20*q:hunting?.57:.25);
-  oval(shx,shy+2,(Math.max(14,EAGLE_SHADOW)+5*q)*scale,(4.6+1.9*q)*scale,hunting?'#5c3221':'#2c221f');
+  const hunting=!escaping&&(engaged||birdThreat(fly,a,b));
+  if(hunting){
+   ctx.globalAlpha=carrying?.28*(1-released):(engaged?.60+.20*q:.57);
+   oval(shx,shy+2,(EAGLE_SHADOW+5*q)*scale,(4.6+1.9*q)*scale,'#5c3221');
+  }
   ctx.restore();
   air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
-   dive:q,carrying:carrying&&!released,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:carrying?1-released:engaged?1:1-.23*altitude});
+   dive:q,carrying:carrying&&!released,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:escaping?1-leave**3:carrying?1-released:engaged?1:1-.23*altitude});
  }
  return air;
 }

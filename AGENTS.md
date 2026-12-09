@@ -30,7 +30,7 @@ Die Rennansicht ist ab Start im Hoch- und Querformat sichtbar. Natives Vollbild 
 
 Sound ist optional und lokal gespeichert. Sound und Konfetti brauchen keine externen Dateien. Effekte nur bei Zustandswechseln des aktiven menschlichen Laufs, nicht beim bloßen Neuzeichnen erzeugen; bei reduzierter Bewegung kein Konfetti.
 
-Bei Greifvögeln markieren die Bodenschatten den gefährlichen Bereich. Die Flugpose darf auf hohen Spielflächen weiter oben liegen. Kollisionsregeln, Sturzflug und Schutz durch Verstecke bleiben von der Bildschirmgröße unabhängig. Das Mehrkammernhaus und die Waage sind eigenständige bildschirmfüllende Ansichten. Wiegen erklärt den Spielwert Schritt für Schritt. Eine Gewichtskontrolle ist nach drei Läufen oder bei ungeprüftem starkem Untergewicht vor dem nächsten Start nötig.
+Bei Greifvögeln markiert der dunkle Bodenschatten den gefährlichen Bereich bis zu seinem Rand. Adler und Eulen verfolgen den Hamster bis zum Griff, wenn er nicht rechtzeitig in ein grünes Versteck oder einen Tunnel kommt. Nach der Flucht in Deckung bricht der Vogel den Sturzflug ab und zieht sichtbar weg. Die Flugpose darf auf hohen Spielflächen weiter oben liegen. Kollisionsregeln, Sturzflug und Schutz durch Verstecke bleiben von der Bildschirmgröße unabhängig. Das Mehrkammernhaus und die Waage sind eigenständige bildschirmfüllende Ansichten. Wiegen erklärt den Spielwert Schritt für Schritt. Eine Gewichtskontrolle ist nach drei Läufen oder bei ungeprüftem starkem Untergewicht vor dem nächsten Start nötig.
 
 Der Adler hebt die Figur von ihrer tatsächlichen Höhe ab, fliegt mit ihr zur Startlinie, setzt sie dort ab und fliegt erst dann allein davon. Alle drei Ansichten folgen derselben Bewegung. Der optionale Greifvogelschrei kommt einmal pro Sturzflug.
 

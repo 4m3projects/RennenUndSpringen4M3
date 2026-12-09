@@ -108,7 +108,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   round:1, meadowEdition:false, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
+   round:1, birdEdition:false, meadowEdition:false, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -123,7 +123,7 @@
    d.profileLobby=lobby;
   }
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
-  d.readyQueued=s.readyQueued===true;d.meadowEdition=s.meadowEdition===true;
+  d.readyQueued=s.readyQueued===true;d.meadowEdition=s.meadowEdition===true;d.birdEdition=s.birdEdition===true;
   d.round=int(s.round,1,Number.MAX_SAFE_INTEGER)?s.round:1;
   const draft=s.roundDraft;
   if(localSeat===1&&draft?.round===d.round+1&&int(draft.round,2,Number.MAX_SAFE_INTEGER)&&time(draft.startAt)&&validConfig(draft.config))
@@ -247,7 +247,7 @@
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
     canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), round:state?.round??1,
     courseLimit:s?.playerId===1?commonCourseLimit():ownCourseLimit(), courseLocked:!!(s?.playerId===1&&s.ready&&!state.startAt&&state.ready.length===state.seats-1&&!allowed(state.config.level,commonCourseLimit())),
-    meadowEdition:state?.meadowEdition===true, canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
+    meadowEdition:state?.meadowEdition===true, birdEdition:state?.birdEdition===true, canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
     departing:!!state?.departing, departureSent:!!(s&&state.departQueued&&state.receiptQueued&&!s.pending&&!s.ackPending), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
@@ -391,7 +391,7 @@
    create(seats, config, selectedProfile) {
     if(!int(seats,2,8)||!validConfig(config))throw Error('race_invalid_config');
     if(!courses.atMost(config.level,localCourseLimit()))throw Error('race_course_locked');
-    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();next.meadowEdition=true;
+    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();next.meadowEdition=true;next.birdEdition=true;
     if(roomProfiles)next.profileLobby=roomProfiles.host(seats,selectedProfile);
     return enter('create',[seats,next]);
    },
@@ -407,7 +407,7 @@
      const config={level,length,difficulty};
      if(!validConfig(config))throw Error('race_invalid_config');
      if(!courses.atMost(level,localCourseLimit()))throw Error('race_course_locked');
-     next={...initial(lobby.seatCount,config),profileLobby:lobby,meadowEdition:roomProfiles.meadowRules(invite),levelLimit:localCourseLimit()};
+     next={...initial(lobby.seatCount,config),profileLobby:lobby,meadowEdition:roomProfiles.meadowRules(invite),birdEdition:roomProfiles.sharperBirds(invite),levelLimit:localCourseLimit()};
     }
     return enter('join',[gameId,joinKey,next]);
    },
@@ -418,7 +418,7 @@
    },
    invitationLink(page){
     const s=active?session():null;
-    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page,state.meadowEdition):null;
+    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page,state.meadowEdition,state.birdEdition):null;
    },
    start(){
     assertIdle();
