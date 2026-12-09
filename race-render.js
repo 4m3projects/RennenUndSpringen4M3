@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_SPLASH_END,WATER_CLIMB_END,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -229,9 +229,18 @@ function hamsterScale(p,i,scale,iso){
 }
 // Effects are deterministic and purely visual: all views use the same
 // racer clock. A resumed run resumes the scene at the same moment.
-function rescueText(stage){
- if(language()==='en')return stage==='help'?['Help, help!',"I can’t swim!"]:['Phew, made it!', 'Please never put me in water!'];
- return stage==='help'?['Hilfe, Hilfe!','Ich kann nicht schwimmen!']:['Puh, geschafft!', 'Bitte setz mich nie ins Wasser!'];
+const waterPhrases={
+ de:['Ich kann nicht schwimmen!','Ich kann noch immer nicht schwimmen!','Ich bin doch kein Fisch!','Meine Pfoten sind keine Flossen!','Nächstes Mal warte ich aufs Floß!'],
+ en:['I can’t swim!','I still can’t swim!','I’m not a fish!','My paws aren’t flippers!','Next time I’ll wait for the raft!']
+};
+function rescueText(stage,fall){
+ const en=language()==='en';
+ if(stage==='help')return [en?'Help, help!':'Hilfe, Hilfe!'];
+ if(stage==='paddle'){
+  const lines=waterPhrases[en?'en':'de'];
+  return [lines[(Math.max(1,fall??1)-1)%lines.length]];
+ }
+ return en?['Phew, made it!','Please never put me in water!']:['Puh, geschafft!','Bitte setz mich nie ins Wasser!'];
 }
 function bubble(w,h,x,y,lines){
  const size=w<340?13:15,lineGap=size+3,pad=9;
@@ -261,11 +270,17 @@ function spray(x,y,s,t,drying=false){
    const travel=drying?39+(j%4)*19:21+(j%3)*11;
    const height=drying?18+(j%4)*16:13+(j%3)*9;
    const px=x+side*(7+travel*q)*s,py=y+(q*q*(height+13)-q*height*2.15)*s;
-   const angle=side*(.70-q*1.65),r=(drying?1.3:1.55)+(j%3)*.52;
-   ctx.globalAlpha=(1-q*.88)*(drying?.96:.91);
+   const angle=side*(.70-q*1.65),r=(drying?1.85:1.55)+(j%3)*.55;
+   // Airborne droplets need a dark edge on the light sand and sky.
+   // Keep the color solid until near the end of the outward arc.
+   ctx.globalAlpha=drying?1-.78*clamp((q-.68)/.32,0,1):(1-q*.70)*.96;
    ctx.beginPath();ctx.ellipse(px,py,(r+1.5)*s,r*s,angle,0,Math.PI*2);
-   ctx.fillStyle=j%3===0?'#fff':j%3===1?'#9ce7ff':'#55b6da';ctx.fill();
-   ctx.lineWidth=.55*s;ctx.strokeStyle='#17678a';ctx.stroke();
+   ctx.fillStyle=drying?(j%3===0?'#418bb4':'#1f6592'):(j%3===0?'#f0fcff':'#5eb6d9');ctx.fill();
+   ctx.lineWidth=Math.max(.95,1.14*s);ctx.strokeStyle='#123b55';ctx.stroke();
+   if(drying&&j%3===0){
+    // A small glint reads as water without washing out the silhouette.
+    oval(px-.7*s,py-.6*s,.7*s,.48*s,'#d7f0ff');
+   }
   }
  }
  ctx.restore();
@@ -478,29 +493,29 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const underground=p.tunnel>=0;
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
-  const swimming=water&&t<WATER_SPLASH_END,climbingOut=water&&!swimming&&!drying;
+  const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
   const carried=p.effect==='eagle'&&t<EAGLE_EXIT_TIME-.64;
   let ring=null;
   if(water){
    const [wx,wy]=sc(p.x,z,0);
-   if(t<WATER_SPLASH_END+.47){
+   if(t<WATER_GRIP+.24){
     const q=(t*2.9)%1;
     ctx.save();ctx.globalAlpha=(1-q)*.8;ctx.beginPath();
     ctx.ellipse(wx,wy,(7+25*q)*spriteSize,(3+7*q)*spriteSize,0,0,Math.PI*2);
     ctx.strokeStyle='#e2ffff';ctx.lineWidth=1.6;ctx.stroke();ctx.restore();
     spray(wx,wy,spriteSize,t);
    }
-   if(t>=.29&&t<WATER_CLIMB_END){
-    const drop=clamp((t-.29)/(WATER_SPLASH_END-.29),0,1);
+   if(t>=WATER_RING_DROP&&t<WATER_CLIMB_END){
+    const drop=clamp((t-WATER_RING_DROP)/(WATER_GRIP-WATER_RING_DROP),0,1);
     const grip=drop*drop;
-    const bank=climbingOut?clamp((t-WATER_SPLASH_END)/(WATER_CLIMB_END-WATER_SPLASH_END),0,1):0;
+    const bank=climbingOut?clamp((t-WATER_GRIP)/(WATER_CLIMB_END-WATER_GRIP),0,1):0;
     ring={x:wx-(1-grip)*17*spriteSize,y:climbingOut?y+3*spriteSize:-12+(wy+12)*grip,
      r:Math.max(13,20*spriteSize),flat:isTop?.72:.46,alpha:1-clamp((bank-.77)/.23,0,1)};
     rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha);
    }
    if(drying)spray(x,y-20*spriteSize,spriteSize,t-WATER_CLIMB_END,true);
-   const phrase=t<1.56?'help':drying&&t<WATER_CLIMB_END+2.35?'safe':null;
-   if(phrase)rescues.push({x,y:y-52*spriteSize,phrase});
+   const phrase=t<1.17?'help':t<WATER_RING_DROP?'paddle':drying&&t<WATER_CLIMB_END+2.35?'safe':null;
+   if(phrase)rescues.push({x,y:y-52*spriteSize,phrase,fall:p.waterFalls});
   }
   if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<CAT_EXIT_TIME-.52)){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
@@ -513,7 +528,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
@@ -540,7 +555,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   }
  }
 
- for(const {x,y,phrase} of rescues)bubble(w,h,x,y,rescueText(phrase));
+ for(const {x,y,phrase,fall} of rescues)bubble(w,h,x,y,rescueText(phrase,fall));
 
 }
 return function render(view,track,level,players,elapsed,echoes=[]){

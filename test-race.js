@@ -203,12 +203,13 @@ test('a missing raft causes a splash, a climb back and exactly ten seconds of re
  const {BRIDGE_OPEN}=require('./race.js');setCourse(4);
  const p=racer('Flocke');p.x=397-18;p.elapsed=BRIDGE_OPEN+.42;
  tick(p,25,{});assert.equal(p.x,397-18);assert.equal(p.bridge,-1);assert.equal(p.caught,false);
- tick(p,1,{right:true});assert.equal(p.effect,'water');assert.equal(p.caught,false);
+ tick(p,1,{right:true});assert.equal(p.effect,'water');assert.equal(p.caught,false);assert.equal(p.waterFalls,1);
  const at=p.elapsed;tick(p,73,{right:true});assert.equal(p.effect,'water');assert.ok(p.x>397&&p.y<0);
- tick(p,180,{right:true});assert.ok(p.x<397&&p.y===0&&!p.caught);
+ tick(p,180,{right:true});assert.ok(p.x>397&&p.y<0&&!p.caught,'more than two seconds of paddling before grabbing the ring');
+ tick(p,230,{right:true});assert.ok(p.x<397&&p.y===0&&!p.caught);
  const save={v:1,mode:'solo',level:4,elapsed:p.elapsed,players:[p]};
  assert.equal(validResume(save),save);
- const resumed=restoreRacer(p);tick(resumed,746,{right:true});assert.equal(resumed.effect,'water');
+ const resumed=restoreRacer(p);assert.equal(resumed.waterFalls,1);tick(resumed,516,{right:true});assert.equal(resumed.effect,'water');
  tick(resumed,2,{right:true});assert.equal(resumed.effect,null);assert.ok(resumed.elapsed-at>=10);
  assert.ok(resumed.x<397-18&&!resumed.caught);
  const bank=resumed.x;tick(resumed,50,{right:true});assert.equal(resumed.x,bank);

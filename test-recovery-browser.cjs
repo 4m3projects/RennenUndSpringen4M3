@@ -18,7 +18,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     Object.assign(p,{x,y:height,ledge:track.ledges.findIndex(r=>r[0]===a),eagle:0,eagleAim:x,eagleFrom:x-80,eagleTime:.56,eagleDir:1,elapsed:1});
    }else if(kind==='cat'){
     const [x]=track.cats[0];Object.assign(p,{x,cat:0,catAt:0,catSide:-1,catFrom:x-48,elapsed:1.02});
-   }else Object.assign(p,{x:track.bridges[0][0]-18,elapsed:BRIDGE_OPEN+.67});
+   }else Object.assign(p,{x:track.bridges[0][0]-18,elapsed:BRIDGE_OPEN+.67,...(lang==='en'?{waterFalls:1}:{})});
    const saved={v:1,mode:'solo',level,courseLength:'short',difficulty:'normal',elapsed:p.elapsed,players:[p]};
    assert.ok(validResume(saved));
    await context.addInitScript(({saved,view})=>{
@@ -26,7 +26,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     localStorage.setItem('rennen4m3:view',JSON.stringify(view));
     // Record visible canvas text and the two effect paints without changing
     // motion, timing or the saved game.
-    const cues=window.__rescueCues={text:[],ring:false,drops:false};
+    const cues=window.__rescueCues={text:[],ring:false,drops:false,darkDryDrops:false,beforeRing:[]};
     const draw=CanvasRenderingContext2D.prototype.fillText,stroke=CanvasRenderingContext2D.prototype.stroke;
     CanvasRenderingContext2D.prototype.fillText=function(t,...a){
      if(this.canvas.id==='scene'&&t!=='START'&&!cues.text.includes(t))cues.text.push(t);
@@ -34,8 +34,11 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     };
     CanvasRenderingContext2D.prototype.stroke=function(...a){
      if(this.canvas.id==='scene'){
-      if(this.strokeStyle==='#ff8051')cues.ring=true;
-      if(this.strokeStyle==='#17678a')cues.drops=true;
+      if(this.strokeStyle==='#ff8051'&&!cues.ring){cues.ring=true;cues.beforeRing=[...cues.text];}
+      if(this.strokeStyle==='#123b55'){
+       cues.drops=true;
+       if(this.fillStyle==='#1f6592'&&this.globalAlpha>=.85&&this.lineWidth>=.90)cues.darkDryDrops=true;
+      }
      }
      return stroke.apply(this,a);
     };
@@ -50,14 +53,16 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     return kind==='water'?text.includes(lang==='en'?'Climbing back onto the bank':'Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
    },{kind,lang});
    const max=kind==='water'?p.x:0;
-   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham58-'+kind+'-'+lang+'.png'});
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-'+kind+'-'+lang+'.png'});
    if(kind==='water'){
     await page.waitForFunction(lang=>document.querySelector('#runners small')?.textContent.includes(lang==='en'?'Shaking dry':'Schüttelt sich trocken'),lang);
     const cues=await page.evaluate(()=>window.__rescueCues);
     assert.ok(cues.ring&&cues.drops,'life ring and spray were painted');
-    assert.ok(cues.text.includes(lang==='en'?'Help, help!':'Hilfe, Hilfe!'));
+    assert.ok(cues.darkDryDrops,'the drying spray has a solid, dark outline over the light bank');
+    const help=lang==='en'?'Help, help!':'Hilfe, Hilfe!',paddle=lang==='en'?'I still can’t swim!':'Ich kann nicht schwimmen!';
+    assert.deepEqual(cues.beforeRing.filter(t=>t===help||t===paddle),[help,paddle],'both distinct speech bubbles precede the ring');
     assert.ok(cues.text.includes(lang==='en'?'Please never put me in water!':'Bitte setz mich nie ins Wasser!'));
-    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham58-drying-'+lang+'.png'});
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-drying-'+lang+'.png'});
    }
    await page.waitForFunction(max=>{
     const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];
