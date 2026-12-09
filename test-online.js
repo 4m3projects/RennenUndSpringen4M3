@@ -338,16 +338,16 @@ test('online access follows the displayed order, not the stable course IDs',asyn
  assert.ok(host.snapshot().meadowEdition);
 });
 
-test('invitation version 9 opts into the remixed tracks; older rooms keep their layouts and bird rules',()=>{
+test('version 10 grants admission by invitation; older rooms keep their admission and layout rules',()=>{
  const p=require('./prototype/hamster-room-profiles.js').create({
   profiles:require('./online/game4m3-profile.js'),invites:require('./online/game4m3-invite.js'),figureIds:[]
  });
  const lobby=p.restoreLobby({version:2,roomKey:Buffer.alloc(32,3).toString('base64url'),seatCount:2,own:{name:'Flocke'}},1);
  const session={gameId:'1200000042',playerId:1,joinKey:'a'.repeat(64)};
- for(const [version,m,b,v] of [[6,false,false,false],[7,true,false,false],[8,true,true,false],[9,true,true,true]]){
-  const url=p.link(session,lobby,config,'https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html',m,b,v);
+ for(const [version,m,b,v,h] of [[6,false,false,false,false],[7,true,false,false,false],[8,true,true,false,false],[9,true,true,true,false],[10,true,true,true,true]]){
+  const url=p.link(session,lobby,config,'https://4m3projects.github.io/rennen-und-springen/hamsterrennen.html',m,b,v,h);
   const invite=p.parseInvite(new URL(url).hash);
   assert.equal(invite.rules[0],version);
-  assert.equal(p.meadowRules(invite),m);assert.equal(p.sharperBirds(invite),b);assert.equal(p.variedCourses(invite),v);
+  assert.equal(p.meadowRules(invite),m);assert.equal(p.sharperBirds(invite),b);assert.equal(p.variedCourses(invite),v);assert.equal(p.hostChooses(invite),h);
  }
 });

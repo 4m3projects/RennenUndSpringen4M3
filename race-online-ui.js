@@ -49,6 +49,8 @@ const HamsterOnlineUI=(()=>{
   again:['Dieselbe Strecke noch mal','Race this course again'],chooseCourse:['Andere Strecke','Change course'],
   courseTitle:['Strecke für die nächste Runde','Course for the next round'],
   courseNote:['Zur Auswahl stehen nur Strecken, die alle Mitspielenden freigeschaltet haben.','Only courses unlocked by everyone are available.'],
+  hostChoice:['Nur die Spielleitung muss die Strecke freigeschaltet haben. Gäste können mitlaufen, ohne sie lokal freizuschalten.','Only the host needs to have unlocked the course. Guests can race without unlocking it locally.'],
+  hostCourseNote:['Zur Auswahl stehen die Strecken, die du freigeschaltet hast. Alle Gäste können mitlaufen.','Choose from the courses you have unlocked. All guests can race.'],
   unlockNotice:['Für die Streckenwahl teilen die Geräte nur die Nummer der höchsten freigeschalteten Strecke. Lokale Punkte und der Spielverlauf bleiben auf dem Gerät.','For course selection, devices only share the highest unlocked course number. Local scores and game history stay on the device.'],
   lockedInvite:['Diese Strecke hast du noch nicht freigeschaltet. Bitte die Spielleitung um eine Einladung für eine Strecke, die ihr beide freigeschaltet habt.','You have not unlocked this course. Ask the host for an invitation to a course you have both unlocked.'],
   lockedLobby:['Nicht alle Geräte haben diese Strecke freigeschaltet oder bestätigt. Startet einen neuen Raum mit einer gemeinsamen Strecke.','Not every device has unlocked or confirmed this course. Create a new room for a course you can all play.'],
@@ -90,7 +92,7 @@ const HamsterOnlineUI=(()=>{
   const available=()=>!!saved();
   const ends=()=>view?.allResults||ended;
   const person=seat=>{const p=view?.profiles?.[seat];return {name:p?.name||S('player')+' '+seat,figure:p?.figure||''};};
-  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','67');u.searchParams.set('lang',h.lang());return u.href;};
+  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','68');u.searchParams.set('lang',h.lang());return u.href;};
   const notice=()=>{const a=el('a',S('privacy'));a.href=Game4M3Invite.privacyUrl(h.lang());a.target='_blank';a.rel='noopener noreferrer';return a;};
   const btn=(label,fn,primary=false)=>{const b=el('button',S(label),primary?'primary':null);b.type='button';b.onclick=fn;return b;};
   const describe=c=>c?h.describe(c):'';
@@ -151,7 +153,7 @@ const HamsterOnlineUI=(()=>{
     const label=el('label',S('chooseCourse')),select=el('select');select.id='online-next-level';
     for(const i of courses.ids.filter(repeatAllowed)){const o=el('option',h.courseLabel(i));o.value=String(i);select.append(o);}
     select.value=String(repeatAllowed(view?.config?.level)?view.config.level:0);label.append(select);
-    m.append(el('p',S('courseNote')),label,btn('start',()=>queueRepeat(Number(select.value)),true));
+    m.append(el('p',S(view?.hostChooses?'hostCourseNote':'courseNote')),label,btn('start',()=>queueRepeat(Number(select.value)),true));
     return;
    }
    if(kind==='close'){
@@ -200,7 +202,7 @@ const HamsterOnlineUI=(()=>{
    const status=el('p');status.setAttribute('role','status');status.tabIndex=-1;status.hidden=true;
    const announce=(message,focus=false)=>{status.hidden=false;status.textContent=S(message);if(focus)status.focus();};
    if(oldCard){oldCard.id='online-saved-room';list.append(oldCard);}
-   list.append(status,el('p',S('notice')),el('p',S('fair')),el('p',S('unlockNotice')),el('p',S('directNote')),notice());
+   list.append(status,el('p',S('notice')),el('p',S('fair')),el('p',S(parsed&&!adapter().hostChooses(parsed)?'unlockNotice':'hostChoice')),el('p',S('directNote')),notice());
    if(invalid)list.append(el('p',S('invalid')));
    if(parsed)list.append(el('p',describe({level:parsed.rules[1],length:parsed.rules[2],difficulty:parsed.rules[3]})+' · '+parsed.rules[4]+' '+S('seats')));
    else if(!continuing)list.append(el('p',S('options')));
@@ -213,7 +215,7 @@ const HamsterOnlineUI=(()=>{
    if(!continuing){list.append(label);if(p.figure)list.append(pick);if(!parsed)list.append(amounts);}
    const startEntry=()=>connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));
    const entryError=e=>e?.message==='race_course_locked'?'lockedInvite':e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed';
-   const inviteLocked=!!(parsed&&!courses.atMost(parsed.rules[1],ownCourseCap()));
+   const inviteLocked=!!(parsed&&!adapter().hostChooses(parsed)&&!courses.atMost(parsed.rules[1],ownCourseCap()));
    const go=btn(continuing?'resume':parsed?'join':'setup',async()=>{
     go.disabled=true;announce('waiting');
     try{await startEntry();}
@@ -290,7 +292,7 @@ const HamsterOnlineUI=(()=>{
    clear();
   }
   async function connect(parsed,resume,profile,count){
-   if(parsed&&!courses.atMost(parsed.rules[1],ownCourseCap()))throw Error('race_course_locked');
+   if(parsed&&!adapter().hostChooses(parsed)&&!courses.atMost(parsed.rules[1],ownCourseCap()))throw Error('race_course_locked');
    if(busy||pending)return;
    pending=true;
    try{
