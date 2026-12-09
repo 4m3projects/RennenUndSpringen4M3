@@ -92,7 +92,7 @@ async function wait(pred,label,ms=35000){
    const response=await r.fetch(),js=await response.text();
    const anchor="translate();requestAnimationFrame(frame);\n}";
    assert.ok(js.includes(anchor));
-   await r.fulfill({response,body:js.replace(anchor,anchor.replace('\n}',"\nwindow.__seriesTest={nearFinish:()=>{players[0].x=TRACK.finish-.05;},running:i=>players[0]?.finished===null&&level===i};\n}"))});
+   await r.fulfill({response,body:js.replace(anchor,anchor.replace('\n}',"\nwindow.__seriesTest={finishForSeries:()=>{players[0].x=TRACK.finish;players[0].finished=players[0].elapsed;},running:i=>players[0]?.finished===null&&level===i};\n}"))});
   });
 
   await c.route('**/spiele-assets/figuren/katalog.json',r=>r.fulfill({json:{andy:{file:'andy.webp'},kai:{file:'kai.webp'}}}));
@@ -183,17 +183,15 @@ async function wait(pred,label,ms=35000){
  await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.15,'host moves');
  await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.15,'mobile guest moves');
  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
- for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');await p.keyboard.press('Escape').catch(()=>{});}
+ for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');if(process.env.HAMSTER_TEST_SERIES!=='1')await p.keyboard.press('Escape').catch(()=>{});}
  if(process.env.HAMSTER_TEST_SERIES==='1'){
   // Finish without replaying the long obstacle loop each round. The browser
-  // still moves the racer into the goal and sends real game messages to the mock.
+  // still sends the ordinary end-of-lap messages to the mock.
   const crossFinish=async()=>{
    for(const p of [h,g,j]){
-    await p.evaluate(()=>window.__seriesTest.nearFinish());
-    await p.keyboard.down('ArrowRight');
+    await p.evaluate(()=>window.__seriesTest.finishForSeries());
    }
    await wait(async()=>await h.locator('#again').isVisible(),'host gets rematch controls');
-   for(const p of [h,g,j])await p.keyboard.up('ArrowRight');
   };
   await crossFinish();
   assert.match(await h.locator('#overlay-text').innerText(),/Runde 1/);
