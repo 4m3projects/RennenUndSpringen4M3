@@ -145,7 +145,11 @@ async function wait(pred,label,ms=35000){
  }
  const il=h.locator('#modal input[readonly]');await il.waitFor();const link=await il.inputValue();
  assert.deepEqual(calls.slice(0,oldRoomActive?4:2).map(d=>d.action),oldRoomActive?['poll','abort','abort','create']:['poll','create']);
- const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
+ const published=new URL(link),hash=published.hash;assert.match(hash,/#hamster-online=/);
+ const marker=await h.locator('script[src^="race.js?"]').getAttribute('src');
+ assert.equal(published.searchParams.get('v'),new URL(marker,origin).searchParams.get('v'));
+ await h.getByRole('button',{name:'Einladung kopieren',exact:true}).click();
+ assert.equal(await h.evaluate(()=>navigator.clipboard.readText()),link);
  const qrToggle=h.locator('button[aria-controls=online-invite-qr]');
  assert.equal(await qrToggle.innerText(),'Einladung als QR-Code zeigen');
  const qr=h.getByRole('img',{name:'Beitritts-QR-Code für dieses Online-Rennen'});
@@ -173,7 +177,19 @@ async function wait(pred,label,ms=35000){
  await qrToggle.click();
  assert.equal(await qrToggle.getAttribute('aria-expanded'),'false');
  assert.equal(await qr.isVisible(),false);
- await g.goto(origin+'/hamsterrennen.html?online-test=1'+new URL(scanned).hash);
+ // A guest may already have the old HTML cached at v=68. Send the actual
+ // versioned invite path into that same context and confirm it bypasses it.
+ let staleHits=0;
+ await guestContext.route('**/hamsterrennen.html?v=68',async route=>{
+  staleHits++;
+  const old=process.env.HAMSTER_TEST_LEGACY_ENTRY;
+  if(!old)await route.fulfill({contentType:'text/html',body:'<!doctype html><title>Old v68 shell</title>'});
+  else await route.fulfill({contentType:'text/html',path:old});
+ });
+ await g.goto(origin+'/hamsterrennen.html?v=68');
+ const scannedUrl=new URL(scanned);
+ await g.goto(origin+'/hamsterrennen.html'+scannedUrl.search+scannedUrl.hash);
+ assert.equal(staleHits,1,'copied invitation bypasses the stale shell identifier');
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
  if(process.env.HAMSTER_TEST_SERIES==='1'){
   const high=JSON.parse(Buffer.from(hash.split('=')[1],'base64url').toString('utf8'));high[4][0]=9;high[4][1]=3;

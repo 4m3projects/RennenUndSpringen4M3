@@ -734,19 +734,34 @@ const words={
  houseRest:['Nach dem Rennen bringt Ausruhen Kraft zurück, ohne das Gewicht zu ändern.','Rest restores energy after a race without changing weight.'],
  houseHeavy:['Futter mit viel Gewichtszuwachs lieber auslassen. Ausruhen hilft bei wenig Kraft.','Skip food that adds weight. Rest helps when energy is low.'],
  houseScale:['Gewicht prüfen','Check weight'],houseBack:['Zurück zur Pflege','Back to care'],
- houseStep1:['1 · Auf die Waage','1 · Step on the scale'],houseStep2:['2 · Was braucht dein Hamster?','2 · What does your hamster need?'],
- houseWeighPrompt:['Tippe auf „Wiegen“. So siehst du, ob dein Hamster fürs Rennen genug auf den Rippen hat.','Tap “Weigh” to see whether your hamster is in its racing weight range.'],
+
+
  houseFine:['Das Spielgewicht passt. Extra Futter ist dafür nicht nötig.','Your hamster is in range. No extra food is needed for its weight.'],
  weightSlowLight:['Zu wenig Gewicht kostet Tempo. Mit wenig Kraft läuft dein Hamster noch langsamer. Eine Portion Futter hilft.','Low weight reduces speed. Low energy slows your hamster further. A portion of food helps.'],
  weightSlowHeavy:['Das zusätzliche Gewicht macht deinen Hamster langsamer. Lass Futter zum Zunehmen erst mal weg.','The extra weight slows your hamster down. Skip food that adds weight for now.'],
  weightRacePace:['Lauftempo im nächsten Rennen','Running speed in the next race'],
  weightRaceStop:['Für den Start braucht dein Hamster erst Futter.','Your hamster needs food before it can race.'],
- rationWait:['Gratisportion wieder in','Free ration available in'],
- rationReady:['Die Gratisportion ist wieder bereit.','The free ration is ready again.'],
- rationHint:['Pro Hamster alle fünf Minuten eine Gratisportion. Futter für Punkte und Ausruhen gehen auch zwischendurch.','Each hamster gets a free ration every five minutes. Food for points and rest are still available in between.'],
- houseScaleHint:['Wiegen ist freiwillig. Füttern geht auch ohne Waage.','Weighing is optional. You can feed without using the scale.'],
+
+
+
+ houseOverview:['Übersicht','Overview'],houseFeed:['Füttern','Feed'],houseCareNav:['Pflege','Care'],
+ houseReadyTitle:['Rennen startklar','Ready to race'],houseBlockedTitle:['Rennen noch gesperrt','Race not ready yet'],
+ nextWeigh:['Als Nächstes: Wiegen','Next: Weigh'],nextFeed:['Als Nächstes: Füttern','Next: Feed'],
+ nextRest:['Als Nächstes: Füttern öffnen und „Ausruhen“ wählen','Next: Open Feed and choose “Rest”'],
+ houseSuggested:['Empfohlen','Recommended'],foodNoEffect:['Bringt gerade keine zusätzliche Kraft und kein passenderes Gewicht.','Would not improve energy or weight right now.'],
+ foodInsufficient:['Dafür fehlen Futterpunkte.','Not enough food points.'],
+ foodBasicEffect:['Gibt Kraft und hilft beim Zunehmen.','Restores energy and helps with weight gain.'],
+ foodRecoveryEffect:['Hilft sofort beim Zunehmen. Du brauchst keine Punkte.','Helps with weight gain now. No points needed.'],
+ foodMixEffect:['Gibt mehr Kraft und erhöht das Spielgewicht.','Restores more energy and raises in-game weight.'],
+ foodGreensEffect:['Gibt Kraft, ohne das Spielgewicht zu erhöhen.','Restores energy without raising in-game weight.'],
+ foodRestEffect:['Gibt sofort Kraft, ohne das Gewicht zu verändern.','Restores energy immediately without changing weight.'],
+ foodGoal:['Alle Angaben gelten nur im Spiel.','These effects apply only in the game.'],
+ foodWait:['Gratisportion in','Free ration in'],
+ houseUseScale:['Tippe oben auf „Wiegen“, um das Gewicht zu prüfen.','Tap “Weigh” above to check the weight.'],
+ houseLockedCare:['Dieser Hamster ist noch nicht freigeschaltet.','This hamster is not unlocked yet.'],
+ houseMeasureTip:['Oben mit „Wiegen“ kannst du das aktuelle Spielgewicht jederzeit prüfen.','Use “Weigh” above to check the current in-game weight any time.'],
  weightLight:['Zu leicht','Too light'],weightFine:['Im grünen Bereich','In the green zone'],weightHeavy:['Zu schwer','Too heavy'],
- houseExtras:['Futter für Punkte','Spend points on food'],giveFeed:['Jetzt füttern · kostenlos','Feed now · free'],
+
  houseFed:['Futter gegeben.','Fed your hamster.'],houseRested:['Ausgeruht.','Your hamster rested.'],
  retireSeparate:['Ausruhen gibt Kraft fürs nächste Rennen. Ruhestand ist etwas anderes: Dann bleibt dein Hamster im Haus und läuft keine Rennen mehr. Das ist freiwillig.','Rest gives your hamster energy for another race. Retirement is different: your hamster stays at home and no longer races. It is optional.'],
  house:['Mehrkammernhaus','Hamster house'],weigh:['Wiegen','Weigh'],weight:['Spielgewicht','In-game weight'],
@@ -760,28 +775,28 @@ const words={
  resetFail:['Die Spieldaten konnten nicht zurückgesetzt werden.','The game data could not be reset.'],
  careBlocked:['Rennen pausiert','Race on hold'],careGo:['Weiterspielen','Continue playing'],
  careReady:['Du kannst jetzt weiterspielen.','You can continue playing now.'],
- careTooLight:['ist fürs Rennen zu leicht. Gib Futter, das das Gewicht erhöht: die Gratisportion oder Körnermischung.','is too light to race. Give food that increases weight: a free ration or the seed mix.'],
- careTooTired:['hat zu wenig Kraft. Lass ihn ausruhen oder gib ihm Futter.','does not have enough energy. Let it rest or give it food.'],
- careReserve:['Die normale Gratisportion lädt noch. Nutze die kostenlose Notration; du brauchst keine Punkte und musst nicht warten.','The regular free ration is on cooldown. Use the free reserve ration: no points or waiting required.'],
- careRest:['Ausruhen bringt sofort Kraft, auch ohne Futterpunkte.','Resting restores energy immediately, even without food points.'],
- careFeedNext:['Zum Füttern und Ausruhen','Go to feeding and rest'],
+ careTooLight:['ist fürs Rennen zu leicht.','is too light to race.'],
+ careTooTired:['hat zu wenig Kraft fürs Rennen.','does not have enough energy to race.'],
+
+
+
  recovery:['Kostenlose Notration geben','Give free reserve ration'],
  reserveFed:['Notration gegeben. Die Wartezeit der normalen Gratisportion bleibt unverändert.','Reserve ration given. The regular free ration keeps its existing cooldown.'],
  costBalance:['Futterpunkte verfügbar','Food points available'],
- noPaidFood:['Deine Futterpunkte reichen gerade nicht für diese Angebote. Die kostenlose Pflege steht oben.','You do not have enough food points for these options. Free care is above.'],
+
  weighBeforeFood:['Wiege deinen Hamster zuerst. Danach stehen hier Futter und Ausruhen zur Auswahl.','Weigh your hamster first. Food and rest will be available afterward.'],
- careNoWeigh:['Wiegen ist dafür nicht nötig.','You do not need to weigh your hamster to continue.'],
- checkNow:['Jetzt wiegen','Weigh now'],
+
+
  checkNeeded:['Gewicht prüfen, bevor es weitergeht','Check weight before the next race'],
- checkRuns:['ist schon drei Läufe seit der letzten Kontrolle gelaufen. Wiege deinen Hamster, bevor er wieder startet.','has run three races since the last check. Weigh your hamster before it races again.'],
- checkSuspect:['war viel unterwegs. Wiege deinen Hamster, bevor er wieder startet.','has been busy racing. Weigh your hamster before it races again.'],
+ checkRuns:['hat seit dem letzten Wiegen drei Rennen gemacht.','has run three races since its last weigh-in.'],
+ checkSuspect:['braucht vor dem Start eine Gewichtskontrolle.','needs a weight check before racing.'],
  checkRoutine:['Andy: Nach drei Läufen schauen wir wieder auf die Waage.','Andy: We check the scale again after three races.'],
  checkUntested:['Gewicht noch nicht geprüft','Weight not checked yet'],
  checkLast:['Zuletzt gewogen','Last measured'],
- reweigh:['Erneut wiegen','Weigh again'],
- reweighHint:['Das ist der letzte Messwert. Wiege erneut, um das aktuelle Gewicht zu sehen.','This is the last reading. Weigh again to see the current weight.'],
- careRecheck:['Wiege noch einmal, um zu sehen, wo das Gewicht nach dem Füttern liegt.','Weigh again to see where the weight stands after feeding.'],
- weighNeededOptional:['Die Waage prüft das Gewicht. Für eine reine Kraftpause ist Wiegen nicht nötig.','The scale checks weight. Weighing is not necessary if your hamster only needs to recover energy.'],
+
+
+
+
  chamberInfo:['Warum ein Mehrkammernhaus?','Why a multi-chamber house?'],
  chamberRooms:['Das Haus hat mehrere getrennte Kammern. So kann der Hamster in einer Kammer schlafen und in einer anderen seine Vorräte lagern.','The house has separate chambers, so the hamster can sleep in one and store its food in another.'],
  chamberSupport:['Das Haus darf beim Buddeln nicht absacken oder kippen. Bei tiefer Einstreu sind feste Stützen bis zur Bodenplatte eine Möglichkeit. So trägt die Einstreu nicht das Gewicht.','The house should not sink or tip while the hamster digs. With deep bedding, secure supports resting on the enclosure base are one option. The bedding then does not bear the weight.'],
@@ -1088,7 +1103,7 @@ function houseEntry(owner){
 }
 function careText(owner,fur){
  const house=houseEntry(owner),p=RaceCare.pet(house,fur),check=RaceCare.weighStatus(house,fur),gate=RaceCare.gate(p);
- const note=check.due?'checkNeeded':gate.lowEnergy?'houseNeedsRest':!check.checked?'checkUntested':null;
+ const note=check.due?'checkNeeded':gate.lowWeight?'nextFeed':gate.lowEnergy?'houseNeedsRest':!check.checked?'checkUntested':null;
  return t('energy')+': '+p.energy+' %'+(note?' · '+t(note):'');
 }
 function updateCareNote(){
@@ -1777,7 +1792,16 @@ function frame(now){
 
   if(elapsed-savedAt>.9){save();savedAt=elapsed;}refresh();
  }
- if(players.length)render();requestAnimationFrame(frame);
+ if(players.length&&sceneChanged())render();requestAnimationFrame(frame);
+}
+// While paused, finished, waiting for a hand-over or behind a dialog the
+// picture does not move. Skip repainting the same frame sixty times a second.
+let lastScene='';
+function sceneChanged(){
+ const box=$('scene').getBoundingClientRect(),replay=$('replay-scene').getBoundingClientRect();
+ const key=JSON.stringify([view,level,TRACK.finish,elapsed,countdown>0,cameraOrbit.yaw,lang,replayIndex,showDetail,duel?.turn,box.width,box.height,replay.width,replay.height,landscapeCompare.matches,reduceRaceMotion.matches,players]);
+ if(key===lastScene)return false;
+ lastScene=key;return true;
 }
 function keyFor(code){
  const k=keys[code];if(!k)return null;
@@ -1923,7 +1947,7 @@ function localNumber(n){return String(n).replace('.',lang==='de'?',':'.');}
 function openHouse(owner,fur,notice='',event,retry=null){
  houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;houseRetry=retry;
  retirementConfirm=false;openDialog('house',event);
- if(retry&&RaceCare.weighStatus(houseEntry(owner),houseSelected).due)$('house-scale-open').focus();
+ if(retry){const next=$('modal').querySelector('.house-nav .primary');next?.focus({preventScroll:true});}
 }
 function renderDialog(k){
  disposeExample();disposeExample=()=>{};
@@ -1931,7 +1955,7 @@ function renderDialog(k){
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
  dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();
  if(k==='online'){online?.build(m,$('modal-title'));return;}
- $('modal-title').textContent=t(k==='house'&&houseScreen==='scale'?'houseScale':k);
+ $('modal-title').textContent=t(k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
  if(k==='people'){
   const input=$(nameId(personSlot)),profiles=localProfiles(),active=currentPerson(input,profiles),used=namesInUse(personSlot);
@@ -1993,52 +2017,98 @@ function renderDialog(k){
   const profileSource='https://ffh-arten.naturschutzinformationen.nrw.de/ffh-arten/de/arten/gruppe/saeugetiere/kurzbeschreibung/152014';
   const studySource='https://onlinelibrary.wiley.com/doi/full/10.1111/jsap.13527';
   const realWeight=()=>el('p',t(wild?'fieldWeight':'petWeight')+': '+doc.range.map(localNumber).join('–')+' g. '+t('weightCompareNote'));
+  const {lowWeight,lowEnergy}=RaceCare.gate(state);
+  const due=check.due,blocked=due||lowWeight||lowEnergy;
+  const next=due?'scale':lowWeight||lowEnergy?'feed':null;
+  const nav=el('nav',null,'house-nav');nav.setAttribute('aria-label',t('houseCareNav'));m.append(nav);
+  const openPane=(screen,focusId)=>{
+   houseScreen=screen;renderDialog('house');m.scrollTop=0;$(focusId)?.focus({preventScroll:true});
+  };
+  function navButton(id,key,screen,go){
+   const b=el('button',t(key),blocked&&screen===next?'primary':null);
+   b.type='button';b.id=id;
+   if(houseScreen===screen)b.setAttribute('aria-current','page');
+   b.onclick=go;nav.append(b);
+  }
+  navButton('house-overview','houseOverview','overview',()=>openPane('overview','house-overview'));
+  navButton('house-scale-open','weigh','scale',()=>{
+   if(available||retired){
+    houseStats.set(owner,RaceCare.weigh(houseEntry(owner),fur));write('house',[...houseStats]);setupProgress();
+   }
+   openPane('scale','house-scale-open');
+  });
+  navButton('house-feed-open','houseFeed','feed',()=>openPane('feed','house-feed-open'));
+
+  if(houseRetry){
+   const gate=el('section',null,'care-gate');m.append(gate);
+   const detail=el('div');detail.setAttribute('role','status');
+   detail.append(el('strong',t(blocked?'houseBlockedTitle':'houseReadyTitle')+' · '+houseRetry.name));
+   if(due)detail.append(el('p',houseRetry.name+' '+t(check.races>=RaceCare.CHECK_AFTER_RACES?'checkRuns':'checkSuspect')));
+   else if(lowWeight)detail.append(el('p',houseRetry.name+' '+t('careTooLight')));
+   else if(lowEnergy)detail.append(el('p',houseRetry.name+' '+t('careTooTired')));
+   if(blocked)detail.append(el('small',t(due?'nextWeigh':lowWeight?'nextFeed':'nextRest')));
+   else detail.append(el('p',t('careReady')));
+   const resume=el('button',t('careGo'),'primary');resume.type='button';resume.id='care-continue';resume.disabled=blocked;
+   resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
+   gate.append(detail,resume);
+  }
+
   if(houseScreen==='scale'){
+   if(!available&&!retired){p(t('houseLockedCare'));return;}
    const page=el('div',null,'house-scale-screen');m.append(page);
    const reading=el('div',null,'house-reading'),instructions=el('section',null,'house-instructions');page.append(reading,instructions);
    reading.append(el('h3',fur+' · '+t(doc.species)));
    const picture=el('canvas');picture.width=240;picture.height=115;picture.className='house-scale';picture.setAttribute('aria-hidden','true');
    reading.append(picture,el('small',t('gameWeightBand')+': '+targetRange));drawScale(picture,fur,check.checked,measuredWeight,currentMeasurement);
+   const result=el('div');result.setAttribute('role','status');
+   if(check.checked)result.append(el('p',t(currentMeasurement?'weight':'checkLast')+': '+localNumber(RaceCare.weightGrams(measuredWeight,doc.grams))+' g','scale-result'));
+   result.append(currentMeasurement?weightNotice():el('p',t('houseUseScale')));
+   instructions.append(result,el('small',t('houseMeasureTip')));
    const comparison=el('details',null,'house-extra');comparison.append(el('summary',t('scaleRanges')),realWeight(),source('weightRef',wild?profileSource:studySource));m.append(comparison);
-   const status=el('div');status.setAttribute('role','status');
-   status.append(el('h3',t(currentMeasurement?'houseStep2':'houseStep1')));
-   if(check.checked){
-    status.append(el('p',t(currentMeasurement?'weight':'checkLast')+': '+localNumber(RaceCare.weightGrams(measuredWeight,doc.grams))+' g','scale-result'));
-    reading.append(el('small',t(wild?'fieldWeight':'petWeight')+': '+doc.range.map(localNumber).join('–')+' g · '+t('weightCompareNote')));
-   }
-   status.append(currentMeasurement?weightNotice():el('p',t(check.checked?'reweighHint':'houseWeighPrompt')));
-   const actions=el('div',null,'house-feeds');
-   const weigh=el('button',t(check.checked?'reweigh':'weigh'),'primary'),back=el('button',t(currentMeasurement&&RaceCare.blocked(state)?'careFeedNext':'houseBack'),currentMeasurement?'primary':null);
-   weigh.id='weigh';back.id='house-back';weigh.hidden=currentMeasurement;
-   actions.append(weigh,back);instructions.append(status,actions,el('small',t('weighNeededOptional')));
-   weigh.onclick=()=>{
-    houseStats.set(owner,RaceCare.weigh(houseEntry(owner),fur));write('house',[...houseStats]);setupProgress();
-    renderDialog('house');$('house-back').focus();
-   };
-   back.onclick=()=>{houseScreen='overview';renderDialog('house');const go=$('care-continue');
-    (go&&!go.disabled?go:m.querySelector('[data-feed].primary:not(:disabled)')||$('house-scale-open')).focus();
-   };
    return;
   }
-  const {lowWeight,lowEnergy}=RaceCare.gate(state);
-  const reserve=!!RaceCare.feed(h,fur,'recovery');
-  let reserveHint=null;
-  if(houseRetry){
-   const gate=el('section',null,'care-gate');m.append(gate);
-   const explanation=el('div');explanation.setAttribute('role','status');
-   explanation.append(el('strong',t('careBlocked')+' · '+houseRetry.name));
-   if(check.due)explanation.append(el('p',houseRetry.name+' '+t(check.races>=RaceCare.CHECK_AFTER_RACES?'checkRuns':'checkSuspect')));
-   else if(lowWeight)explanation.append(el('p',currentMeasurement?houseRetry.name+' '+t('careTooLight'):t('careRecheck')));
-   if(lowEnergy)explanation.append(el('p',houseRetry.name+' '+t('careTooTired')));
-   if(!lowWeight&&!lowEnergy&&!check.due)explanation.append(el('p',t('careReady')));
-   else if(!check.due){
-    if(reserve){reserveHint=el('p',t('careReserve'));explanation.append(reserveHint);}
-    else if(lowEnergy&&!lowWeight)explanation.append(el('p',t('careRest')));
-    explanation.append(el('small',t('careNoWeigh')));
+
+  if(houseScreen==='feed'){
+   m.append(el('h3',fur+' · '+t('houseFeed')));
+   if(retired){p(fur+' '+t('retireStory'));return;}
+   if(!available){p(t('houseLockedCare'));return;}
+   if(houseNotice){const message=el('p',houseNotice);message.setAttribute('role','status');m.append(message);}
+   const points=RaceCare.balance(h);
+   m.append(el('p',t('costBalance')+': '+points,'house-points'));
+   if(houseRetry&&due){p(t('weighBeforeFood'));return;}
+   const menu=el('div',null,'house-food-menu'),options={};m.append(menu);
+   const names={recovery:['recovery','foodRecoveryEffect'],basic:['giveFeed','foodBasicEffect'],mix:['mix','foodMixEffect'],greens:['greens','foodGreensEffect'],rest:['rest','foodRestEffect']};
+   for(const kind of ['recovery','basic','mix','greens','rest']){
+    const row=el('section',null,'house-food'),left=el('div'),b=el('button',t(names[kind][0])),availability=el('small');
+    b.type='button';b.dataset.feed=kind;left.append(b,el('small',t(names[kind][1])),availability);
+    row.append(left);menu.append(row);options[kind]={row,b,availability};
+    b.onclick=()=>{
+     const updated=RaceCare.feed(houseEntry(owner),fur,kind);if(!updated)return;
+     houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':kind==='recovery'?'reserveFed':'houseFed');
+     const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
+     setupProgress();renderDialog('house');
+     const go=$('care-continue');(go&&!go.disabled?go:m.querySelector('[data-feed].primary:not(:disabled)')||$('house-feed-open')).focus({preventScroll:true});
+    };
    }
-   const resume=el('button',t('careGo'),'primary');resume.id='care-continue';resume.disabled=lowWeight||lowEnergy||check.due;
-   resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
-   gate.append(explanation,resume);
+   const refreshMenu=()=>{
+    const now=Date.now(),wait=RaceCare.rationWait(h,fur,now),sec=Math.ceil(wait/1000);
+    const enabled=Object.fromEntries(Object.keys(options).map(kind=>[kind,!!RaceCare.feed(h,fur,kind,now)]));
+    const rec=lowWeight?(enabled.recovery?'recovery':enabled.basic?'basic':enabled.mix?'mix':null):
+     lowEnergy&&enabled.rest?'rest':currentMeasurement&&weightIndex===0?(enabled.basic?'basic':enabled.mix?'mix':null):null;
+    for(const [kind,{row,b,availability}] of Object.entries(options)){
+     const cost=RaceCare.MENU[kind].cost;
+     b.disabled=!enabled[kind];row.hidden=kind==='recovery'&&!enabled.recovery;
+     b.classList.toggle('primary',kind===rec);
+     const title=t(names[kind][0])+(kind===rec?' · '+t('houseSuggested'):'');if(b.textContent!==title)b.textContent=title;
+     availability.textContent=enabled[kind]?'':kind==='basic'&&wait?t('foodWait')+' '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):
+      cost>points?t('foodInsufficient'):t('foodNoEffect');
+     if(kind==='basic')availability.id='ration-status';
+    }
+    if(!wait){clearInterval(rationTicker);rationTicker=0;}
+   };
+   refreshMenu();if(RaceCare.rationWait(h,fur)>0)rationTicker=setInterval(refreshMenu,1000);
+   m.append(el('small',t('foodGoal')));
+   return;
   }
   const label=el('label',t('runnerLabel')),s=el('select');
   for(const name of Object.keys(HAMSTERS)){const o=el('option',name);o.value=name;s.append(o);}
@@ -2059,64 +2129,14 @@ function renderDialog(k){
    }else{
     card.append(el('p',check.checked?t('checkLast')+': '+localNumber(RaceCare.weightGrams({weight:check.lastWeight},doc.grams))+' g':t('checkUntested')));
    }
+   if(!houseRetry&&blocked)card.append(el('p',t(due?'nextWeigh':lowWeight?'nextFeed':'nextRest')));
    card.append(el('small',t('checkRoutine')));
 
-  }
-  const action=(parent,key,kind,primary=false)=>{
-   const b=el('button',t(key),primary?'primary':null);b.type='button';b.dataset.feed=kind;
-   b.disabled=!RaceCare.feed(h,fur,kind);
-   b.onclick=()=>{
-    const updated=RaceCare.feed(houseEntry(owner),fur,kind);if(!updated)return;
-    houseStats.set(owner,updated);write('house',[...houseStats]);houseNotice=t(kind==='rest'?'houseRested':kind==='recovery'?'reserveFed':'houseFed');
-    const cost=RaceCare.MENU[kind].cost;if(cost)houseNotice+=' −'+cost+' '+t('foodSpent')+'.';
-    setupProgress();renderDialog('house');
-    ($('care-continue')&&!$('care-continue').disabled?$('care-continue'):m.querySelector('[data-feed="'+kind+'"]:not(:disabled)')||m.querySelector('.house-status [data-feed]:not(:disabled)')||$('house-scale-open')).focus();
-   };
-   parent.append(b);
-  };
-  const showCareActions=!retired&&available&&!(houseRetry&&check.due);
-  const directFood=showCareActions?RaceCare.quickFood(h,fur,currentMeasurement?weightIndex:null):null;
-  if(showCareActions){
-   const feeds=el('div',null,'house-feeds');
-   const recommendFood=currentMeasurement&&weightIndex===0||state.energy<40&&(!currentMeasurement||weightIndex!==2);
-   if(reserve)action(feeds,'recovery','recovery',true);
-   if(lowEnergy&&!lowWeight)action(feeds,'rest','rest',true);
-   const rationAvailable=!!RaceCare.feed(h,fur,'basic');
-   action(feeds,'giveFeed','basic',!reserve&&!(lowEnergy&&!lowWeight)&&recommendFood&&rationAvailable);
-   if(directFood)action(feeds,directFood,directFood,lowWeight&&!reserve&&!rationAvailable);
-   if(!(lowEnergy&&!lowWeight))action(feeds,'rest','rest',!recommendFood&&!reserve&&state.energy<72);
-   card.append(feeds);
-   const ration=el('small',null,'ration-status');ration.id='ration-status';card.append(ration,el('small',t('rationHint')));
-   const free=feeds.querySelector('[data-feed=basic]'),backup=feeds.querySelector('[data-feed=recovery]');
-   let waiting=RaceCare.rationWait(h,fur)>0;
-   const updateRation=()=>{
-    const now=Date.now(), wait=RaceCare.rationWait(h,fur,now), seconds=Math.ceil(wait/1000);
-    free.disabled=!RaceCare.feed(h,fur,'basic',now);
-    ration.textContent=wait?t('rationWait')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):waiting?t('rationReady'):'';
-    if(wait===0){
-     if(backup){backup.hidden=true;if(document.activeElement===backup)free.focus();}
-     if(reserveHint)reserveHint.hidden=true;
-     clearInterval(rationTicker);rationTicker=0;
-    }
-   };
-   updateRation();if(waiting&&RaceCare.rationWait(h,fur)>0)rationTicker=setInterval(updateRation,1000);
   }
   const panel=(id,key)=>{
    const details=el('details',null,'house-extra');details.id=id;details.open=openPanels.has(id);
    details.append(el('summary',t(key)));m.append(details);return details;
   };
-  const goScale=el('button',t(check.due?'checkNow':'houseScale'),check.due?'primary':null);goScale.id='house-scale-open';
-  goScale.onclick=()=>{houseScreen='scale';renderDialog('house');($(currentMeasurement?'house-back':'weigh')).focus();};m.append(goScale);
-  const extra=panel('house-extra-food','houseExtras');
-  const points=RaceCare.balance(h);
-  extra.append(el('strong',t('costBalance')+': '+points),el('p',t('pointSpend')),el('small',t('pointsGuide')));
-  if(houseRetry&&check.due)extra.append(el('p',t('weighBeforeFood')));
-  else if(showCareActions&&points<RaceCare.MENU.greens.cost)extra.append(el('p',t('noPaidFood')));
-  if(showCareActions){
-   const other=el('div',null,'house-feeds');
-   for(const kind of ['mix','greens'])if(kind!==directFood)action(other,kind,kind);
-   extra.append(other);
-  }
   const chambers=panel('house-chambers','chamberInfo');
   chambers.append(el('p',t('chamberRooms')),el('p',t('chamberSupport')),source('chamberSource','https://www.tierschutzbund.de/ueber-uns/material/bruschuere-haltung-von-goldhamstern/'));
   m.append(sandInfo());
@@ -2126,7 +2146,7 @@ function renderDialog(k){
   else{
    if(doc.species!=='syrian')species.append(el('p',t('speciesDwarfHome')));
    species.append(el('p',t('speciesInside')),source('speciesSources',doc.species==='syrian'?'https://www.tierschutzbund.de/tiere-themen/haustiere/andere-haustiere/goldhamster/':'https://bmt-tierschutz.bmtev.de/lib_dateien/Flyer_Hamster_2025.pdf#page=1'));
-   extra.append(el('p',t('dietInfo')),source('dietSource','https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung'));
+   species.append(el('p',t('dietInfo')),source('dietSource','https://www.zuerchertierschutz.ch/de/tierhaltung/hamster/haltung'));
   }
   if((h.runs[fur]||0)>=6&&!retired){
    const details=panel('house-retirement','retire');
@@ -2257,8 +2277,9 @@ function render(){
   drawRace(view,TRACK,level,[players[0]],elapsed,[opponent],cameraOrbit);
  }else drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[],cameraOrbit);
 }
+const raceRelease=document.currentScript?new URL(document.currentScript.src,location.href).searchParams.get('v'):null;
 const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
- get:$,element:el,lang:()=>lang,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),
+ get:$,element:el,lang:()=>lang,release:raceRelease,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),
  defaultCount:setupCount,selected:()=>{const f=$('name1'),profile=currentPerson(f);return {name:f.value.trim()||profile?.name||'',figure:profile?.figure||''};},
  courseLabel,courseLimit:()=>profileData(setupProfile(0)).unlocked,describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
  catalog:figureFiles,figureFile:file=>typeof file==='string'&&/^[a-z0-9][a-z0-9-]*\.(svg|png|webp|jpg|jpeg)$/.test(file),badge:profileBadge,
