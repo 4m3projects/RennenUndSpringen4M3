@@ -176,29 +176,63 @@ const RaceDepth=(()=>{
   for(let i=1;i<5;i++){const a=x+w*(i/5-.5);line(c,'#95603a',1,sc(a,z-19,1.7),sc(a,z+19,1.7));}
   for(const d of [z-16,z+16])line(c,'#eed0a4',2.2,sc(x-w*.46,d,2),sc(x+w*.46,d,2));
  }
+ // The texture belongs to the rotating cylinder, not to the fixed stand.
+ // The back is solid and the open side has a continuous, grippy cork lining.
  function wheel(c,sc,x,z,spin,charge,active){
-  const radius=46,cy=48,front=z+(sc.eye?.[1]>z?21:-21),back=2*z-front;
+  const radius=46,inside=radius-3.5,cy=48,front=z+(sc.eye?.[1]>z?21:-21),back=2*z-front;
+  const pos=(n,d,r=radius)=>[x+Math.cos(n)*r,d,cy+Math.sin(n)*r];
+  const ring=(d,r)=>Array.from({length:42},(_,j)=>pos(j*turn/42,d,r));
+  if(sc.depth&&sc.depth(x,z,cy)<sc.near+54)return;
   blob(c,sc,x+12,z,.2,55,33,.29);
-  for(const d of [front,back]){
-   box(c,sc,x-29,x-21,d-4,d+4,0,27,['#735139','#895c3a','#cd9b64','#795231']);
-   box(c,sc,x+21,x+29,d-4,d+4,0,27,['#735139','#895c3a','#cd9b64','#795231']);
+  for(const a of [-28,21])box(c,sc,x+a,x+a+7,z-34,z+29,0,9,['#765840','#987651','#ba996e','#735a43']);
+  box(c,sc,x-5,x+5,back-6,back+6,3,54,['#6d533e','#8e6e4e','#b28c64','#6b523d']);
+  worldPoly(c,sc,ring(back,radius+2),'#805938','#65472e',1);
+  worldPoly(c,sc,ring(back,inside),'#b88c57','#7c573c',1);
+  // Shallow wood grain on the solid backing; no spokes or slats.
+  for(let k=0;k<8;k++){
+   const a=k*2.39996+spin;
+   const pts=Array.from({length:7},(_,i)=>pos(a+(i-3)*.10,back-.08*Math.sign(back-z),12+(k*17)%25+Math.sin(i*.7)*1.1));
+   worldLine(c,sc,k%2?'#845a374f':'#e7bc7872',1,...pts);
   }
-  const pos=(n,d,r=radius)=>sc(x+Math.cos(n)*r,d,cy+Math.sin(n)*r);
-  const ring=(d,r)=>Array.from({length:24},(_,j)=>pos(j*turn/24,d,r));
-  polygon(c,ring(back,radius+2),'#84624c','#644531',1.2);
-  polygon(c,ring(back,radius-7),'#bd9c7d');
-  for(let j=0;j<24;j++){
-   const a=j*turn/24,b=(j+1)*turn/24;
-   polygon(c,[pos(a,front),pos(b,front),pos(b,back),pos(a,back)],['#d7a168','#ad774b','#e2b486'][j%3],'#956841',.55);
+  const slices=42,panels=[];
+  const grain=Array.from({length:slices},()=>[]);
+  for(let j=0;j<126;j++){
+   const u=((j*2.399963+spin)%turn+turn)%turn;
+   grain[Math.min(slices-1,Math.floor(u*slices/turn))].push([u,j]);
   }
-  c.save();
-  // Draw only the front rim, leaving the inside and the running hamster readable.
-  const path=ring(front,radius+2);c.beginPath();path.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
-  c.strokeStyle='#7b5238';c.lineWidth=4;c.stroke();
-  c.strokeStyle='#f3cb93';c.lineWidth=2;c.stroke();
-  for(let j=0;j<9;j++){const a=spin+j*turn/9;line(c,'#e1ba8daa',.85,pos(a,front,radius-5),pos(a,back,radius-5));}
-  if(active&&charge>0){const n=Math.max(2,Math.ceil(charge*24));line(c,'#fce5a4',2.6,...Array.from({length:n+1},(_,j)=>pos(-PI/2+charge*turn*j/n,front,radius+7)));}
-  c.restore();
+  for(let j=0;j<slices;j++){
+   const a=j*turn/42,b=(j+1)*turn/42,m=(a+b)*.5;
+   const normalX=Math.cos(m),normalY=Math.sin(m);
+   const v=(sc.eye?.[0]-x)*normalX+(sc.eye?.[2]-cy)*normalY;
+   const outer=v>radius;
+   const r=outer?radius:inside;
+   const points=[pos(a,front,r),pos(b,front,r),pos(b,back,r),pos(a,back,r)];
+   const light=.90+.11*Math.cos(m-1.10)+(outer?-.06:0);
+   panels.push({points,col:lit(outer?[181,126,69]:[211,172,111],light),grain:grain[j],r,outer,depth:sc.depth?.(...pos(m,z,r))??0});
+  }
+  panels.sort((a,b)=>b.depth-a.depth);
+  for(const {points,col,grain,r,outer} of panels){
+   worldPoly(c,sc,points,col,col,.7);
+   // Stable speckles, tied to the turning material. No seams between faces.
+   for(const [u,j] of grain){
+    const d=z+Math.sin(j*12.9898)*17.5,v=.013+j%3*.009;
+    const rr=r+(outer?.18:-.25);
+    worldPoly(c,sc,[pos(u-v,d-1.2,rr),pos(u,d-1.55,rr),pos(u+v,d+.4,rr),pos(u,d+1.6,rr)],j%4===0?'#f4d396af':j%3===0?'#80512f90':'#a7734594');
+   }
+  }
+  const frontRim=ring(front,radius+.6);frontRim.push(frontRim[0]);
+  worldLine(c,sc,'#79543a',4,...frontRim);
+  worldLine(c,sc,'#f1cb8b',1.8,...frontRim);
+  // The asymmetric dark inlays make direction and speed immediately visible.
+  for(const [a,span] of [[-.5,.56],[1.44,.27],[2.55,.14]]){
+   const pts=Array.from({length:9},(_,j)=>pos(a+span*j/8+spin,front-Math.sign(back-front)*.6,radius+.6));
+   worldLine(c,sc,'#845033',3.3,...pts);
+   worldLine(c,sc,'#bd794f',1,...pts);
+  }
+  if(active&&charge>0){
+   const n=Math.max(2,Math.ceil(charge*34));
+   worldLine(c,sc,'#fce5a4',2.4,...Array.from({length:n+1},(_,j)=>pos(-PI/2+charge*turn*j/n,front,radius+8)));
+  }
  }
  const palette={
   Flocke:[[204,137,69],[251,224,174],[235,190,154],[167,108,95]],
@@ -465,7 +499,25 @@ const RaceDepth=(()=>{
   const lift=stance?0:Math.pow(Math.sin(u*PI),1.25)*(front?9:7);
   return {x:(front?15:-18)+reach*(front?11:12),lift,reach};
  }
- function hamster(c,cam,p,z,{reduced=false,crush=null,small=false,phase=null,amount=0,rolls=2}={}){
+ // A climb is a pose over the existing physics curve. Forepaws first reach
+ // for the edge and hold it while the hind legs push against the wall.
+ function hamsterClimbPose(p,ledge,size,reduced){
+  const [edge,,top]=ledge,t=clamp(p.motion||0,0,1);
+  const ramp=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);};
+  const stand=ramp(0,.27)*(1-ramp(.64,1));
+  const lean=1.02*stand,back=7.6*stand*size;
+  const paws=[];
+  for(const side of [-1,1])for(const front of [false,true]){
+   const out=ramp(front?.025:0,front?.26:.35)*(1-ramp(front?.80:.70,1));
+   const stroke=reduced?0:Math.sin(t*turn*1.68+(side===1?PI:0));
+   const baseX=p.x+(front?16:-19)*size,baseY=p.y+3.65*size;
+   const gripX=front?edge+(p.y+32*size>=top?3.5:-2):Math.min(edge-4,p.x+size*(3+stroke*3));
+   const gripY=front?Math.min(top+3.5*size,p.y+(37+stroke*2.7)*size):Math.min(top+3*size,Math.max(3*size,p.y+size*(3+Math.max(0,stroke)*10)));
+   paws.push({front,side,x:baseX+(gripX-baseX)*out,y:baseY+(gripY-baseY)*out,fold:front?-.26:stroke*.9});
+  }
+  return {lean,back,paws};
+ }
+ function hamster(c,cam,p,z,{reduced=false,crush=null,small=false,phase=null,amount=0,rolls=2,ledge=null}={}){
   const sc=cam.project,worldX=p.x,y=p.y,face=p.face<0?-1:1;
   const dist=cam.depth(worldX,z,y);
   const [cutX,cutY]=sc(worldX,z,y);
@@ -473,10 +525,11 @@ const RaceDepth=(()=>{
   const fur=palette[p.onlineLook]||palette[p.fur]||palette.Flocke;
   const sand=phase==='sand',hungry=phase==='flax',paddle=phase==='paddle',dry=phase==='dry',carry=phase==='carry',out=phase==='climbOut',tunnel=phase==='tunnel';
   const size=(p.fur==='Ähre'?1.18:p.fur==='Kiesel'?1.09:1)*(small?.76:1)*(tunnel?.69:1)*(carry?.84:1);
-  const moving=(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
+  const climbing=!!ledge&&phase==='climb',pose=climbing?hamsterClimbPose(p,ledge,size,reduced):null;
+  const moving=!climbing&&(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
   const reach=hungry?Math.sin(Math.PI*clamp(amount*1.24,0,1)):0;
-  const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:p.climb>=0?.57:p.drop>=0?-.22:moving?.045*gait:0;
+  const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:climbing?pose.lean:p.drop>=0?-.22:moving?.045*gait:0;
   const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:sand?5:0;
   const roll=sand&&!reduced?amount*turn*rolls:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
   const cos=Math.cos(lean),sin=Math.sin(lean),cr=Math.cos(roll),sr=Math.sin(roll);
@@ -484,7 +537,7 @@ const RaceDepth=(()=>{
   // volumes. The shadow, particles and UI never substitute a side sprite.
   const world=(a,d,h)=>{
    const dh=(h-17)*cr+d*sr, dz=d*cr-(h-17)*sr;
-   return [worldX+face*(a*cos-dh*sin+reach*5)*size,z+(dz+(dry?4*hold:0))*size,y+(17+a*sin+dh*cos+rise+reach*6)*size];
+   return [worldX+face*((a*cos-dh*sin+reach*5)*size-(pose?.back??0)),z+(dz+(dry?4*hold:0))*size,y+(17+a*sin+dh*cos+rise+reach*6)*size];
   };
   const hamsterModel=model(c,cam,world,face,paddle||out?.83:dry?.89:tunnel?.92:1,paddle||out?-3.2:-Infinity);
   const shape=hamsterModel.shape;
@@ -496,7 +549,20 @@ const RaceDepth=(()=>{
    shape(cx,cz,cy,Math.hypot(run,rise)*.5+width*.50,width,width,color,false,null,
     (x,z,y)=>[cx+x*ca-y*sa,cz+z,cy+x*sa+y*ca]);
   };
-  for(const side of [-1,1])for(const front of [false,true]){
+  if(pose)for(const paw of pose.paws){
+   const {side,front}=paw,hipX=front?15:-18,hipY=front?18:16;
+   const hx=(paw.x-worldX+pose.back)/size,hy=(paw.y-y)/size-17;
+   let px=hx*cos+hy*sin,py=17-hx*sin+hy*cos;
+   const dx=px-hipX,dy=py-hipY,len=Math.max(1,Math.hypot(dx,dy)),reachLimit=front?30:28;
+   if(len>reachLimit){px=hipX+dx*reachLimit/len;py=hipY+dy*reachLimit/len;}
+   const depth=side*(front?14:13.6),bend=front?-3.8:-4.7;
+   const mx=(hipX+px)*.5+bend,my=(hipY+py)*.5+paw.fold*4;
+   limb(hipX,side*10.8,hipY,mx,depth,my,front?3.9:4.7,tint(base,cream,.30));
+   limb(mx,depth,my,px,depth,py,front?3.1:3.8,tint(base,cream,.57));
+   shape(px,depth,py,front?5.3:6.5,4.0,3.8,feet);
+   for(const toe of [-1,1])shape(px+3.1,depth+toe*1.6,py+.15,2.4,1.3,1.5,tint(feet,cream,.42));
+  }
+  else for(const side of [-1,1])for(const front of [false,true]){
    const swim=paddle||out||carry?Math.sin(amount*(carry?25:18)+side*1.9+(front?1.5:0))*(reduced?0:1):0;
    const stride=moving?hamsterStride(p.step||0,front,side):{x:front?15:-18,lift:0,reach:0};
    const x=stride.x+swim*(front?9:-7)+(front?reach*11:0);
@@ -539,6 +605,6 @@ const RaceDepth=(()=>{
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,cameraYaw,yawLimit,hamsterStride,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;

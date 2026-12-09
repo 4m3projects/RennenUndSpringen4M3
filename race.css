@@ -651,3 +651,6 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 @media (pointer:fine) and (min-width:760px){
  .camera-control{grid-auto-flow:column;align-items:end}
 }
+
+/* A swipe on the canvas is a camera action only in the 3D race view. */
+#game[data-view="3d"] #scene{touch-action:pan-y pinch-zoom}

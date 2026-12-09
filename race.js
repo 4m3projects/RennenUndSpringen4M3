@@ -700,7 +700,7 @@ const words={
  cameraGroup:['3D-Kamera','3D camera'],
  cameraPad:['Kamera nach links oder rechts schwenken','Pan camera left or right'],
  cameraReset:['3D-Kamera zurücksetzen','Reset 3D camera'],
- cameraHelp:['Zieh den Kamera-Stick nach links oder rechts. Am Rechner gehen auch J und L oder die linken und rechten Pfeiltasten am Kamera-Stick. „Kamera“ stellt die Frontansicht wieder her.','Drag the camera stick left or right. Use J and L, or the left and right arrow keys while focused on the camera stick. “Camera” restores the straight-on view.'],
+ cameraHelp:['Wisch auf der freien 3D-Spielfläche nach links oder rechts oder zieh den Kamera-Stick. Am Rechner gehen auch J und L oder die linken und rechten Pfeiltasten am Kamera-Stick. „Kamera“ stellt die Frontansicht wieder her.','Swipe left or right on the open 3D playfield, or drag the camera stick. Use J and L, or the left and right arrow keys while focused on the camera stick. “Camera” restores the straight-on view.'],
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
@@ -1297,10 +1297,10 @@ function moveStick(e){
 }
 // The left stick changes only the display. Pointer IDs and keys are entirely
 // separate from movement, so two thumbs can act at the same time.
-const cameraControl=$('camera-control'),cameraPad=$('camera-pad');
+const cameraControl=$('camera-control'),cameraPad=$('camera-pad'),cameraCanvas=$('scene');
 const cameraSavedKey='camera-yaw';
 let cameraPointer=null,cameraX=0,savedCameraYaw=RaceDepth.cameraYaw(read(cameraSavedKey,0));
-let cameraOrbit={yaw:savedCameraYaw};
+let cameraOrbit={yaw:savedCameraYaw},cameraSwipe=null;
 const cameraKeys=new Set();
 const cameraDirections={KeyJ:-1,KeyL:1,ArrowLeft:-1,ArrowRight:1};
 function cameraAvailable(){return view==='3d'&&focusRace()&&!paused&&!players.every(terminal)&&!$('dialog').open&&!needsHandoff();}
@@ -1316,10 +1316,38 @@ function releaseCameraPointer(){
  cameraPad.removeAttribute('data-held');
  rememberCamera();
 }
-function releaseCameraInput(){releaseCameraPointer();cameraKeys.clear();}
+function releaseCameraSwipe(){
+ const touch=cameraSwipe;cameraSwipe=null;
+ if(touch&&cameraCanvas.hasPointerCapture?.(touch.id))cameraCanvas.releasePointerCapture(touch.id);
+ rememberCamera();
+}
+function releaseCameraInput(){releaseCameraPointer();releaseCameraSwipe();cameraKeys.clear();}
+function setCameraYaw(value){
+ const yaw=RaceDepth.cameraYaw(value);
+ if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
+}
+cameraCanvas.addEventListener('pointerdown',e=>{
+ if(!cameraAvailable()||cameraSwipe||cameraPointer!==null||e.button!==0)return;
+ cameraSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cameraOrbit.yaw,dragged:false};
+ cameraCanvas.setPointerCapture(e.pointerId);
+});
+cameraCanvas.addEventListener('pointermove',e=>{
+ const swipe=cameraSwipe;
+ if(swipe?.id!==e.pointerId||!cameraAvailable())return;
+ const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+ if(!swipe.dragged){
+  if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.25){releaseCameraSwipe();return;}
+  if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;
+  swipe.dragged=true;
+ }
+ const width=clamp(cameraCanvas.getBoundingClientRect().width,250,650);
+ setCameraYaw(swipe.yaw+dx*3.1/width);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])cameraCanvas.addEventListener(event,e=>{if(cameraSwipe?.id===e.pointerId)releaseCameraSwipe();});
+
 function syncCameraControl(){
  const show=cameraAvailable();
- if(!show&&(cameraPointer!==null||cameraKeys.size))releaseCameraInput();
+ if(!show&&(cameraPointer!==null||cameraSwipe||cameraKeys.size))releaseCameraInput();
  cameraControl.hidden=!show;
 }
 function cameraMove(e){
@@ -1330,7 +1358,7 @@ function cameraMove(e){
  cameraPad.style.setProperty('--orbit-x',(cameraX*radius*.46)+'px');
 }
 cameraPad.onpointerdown=e=>{
- if(!cameraAvailable()||cameraPointer!==null||e.button!==0)return;
+ if(!cameraAvailable()||cameraSwipe||cameraPointer!==null||e.button!==0)return;
  e.preventDefault();cameraPointer=e.pointerId;
  cameraPad.setAttribute('data-held','');cameraPad.setPointerCapture(e.pointerId);cameraMove(e);
 };
@@ -1352,12 +1380,11 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(cameraKeys.delete(e.code))rememberCamera();});
 function tickCamera(dt){
- if(!cameraAvailable())return;
+ if(!cameraAvailable()||cameraSwipe)return;
  let x=cameraX;
  for(const key of cameraKeys)x+=cameraDirections[key];
  if(!x)return;
- const yaw=RaceDepth.cameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
- if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
+ setCameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
 }
 const thumbstick=$('thumbstick');
 thumbstick.onpointerdown=e=>{

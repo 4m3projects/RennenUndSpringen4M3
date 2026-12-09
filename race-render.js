@@ -119,13 +119,15 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  oval(0,0,r,r,'#cb8f44');
  oval(0,0,r-4,r-4,'#f4c278');
  oval(0,0,r-8,r-8,'#76533a');
- oval(0,0,r-10,r-10,gradient(0,-r,0,r,[[0,'#a35b33'],[1,'#513a30']]));
- for(let i=0;i<12;i++){
-  const angle=i*Math.PI/6+spin, px=Math.cos(angle),py=Math.sin(angle);
-  line('#c58a53',Math.max(1.2,r*.05),t=>{t.moveTo(px*r*.22,py*r*.22);t.lineTo(px*r*.81,py*r*.81)});
-  oval(px*(r-5),py*(r-5),1.2,1.2,'#754029');
+ oval(0,0,r-9,r-9,gradient(0,-r,0,r,[[0,'#ba905b'],[1,'#8a603e']]));
+ for(let i=0;i<95;i++){
+  const a=i*2.399963-spin,rr=Math.sqrt((i+.5)/95)*(r-10),px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+  oval(px,py,Math.max(.7,r*(.019+i%3*.008)),Math.max(.55,r*.016),i%4===0?'#ead097c2':i%3===0?'#67422788':'#a16b3cad',a);
  }
- oval(0,0,r*.18,r*.18,'#e1ad60');oval(0,0,r*.084,r*.084,'#6d4532');
+ for(const [a,span] of [[-.5,.56],[1.44,.27],[2.55,.14]]){
+  ctx.strokeStyle='#815036';ctx.lineWidth=Math.max(2,r*.07);ctx.lineCap='round';ctx.beginPath();
+  ctx.arc(0,0,r-3,a-spin,a+span-spin);ctx.stroke();
+ }
  if(active){
   ctx.strokeStyle='#e7ffd0';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();
   ctx.arc(0,0,r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*charge);ctx.stroke();
@@ -152,12 +154,12 @@ function wheelArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1){
   for(const i of [...lanes].reverse()){
    const z=shared?lane(i):0, [x,ground]=sc(a+29,z), active=players[i]?.wheel===k;
    const r=50*scale;
-   if(iso)RaceDepth.wheel(ctx,sc,a+29,z,active&&!reduced.matches?players[i].step*.155:0,active?players[i].wheelCharge:0,active);
+   if(iso)RaceDepth.wheel(ctx,sc,a+29,z,active&&!reduced.matches?-players[i].step*.23:0,active?players[i].wheelCharge:0,active);
    else if(!isTop){
     oval(x,ground+3,45*scale,5*scale,'#2d382e45');
     line('#66452b',5*scale,t=>{t.moveTo(x-25*scale,ground+2);t.lineTo(x-14*scale,ground-32*scale);t.moveTo(x+25*scale,ground+2);t.lineTo(x+14*scale,ground-32*scale)});
    }
-   if(!iso)drawWheelRing(x,ground-(isTop?0:50*scale),r,active&&!reduced.matches?players[i].step*.155:0,active?players[i].wheelCharge:0,isTop,active);
+   if(!iso)drawWheelRing(x,ground-(isTop?0:50*scale),r,active&&!reduced.matches?-players[i].step*.23:0,active?players[i].wheelCharge:0,isTop,active);
    if(!active){
     const [sx,sy]=sc(a-13,z,isTop?40:32);
     oval(sx,sy,8*scale,8*scale,'#65432e');font(Math.max(10,11*scale));
@@ -170,15 +172,14 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
  for(const [k,[a,b]] of (track.bridges||[]).entries()){
   if(b<x0||a>x1)continue;
   const pose=raftPose(elapsed,k,a,b),ready=pose.left;
-  if(iso)RaceDepth.water(ctx,sc,a,b,elapsed);
-  else if(isTop){
+  if(isTop){
    poly([sc(a,-25,-2),sc(b,-25,-2),sc(b,76,-2),sc(a,76,-2)],'#438e9a','#336276');
    poly([sc(a+3,-25,0),sc(b-3,-25,0),sc(b-3,76,0),sc(a+3,76,0)],'#80c4c6');
    for(let j=0;j<7;j++){
     const m=a+(b-a)*j/7,z=-20+(j*27)%92;
     line('#d9f9ee92',1.3,t=>{t.moveTo(...sc(m,z,-2));t.lineTo(...sc(m+(b-a)*.16,z+3,-2))});
    }
-  }else{
+  }else if(!iso){
    const [x,y]=sc(a,0),w=(b-a)*scale;
    rect(x,y-2,w,57*scale,gradient(x,y,x,y+47*scale,[[0,'#b3dcd4'],[.16,'#70b5bd'],[1,'#356d82']]));
    for(let j=0;j<6;j++){
@@ -407,7 +408,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
  const b=TRACK.night?nightMeadow:(meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0]),
   x0=perspective?.left??cam-180,x1=perspective?.right??cam+window*1.8;
  terrainSky(w,h,cam,perspective?clamp(perspective.horizon+55,h*.29,h*.52):ground,isTop,b,TRACK.night,iso);
- if(perspective)RaceDepth.terrain(ctx,perspective,w,h,b,TRACK.night,group.length===2);
+ if(perspective){
+  RaceDepth.terrain(ctx,perspective,w,h,b,TRACK.night,group.length===2);
+  // Water is part of the ground, not a foreground overlay. At oblique
+  // angles the far bank can project behind a crate without painting over it.
+  for(const [a,b] of TRACK.bridges||[])if(b>=x0&&a<=x1)RaceDepth.water(ctx,sc,a,b,elapsed);
+ }
  else if(isTop){
   poly([sc(x0,-19),sc(x1,-19),sc(x1,69),sc(x0,69)],b.sand,b.dark);
   for(let z of [0,44])poly([sc(x0,z-13),sc(x1,z-13),sc(x1,z+13),sc(x0,z+13)],'#f7e0ad69');
@@ -467,11 +473,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   }
  }
  const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed);
+ if(iso)bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
   if(iso)RaceDepth.crate(ctx,sc,a,b,he);else crate(sc,a,b,he,scale,isTop,false);
  }
- bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
+ if(!iso)bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
   const plants=isTop||iso?group:[group.find(({p})=>!p.ghost&&p.flaxUntil!=null)||group[0]];
@@ -508,8 +515,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   ctx.save();ctx.globalAlpha=p.ghostOut?.30:p.cpu?.83:.49;
   if(!p.hidden){
    if(iso){
-    const t=p.effectTime??0,phase=p.effect==='water'?(t<WATER_GRIP?'paddle':t<WATER_CLIMB_END?'climbOut':'dry'):p.effect==='eagle'&&t<predatorSetDownAt('eagle')?'carry':p.tunnel>=0?'tunnel':p.ghostRolling?'sand':null;
-    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true,phase,amount:phase==='sand'?(p.elapsed/SAND_PAUSE)%1:t,rolls:SAND_ROLLS});
+    const t=p.effectTime??0,phase=p.effect==='water'?(t<WATER_GRIP?'paddle':t<WATER_CLIMB_END?'climbOut':'dry'):p.effect==='eagle'&&t<predatorSetDownAt('eagle')?'carry':p.tunnel>=0?'tunnel':p.ghostRolling?'sand':p.climb>=0?'climb':null;
+    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true,phase,ledge:TRACK.ledges[p.climb],amount:phase==='sand'?(p.elapsed/SAND_PAUSE)%1:t,rolls:SAND_ROLLS});
    }
    else HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
   }
@@ -581,9 +588,9 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    if(iso){
-    const phase=carried?'carry':swimming?'paddle':climbingOut?'climbOut':drying?'dry':underground?'tunnel':sandPhase!=null||p.ghostRolling?'sand':flaxPhase!=null?'flax':null;
+    const phase=carried?'carry':swimming?'paddle':climbingOut?'climbOut':drying?'dry':underground?'tunnel':sandPhase!=null||p.ghostRolling?'sand':flaxPhase!=null?'flax':p.climb>=0?'climb':null;
     RaceDepth.hamster(ctx,perspective,climbingOut||swimming&&t>1?{...p,face:-1}:p,z,{
-     reduced:reduced.matches,crush,small:p.wheel>=0,phase,amount:sandPhase??flaxPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:drying?t-WATER_CLIMB_END:t),rolls:SAND_ROLLS
+     reduced:reduced.matches,crush,small:p.wheel>=0,phase,ledge:TRACK.ledges[p.climb],amount:sandPhase??flaxPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:drying?t-WATER_CLIMB_END:t),rolls:SAND_ROLLS
     });
    }
    else HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,

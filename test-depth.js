@@ -44,3 +44,17 @@ test('3D stride puts weight on touching paws while the opposite legs swing',()=>
  assert.notEqual(hamsterStride(4.5,true,-1).lift,hamsterStride(4.5,true,1).lift);
  assert.notEqual(hamsterStride(2,true,1).x,hamsterStride(3,true,1).x);
 });
+
+test('3D climb reaches toward the lip, pushes with the hind paws and settles onto the box',()=>{
+ const {hamsterClimbPose}=require('./race-depth.js');
+ const ledge=[100,155,56], start=hamsterClimbPose({x:82,y:0,motion:0},ledge,1,false);
+ const pull=hamsterClimbPose({x:83,y:31,motion:.54},ledge,1,false);
+ const end=hamsterClimbPose({x:108,y:56,motion:1},ledge,1,false);
+ assert.equal(pull.paws.length,4);
+ assert.ok(pull.lean>.8);
+ assert.ok(pull.paws.filter(p=>p.front).every(p=>p.x>=100&&p.y>56));
+ const rear=pull.paws.filter(p=>!p.front);
+ assert.ok(rear[0].x>start.paws.find(p=>!p.front).x&&rear[0].y!==rear[1].y);
+ assert.equal(end.lean,0);
+ assert.ok(end.paws.every(p=>Math.abs(p.y-59.65)<1e-10));
+});
