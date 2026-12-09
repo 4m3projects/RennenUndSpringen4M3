@@ -13,7 +13,7 @@ const RaceDemo = (() => {
   sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
   catReturn:['Die Katze setzt den Hamster sicher am Start ab.','The cat puts the hamster safely down at the start.'],
-  waterRecovery:['Platsch! Der Hamster klettert zurück und schüttelt sich trocken. Das kostet zehn Sekunden.','Splash! The hamster climbs out and shakes dry. That costs ten seconds.'],
+  waterRecovery:['Platsch! Der Rettungsring hilft. Am Ufer schüttelt sich der Hamster trocken. Das kostet zehn Sekunden.','Splash! The life ring helps. On the bank, the hamster shakes dry. That costs ten seconds.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
  function make(key,fur,{racer,advance,birdFlight}){

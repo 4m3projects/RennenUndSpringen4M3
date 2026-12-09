@@ -724,7 +724,7 @@ const words={
  speciesDwarfHome:['Der Bund gegen Missbrauch der Tiere empfiehlt für Zwerghamster mindestens 100 × 50 × 50 cm (L × B × H). Mehr Platz und tiefe, grabfähige Einstreu sind besser. Jeder Hamster braucht sein eigenes Gehege.','The German animal welfare group bmt recommends at least 100 × 50 × 50 cm (L × W × H) for dwarf hamsters. More room and deep bedding suitable for digging are better. Each hamster needs its own enclosure.'],
  speciesInside:['Dazu gehören ein Schlafhaus, Verstecke, ein Sandbad, frisches Wasser und ein ausreichend großes Laufrad mit geschlossener Lauffläche. Der Rücken soll beim Laufen gerade bleiben.','Provide a sleeping house, hiding places, a sand bath, fresh water and a wheel large enough to keep the back straight, with a solid running surface.'],
  speciesSources:['Haltungsempfehlung','Housing guidance'],fieldSource:['Mehr zum Feldhamster beim BfN','More about the European hamster from BfN'],
- andyWater:['Am Ufer anhalten und aufs Floß warten. Ohne Floß ist das Wasser im Spiel kein sicherer Weg.','Stop at the bank and wait for the raft. Without it, the water is not a safe route in this game.'],
+ andyWater:['Am Ufer anhalten und aufs Floß warten. Echte Hamster gehören nicht ins Wasser.','Stop at the bank and wait for the raft. Never put a real hamster in water.'],
  catWarning:['Katze! ↓ ins Versteck oder in den Tunnel','Cat! ↓ Duck into a hideout or tunnel'],
  catWaiting:['Warten, bis die Katze abdreht …','Wait for the cat to turn away …'],
  catClear:['Katze weg · mit → weiter','Cat has turned away · → to continue'],
@@ -766,7 +766,7 @@ const words={
  sandSource:['Quelle: Zürcher Tierschutz','Source: Zurich Animal Welfare'],
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
- splashing:['Platsch!','Splash!'],waterClimb:['Klettert zurück ans Ufer …','Climbing back onto the bank …'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
+ splashing:['Platsch!','Splash!'],waterClimb:['Klettert zurück ans Ufer … mit Rettungsring','Climbing back onto the bank … with the life ring'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
  carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],runnerOut:['Lauf beendet','Run ended'],
  fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
 
@@ -1635,7 +1635,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_SPLASH_END,WATER_CLIMB_END,language:()=>lang});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -1987,8 +1987,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_SPLASH_END,WATER_CLIMB_END,language:()=>lang});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_SPLASH_END,WATER_CLIMB_END,language:()=>lang});
 function render(){
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
   cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{

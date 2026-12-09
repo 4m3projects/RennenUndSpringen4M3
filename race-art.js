@@ -40,7 +40,7 @@ function ear(c,x,y,r,p,far){
  if(!far)stroke(c,'#ffe0c275',1,t=>{t.moveTo(-2,-9);t.quadraticCurveTo(4,-11,5,-6)});
  c.restore();
 }
-function face(c,p,kind,closed){
+function face(c,p,kind,closed,gasp=false){
  ear(c,25,-49,.25,p,true);
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
@@ -56,11 +56,12 @@ function face(c,p,kind,closed){
  circle(c,17,-24,5.4,2.1,'#e998862e',-.12);
  circle(c,45,-29.3,3.8,2.9,'#694340',-.18);
  circle(c,46,-30.3,1.5,.65,'#efaa9c',-.18);
- stroke(c,p.outline,1,t=>{t.moveTo(45,-27);t.lineTo(43,-24);t.quadraticCurveTo(40,-22,37,-24);});
+ if(gasp)circle(c,40,-23,3.8,3.5,p.outline);
+ else stroke(c,p.outline,1,t=>{t.moveTo(45,-27);t.lineTo(43,-24);t.quadraticCurveTo(40,-22,37,-24);});
  stroke(c,p.outline+'ad',.76,t=>{t.moveTo(40,-26);t.quadraticCurveTo(46,-26,53,-28);t.moveTo(40,-24);t.quadraticCurveTo(48,-23,54,-22);t.moveTo(39,-22);t.quadraticCurveTo(46,-21,50,-18);});
 }
-function fromAbove(c,p,phase,climb,blink){
- const swing=Math.sin(phase)*5;
+function fromAbove(c,p,phase,climb,blink,scramble=false){
+ const swing=Math.sin(phase)*(scramble?10:5);
  c.save();
  paw(c,-16+swing,-13,-.24,p,true);paw(c,-17-swing,13,.24,p,true);
  paw(c,11-swing,-13-climb*4,-.14,p,false);paw(c,11+swing,13+climb*4,.14,p,false);
@@ -78,32 +79,37 @@ function fromAbove(c,p,phase,climb,blink){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
- const climbing=p.climb>=0,dropping=p.drop>=0,carried=p.effect==='eagle',land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
- const swing=run&&!reduced?Math.sin(step)*8:0, hop=run&&!reduced?Math.cos(step*2)*2.1:0;
+ const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
+  scrambling=!reduced&&!!reaction,land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
+ const beat=scrambling?p.effectTime*(carried?31:swimmer?37:22):step;
+ const swing=scrambling?Math.sin(beat)*(swimmer?14:11):run&&!reduced?Math.sin(step)*8:0;
+ const hop=run&&!reduced?Math.cos(step*2)*2.1:0;
+ const kick=scrambling?Math.cos(beat+.35)*5:0;
  const rolling=p.sandUntil!=null||!!p.ghostRolling;
  const roll=rolling&&!reduced?(p.sandUntil!=null?clamp(1-(p.sandUntil-p.elapsed)/1.1,0,1)*2*Math.PI:p.elapsed*6):0;
  const nibble=!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0;
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
- if(view!=='top'&&!carried)circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
+ if(view!=='top'&&!carried&&!swimmer)circle(c,x,groundY+s*1.6,Math.max(13,27*s-height*.10),3.6*s,'#17282733');
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
   c.translate(nibble*1.6,-2);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.17);c.scale(1,.74+.26*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
-  fromAbove(c,style,reduced||!run?0:step,climbing?1:0,blink);c.restore();return;
+  if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
+  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling);c.restore();return;
  }
- const rot=carried?.27+(reduced?0:Math.sin(p.effectTime*12)*.11):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
- if(!reduced||climbing||dropping||carried)c.rotate(rot);
+ const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
+ if(!reduced||climbing||dropping||reaction)c.rotate(rot);
  if(rolling&&!reduced){c.translate(0,-24);c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
  if(view==='3d'){c.transform(.96,-.065,.08,.98,0,0);}
- const reach=climbing?14*Math.sin(Math.PI*m):0;
- paw(c,-20+swing,-3,swing*.026,style,true);paw(c,14-swing+reach,-4-reach,0.04,style,true);
+ const reach=reaction==='climb'?12+kick:climbing?14*Math.sin(Math.PI*m):0;
+ paw(c,-20+swing,-3+kick,swing*.04,style,true);paw(c,14-swing+reach,-4-reach-kick,0.04,style,true);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
@@ -111,11 +117,11 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false}){
  path(c,shape.ridge,'#ffe9b680');
  if(p.fur==='Pünktchen')stroke(c,'#494353',3.3,l=>{l.moveTo(-31,-36);l.quadraticCurveTo(-16,-45,1,-42);});
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
- paw(c,-18-swing,-1,-swing*.045,style,false);
- paw(c,13+swing+reach,-1-reach,-.02-swing*.033,style,false);
+ paw(c,-18-swing,-1-kick,-swing*.055,style,false);
+ paw(c,13+swing+reach,-1-reach+kick,-.02-swing*.047,style,false);
  c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
  if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
- face(c,style,p.fur,blink);c.restore();
+ face(c,style,p.fur,blink,swimmer);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();
  if(land&&!reduced){
