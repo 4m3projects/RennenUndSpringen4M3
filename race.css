@@ -183,16 +183,39 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
  border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#dialog[data-house] .dialog-body{width:min(100%,42rem);margin-inline:auto}
-.house-nav{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 0 7px;background:var(--card);border-bottom:1px solid var(--line);margin-bottom:7px}
-#modal .house-nav button{min-width:0;min-height:44px;margin:0;padding:4px 3px;white-space:normal}
-#modal .house-nav button[aria-current=page]{box-shadow:inset 0 -3px var(--accent,var(--solid));font-weight:780}
+#dialog[data-house] .dialog-body{width:min(100%,42rem);margin-inline:auto;flex:1;overflow:auto;overscroll-behavior:contain}
+#dialog[data-house] .dialog-head{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,22rem) 44px;grid-template-areas:"title actions close";
+ gap:4px 10px;padding:5px 10px;flex:none
+}
+#dialog[data-house] #modal-title{grid-area:title;line-height:1.16;overflow-wrap:anywhere}
+#dialog[data-house] #house-head-actions{grid-area:actions;min-width:0}
+#dialog[data-house] .dialog-head form{grid-area:close}
+#dialog[data-house] .house-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#dialog .house-nav button{min-width:0;min-height:44px;margin:0;padding:4px 3px;white-space:normal;font-size:.92rem}
+#dialog .house-nav button[aria-current=page]{box-shadow:inset 0 -3px var(--accent,var(--solid));font-weight:780}
+#dialog #house-dock{
+ position:relative;inset:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+ gap:5px;padding:5px 8px;align-items:center;flex:none;border-top:1px solid var(--line);box-shadow:0 -4px 14px #0001
+}
+#house-dock > button{grid-column:2;min-height:44px}
+#house-dock > button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
+.house-dock-note{grid-column:1;justify-self:end;text-align:end;line-height:1.17;font-size:.74rem;max-width:100%;overflow-wrap:anywhere}
+.house-dock-note:empty{visibility:hidden}
+@media(min-width:455px) and (max-width:650px){
+ #dialog[data-house] .dialog-head{grid-template-columns:minmax(0,1fr) minmax(0,14.3rem) 44px}
+ #dialog[data-house] #modal-title{font-size:.93rem}
+}
+@media(max-width:454px){
+ #dialog[data-house] .dialog-head{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"title close" "actions actions";gap:3px 6px}
+}
+.house-food-meta{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;margin-block:4px}
+.house-food-meta h3,.house-food-meta .house-points{margin:0}
 .house-food-menu{display:grid;gap:6px;margin-block:7px}
 .house-food{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--tile)}
 .house-food div{display:grid;gap:3px}
 #modal .house-food button{justify-self:start;min-height:44px;text-align:start;white-space:normal}
 .house-food small:empty{display:none}
-#dialog[data-house] .dialog-body{scroll-padding-top:64px}
 .house-scale-screen h3{margin:0 0 4px}
 .house-scale-screen p{margin-block:5px 8px}
 .house-scale-screen .house-feeds{margin-block:8px}
@@ -206,11 +229,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 
 .ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
 .ration-status:empty{display:none}
-.care-gate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
+.care-gate{border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
 .care-gate p{margin:4px 0}
-.care-gate button{align-self:center}
-.care-gate button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
-@media(max-width:480px){.care-gate{grid-template-columns:1fr}.care-gate button{justify-self:start}}
 #andy-after{width:min(100%,30rem);display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #cfe5cc79;border-radius:10px;background:#1a3b33;font-size:.81rem;line-height:1.25;color:#effbf0}
 #andy-after img{border-radius:6px;flex:none}
 #andy-after p{margin:0}

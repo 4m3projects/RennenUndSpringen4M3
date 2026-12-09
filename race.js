@@ -744,6 +744,8 @@ const words={
 
 
 
+ houseReturn:['Zurück zur Spielauswahl','Back to race setup'],houseReturnRace:['Zurück zum Rennen','Back to the race'],
+ houseDockWeigh:['Erst wiegen','Weigh first'],houseDockFeed:['Erst füttern','Feed first'],houseDockRest:['Erst ausruhen','Rest first'],
  houseOverview:['Übersicht','Overview'],houseFeed:['Füttern','Feed'],houseCareNav:['Pflege','Care'],
  houseReadyTitle:['Rennen startklar','Ready to race'],houseBlockedTitle:['Rennen noch gesperrt','Race not ready yet'],
  nextWeigh:['Als Nächstes: Wiegen','Next: Weigh'],nextFeed:['Als Nächstes: Füttern','Next: Feed'],
@@ -1947,13 +1949,18 @@ function localNumber(n){return String(n).replace('.',lang==='de'?',':'.');}
 function openHouse(owner,fur,notice='',event,retry=null){
  houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;houseRetry=retry;
  retirementConfirm=false;openDialog('house',event);
- if(retry){const next=$('modal').querySelector('.house-nav .primary');next?.focus({preventScroll:true});}
+ if(retry){const next=$('house-head-actions').querySelector('.house-nav .primary');next?.focus({preventScroll:true});}
 }
 function renderDialog(k){
  disposeExample();disposeExample=()=>{};
  clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
- dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();
+ const inHouse=k==='house',headActions=$('house-head-actions'),dock=$('house-dock');
+ dialogKey=k;$('dialog').toggleAttribute('data-house',inHouse);$('dialog-head').classList.toggle('bar',inHouse);
+ headActions.hidden=dock.hidden=!inHouse;
+ if(headActions.hasChildNodes())headActions.replaceChildren();
+ if(dock.hasChildNodes())dock.replaceChildren();
+ m.replaceChildren();
  if(k==='online'){online?.build(m,$('modal-title'));return;}
  $('modal-title').textContent=t(k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
@@ -2020,7 +2027,7 @@ function renderDialog(k){
   const {lowWeight,lowEnergy}=RaceCare.gate(state);
   const due=check.due,blocked=due||lowWeight||lowEnergy;
   const next=due?'scale':lowWeight||lowEnergy?'feed':null;
-  const nav=el('nav',null,'house-nav');nav.setAttribute('aria-label',t('houseCareNav'));m.append(nav);
+  const nav=el('nav',null,'house-nav');nav.setAttribute('aria-label',t('houseCareNav'));headActions.append(nav);
   const openPane=(screen,focusId)=>{
    houseScreen=screen;renderDialog('house');m.scrollTop=0;$(focusId)?.focus({preventScroll:true});
   };
@@ -2040,7 +2047,7 @@ function renderDialog(k){
   navButton('house-feed-open','houseFeed','feed',()=>openPane('feed','house-feed-open'));
 
   if(houseRetry){
-   const gate=el('section',null,'care-gate');m.append(gate);
+   const gate=el('section',null,'care-gate');gate.id='care-reason';m.append(gate);
    const detail=el('div');detail.setAttribute('role','status');
    detail.append(el('strong',t(blocked?'houseBlockedTitle':'houseReadyTitle')+' · '+houseRetry.name));
    if(due)detail.append(el('p',houseRetry.name+' '+t(check.races>=RaceCare.CHECK_AFTER_RACES?'checkRuns':'checkSuspect')));
@@ -2048,10 +2055,16 @@ function renderDialog(k){
    else if(lowEnergy)detail.append(el('p',houseRetry.name+' '+t('careTooTired')));
    if(blocked)detail.append(el('small',t(due?'nextWeigh':lowWeight?'nextFeed':'nextRest')));
    else detail.append(el('p',t('careReady')));
-   const resume=el('button',t('careGo'),'primary');resume.type='button';resume.id='care-continue';resume.disabled=blocked;
-   resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
-   gate.append(detail,resume);
+   gate.append(detail);
   }
+  const go=el('button',t(houseRetry?'careGo':focusRace()?'houseReturnRace':'houseReturn'),'primary');
+  go.type='button';go.id=houseRetry?'care-continue':'care-return';
+  const dockNote=el('small',houseRetry&&blocked?t(due?'houseDockWeigh':lowWeight?'houseDockFeed':'houseDockRest'):'','house-dock-note');
+  go.disabled=!!houseRetry&&blocked;
+  if(houseRetry)go.setAttribute('aria-describedby','care-reason');
+  go.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
+  dock.append(dockNote,go);
+
 
   if(houseScreen==='scale'){
    if(!available&&!retired){p(t('houseLockedCare'));return;}
@@ -2069,12 +2082,12 @@ function renderDialog(k){
   }
 
   if(houseScreen==='feed'){
-   m.append(el('h3',fur+' · '+t('houseFeed')));
-   if(retired){p(fur+' '+t('retireStory'));return;}
-   if(!available){p(t('houseLockedCare'));return;}
+   const heading=el('h3',fur+' · '+t('houseFeed'));
+   if(retired){m.append(heading);p(fur+' '+t('retireStory'));return;}
+   if(!available){m.append(heading);p(t('houseLockedCare'));return;}
    if(houseNotice){const message=el('p',houseNotice);message.setAttribute('role','status');m.append(message);}
-   const points=RaceCare.balance(h);
-   m.append(el('p',t('costBalance')+': '+points,'house-points'));
+   const points=RaceCare.balance(h),meta=el('div',null,'house-food-meta');
+   meta.append(heading,el('small',t('costBalance')+': '+points,'house-points'));m.append(meta);
    if(houseRetry&&due){p(t('weighBeforeFood'));return;}
    const menu=el('div',null,'house-food-menu'),options={};m.append(menu);
    const names={recovery:['recovery','foodRecoveryEffect'],basic:['giveFeed','foodBasicEffect'],mix:['mix','foodMixEffect'],greens:['greens','foodGreensEffect'],rest:['rest','foodRestEffect']};
