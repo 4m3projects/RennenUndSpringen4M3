@@ -58,7 +58,7 @@ const RaceDemo = (() => {
    level=4;seconds=10.6;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
    input=i=>({right:i<8});
   }
-  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=4.4;}
+  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=5.6;}
   if(key==='sand'){level=7;seconds=4.1;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
   if(key==='cat'){level=12;seconds=3.3;track.cats=[[195,362,232]];track.hides=[232];
    input=()=>({right:!(p.cat>=0&&Math.abs(p.x-232)<13),down:p.cat>=0&&Math.abs(p.x-232)<13});

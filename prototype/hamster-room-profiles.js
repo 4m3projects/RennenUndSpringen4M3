@@ -9,7 +9,7 @@
  else root.HamsterRoomProfiles=api;
 })(globalThis,()=>{
  'use strict';
- const VERSION=2, RULES_VERSION=10, VARIED_RULES_VERSION=9, BIRD_RULES_VERSION=8, MEADOW_RULES_VERSION=7, PREVIOUS_RULES_VERSION=6, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
+ const VERSION=2, RULES_VERSION=11, HOST_RULES_VERSION=10, VARIED_RULES_VERSION=9, BIRD_RULES_VERSION=8, MEADOW_RULES_VERSION=7, PREVIOUS_RULES_VERSION=6, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
  const LENGTHS=['short','regular','long','veryLong'], DIFFICULTIES=['easy','normal','hard','extreme'];
  const figureId=/^[a-z0-9-]{1,60}$/;
  const seatOk=(seat,count=8)=>Number.isInteger(seat)&&seat>=1&&seat<=count;
@@ -29,11 +29,12 @@
   const cipher=profiles.create(SCOPE,PREFIX);
   // Only game/lobby rules go in the invitation. Selected names and pictures
   // are sent later as ciphertext; the URL contains the separate room key.
-  const meadowRules=parsed=>[MEADOW_RULES_VERSION,BIRD_RULES_VERSION,VARIED_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
-  const sharperBirds=parsed=>[BIRD_RULES_VERSION,VARIED_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
-  const variedCourses=parsed=>[VARIED_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
-  const hostChooses=parsed=>parsed?.rules?.[0]===RULES_VERSION;
-  const rules=value=>Array.isArray(value)&&value.length===5&&[RULES_VERSION,VARIED_RULES_VERSION,BIRD_RULES_VERSION,MEADOW_RULES_VERSION,PREVIOUS_RULES_VERSION].includes(value[0])&&
+  const meadowRules=parsed=>[MEADOW_RULES_VERSION,BIRD_RULES_VERSION,VARIED_RULES_VERSION,HOST_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
+  const sharperBirds=parsed=>[BIRD_RULES_VERSION,VARIED_RULES_VERSION,HOST_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
+  const variedCourses=parsed=>[VARIED_RULES_VERSION,HOST_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
+  const hostChooses=parsed=>[HOST_RULES_VERSION,RULES_VERSION].includes(parsed?.rules?.[0]);
+  const longFlax=parsed=>parsed?.rules?.[0]===RULES_VERSION;
+  const rules=value=>Array.isArray(value)&&value.length===5&&[RULES_VERSION,HOST_RULES_VERSION,VARIED_RULES_VERSION,BIRD_RULES_VERSION,MEADOW_RULES_VERSION,PREVIOUS_RULES_VERSION].includes(value[0])&&
    Number.isInteger(value[1])&&value[1]>=0&&value[1]<(value[0]!==PREVIOUS_RULES_VERSION?levelCount:Math.min(levelCount,15))&&LENGTHS.includes(value[2])&&
    DIFFICULTIES.includes(value[3])&&countOk(value[4])?[...value]:null;
   const invite=invites.create({prefix:'hamster-online',rules});
@@ -62,9 +63,9 @@
    if(!value||!invites.gameIdOk(parsed.gameId)||!invites.joinKeyOk(parsed.joinKey))throw Error('invalid_profile_invite');
    return party(parsed.roomKey,value[4],own);
   }
-  function link(session,lobby,config,url,meadowEdition=true,birdEdition=true,variedEdition=true,hostEdition=true){
+  function link(session,lobby,config,url,meadowEdition=true,birdEdition=true,variedEdition=true,hostEdition=true,longFlaxEdition=true){
    if(session?.playerId!==1||lobby?.version!==VERSION)throw Error('invalid_profile_host');
-   return invite.link(session,lobby.roomKey,[!meadowEdition?PREVIOUS_RULES_VERSION:birdEdition?(variedEdition?(hostEdition?RULES_VERSION:VARIED_RULES_VERSION):BIRD_RULES_VERSION):MEADOW_RULES_VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
+   return invite.link(session,lobby.roomKey,[!meadowEdition?PREVIOUS_RULES_VERSION:birdEdition?(variedEdition?(hostEdition?(longFlaxEdition?RULES_VERSION:HOST_RULES_VERSION):VARIED_RULES_VERSION):BIRD_RULES_VERSION):MEADOW_RULES_VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
   }
   const eligible=(s,l)=>invites.gameIdOk(s?.gameId)&&l?.version===VERSION&&
    countOk(l.seatCount)&&seatOk(s.playerId,l.seatCount)&&cipher.roomKeyOk(l.roomKey);
@@ -102,7 +103,7 @@
    if(!eligible(session,l)||!seatOk(seat,l.seatCount))return project(null);
    return project(seat===session.playerId?l.own:l.peers?.[seat]);
   }
-  return Object.freeze({host,guest,link,meadowRules,sharperBirds,variedCourses,hostChooses,parseInvite:invite.parse,scanInvite:invite.scan,
+  return Object.freeze({host,guest,link,meadowRules,sharperBirds,variedCourses,hostChooses,longFlax,parseInvite:invite.parse,scanInvite:invite.scan,
    project,restoreLobby,looksLike,queueProfile,receiveProfile,playerDisplay});
  }
  return Object.freeze({create});

@@ -7,9 +7,9 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const leanOrigin={x:-19,y:-2};
 function pose(phase,view='side',reduced=false){
  if(!Number.isFinite(phase))return null;
- const t=clamp(phase),reach=ease(t/.37),pull=ease((t-.36)/.23),easeOff=ease((t-.87)/.13);
+ const t=clamp(phase),reach=ease(t/.22),pull=ease((t-.21)/.15),easeOff=ease((t-.89)/.11);
  const lift=reach*(1-easeOff),grip=pull*(1-easeOff);
- const chew=reduced?0:Math.sin((t-.57)*53)*ease((t-.56)/.07)*(1-ease((t-.82)/.08));
+ const chew=reduced?0:Math.sin((t-.36)*112)*ease((t-.35)/.035)*(1-ease((t-.86)/.045));
  const angle=-lift*(.94-.19*pull);
  if(view==='top'){
   const shift=-4*lift,stretch=1+.088*lift;
@@ -65,11 +65,11 @@ function draw(c,{x,y,scale,view='side',phase=null,reduced=false,eaten=false,race
   stem(c,1.42,q=>{q.moveTo(bx,by);q.quadraticCurveTo(bx+dx*.78,by-2,cx,cy+4);});
   capsule(c,cx,cy,size,tilt);
  }
- const opened=eaten||(p&&phase>.78);
+ const opened=eaten||(p&&phase>.76);
  capsule(c,tipX,tipY,1.15,-bend*.5,opened);
- if(p&&!reduced&&phase>.57&&phase<.84){
+ if(p&&!reduced&&phase>.36&&phase<.88){
   for(let i=0;i<4;i++){
-   const a=clamp((phase-.57)*7-i*.23);
+   const a=((phase-.36)*8+i*.23)%1;
    if(a<=0||a===1)continue;
    c.beginPath();c.ellipse(tipX-2-i*1.1+a*(5+i*4),tipY+1+9*a*a,1.7,.85,i*.4,0,Math.PI*2);
    c.fillStyle=i%2?'#8f5b2b':'#e0ad5d';c.fill();

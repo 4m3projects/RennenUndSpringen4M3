@@ -628,7 +628,10 @@ test('flax costs time once above ground, but the tunnel bypasses it without a sn
   const r=api.restoreRacer(p);
   for(let n=0;n<40;n++)advance(r,.02,{right:true},track);
   assert.equal(r.x,at);assert.equal(r.flaxEaten,undefined);
-  for(let n=0;n<48;n++)advance(r,.02,{right:true},track);
+  for(let n=0;n<70;n++)advance(r,.02,{right:true},track);
+  assert.equal(r.flaxEaten,undefined);
+  assert.equal(r.x,at);
+  for(let n=0;n<40;n++)advance(r,.02,{right:true},track);
   assert.equal(r.flaxEaten,true);assert.ok(r.x>at);
   r.x=track.flax-23;advance(r,.02,{right:true},track);assert.equal(r.flaxUntil,undefined);
   const bypass={...racer('Flocke'),x:enter};advance(bypass,.02,{down:true},track);
@@ -931,4 +934,18 @@ test('remixed tracks keep historical lengths and obstacle indices; unfinished ru
  assert.equal(api.validResume(save),null);
  assert.ok(api.validResume({...save,variedCourses:true}));
  assert.ok(api.validResume({...save,players:[{...api.racer('Flocke'),x:1873,elapsed:12}]}));
+});
+
+test('new flax timings leave legacy online clocks and result bonuses unchanged',()=>{
+ const api=require('./race.js'),track=api.courseTrack(6);
+ const newer={...racer('Flocke'),x:track.flax-23},older={...newer};
+ advance(newer,.02,{right:true},track);
+ advance(older,.02,{right:true},{...track,legacyFlax:true});
+ assert.equal(newer.flaxUntil-newer.elapsed,2.85);
+ assert.equal(older.flaxUntil-older.elapsed,1.65);
+ const oldTime=api.targetTime(6,'normal','short',true,false);
+ assert.ok(Math.abs(api.targetTime(6,'normal','short',true)-oldTime-1.2)<1e-8);
+ const finisher={...newer,finished:oldTime+.9};
+ assert.equal(api.racePointGain(finisher,6,'normal','short',true,false),2);
+ assert.equal(api.racePointGain(finisher,6,'normal','short',true,true),4);
 });

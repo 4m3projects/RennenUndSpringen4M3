@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,flaxPauseFor,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -413,6 +413,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   // Water is part of the ground, not a foreground overlay. At oblique
   // angles the far bank can project behind a crate without painting over it.
   for(const [a,b] of TRACK.bridges||[])if(b>=x0&&a<=x1)RaceDepth.water(ctx,sc,a,b,elapsed);
+  RaceDepth.forest(ctx,perspective,w,b,TRACK.night);
  }
  else if(isTop){
   poly([sc(x0,-19),sc(x1,-19),sc(x1,69),sc(x0,69)],b.sand,b.dark);
@@ -483,7 +484,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
   const plants=isTop||iso?group:[group.find(({p})=>!p.ghost&&p.flaxUntil!=null)||group[0]];
   for(const {p,i} of plants){
-   const z=isTop||iso?lane(i):0,[x,y]=sc(TRACK.flax+20,z,0),phase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
+   const z=isTop||iso?lane(i):0,[x,y]=sc(TRACK.flax+20,z,0),phase=obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK));
    const [hx,hy]=sc(p.x,z,0),racer=phase==null?null:{x:hx,y:hy,scale:hamsterScale(p,i,scale,iso)};
    if(iso)RaceDepth.flax(ctx,perspective,TRACK.flax+20,z,phase,!!p.flaxEaten,reduced.matches);
    else RaceFlaxArt.draw(ctx,{x,y,scale,view,phase,reduced:reduced.matches,eaten:!!p.flaxEaten,racer});
@@ -535,7 +536,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   const underground=p.tunnel>=0;
   const spriteSize=hamsterScale(p,i,perspective?.scaleAt(p.x,z,p.y)??scale,iso),water=p.effect==='water'&&!p.caught;
   const sandPhase=obstaclePhase(p,'sandUntil',SAND_PAUSE);
-  const flaxPhase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
+  const flaxPhase=obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK));
   const crush=obstaclePhase(p,'butterflyUntil',BUTTERFLY_PAUSE);
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
