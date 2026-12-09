@@ -27,6 +27,18 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     // Record visible canvas text and the two effect paints without changing
     // motion, timing or the saved game.
     const cues=window.__rescueCues={text:[],ring:false,drops:false,darkDryDrops:false,beforeRing:[]};
+    cues.audio={tone:0,texture:0};
+    const audio=(window.AudioContext||window.webkitAudioContext)?.prototype;
+    for(const [method,key] of [['createOscillator','tone'],['createBufferSource','texture']]){
+     if(!audio?.[method])continue;
+     const original=audio[method];
+     audio[method]=function(...args){
+      const node=original.apply(this,args),start=node.start.bind(node);
+      node.start=(...times)=>{cues.audio[key]++;return start(...times);};
+      return node;
+     };
+    }
+
     const draw=CanvasRenderingContext2D.prototype.fillText,stroke=CanvasRenderingContext2D.prototype.stroke;
     CanvasRenderingContext2D.prototype.fillText=function(t,...a){
      if(this.canvas.id==='scene'&&t!=='START'&&!cues.text.includes(t))cues.text.push(t);
@@ -47,13 +59,24 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
    page.on('pageerror',err=>errors.push(err.message));
    await page.goto(origin+(offline?'/download':'')+'/hamsterrennen.html?lang='+lang);
    await page.locator('#resume').click();
-   if(kind==='water')await page.keyboard.press('ArrowRight');
+   if(kind==='water'){
+    if(lang==='de')await page.locator('#race-sound').click();
+    await page.keyboard.press('ArrowRight');
+   }
    await page.waitForFunction(({kind,lang})=>{
     const text=document.querySelector('#runners small')?.textContent||'';
     return kind==='water'?text.includes(lang==='en'?'Climbing back onto the bank':'Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
    },{kind,lang});
    const max=kind==='water'?p.x:0;
-   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-'+kind+'-'+lang+'.png'});
+   if(kind!=='water'){
+    const line=kind==='eagle'?'Bitte greif nie von oben nach mir!':'Bitte halt Katzen von mir fern!';
+    await page.waitForFunction(text=>{
+     return window.__rescueCues.text.includes(text)&&document.querySelector('#runners small')?.textContent?.includes('Verschnauft am Start');
+    },line);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#progress').evaluate(el=>el.value),0,'the hamster stays at the start during its warning');
+   }
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-'+kind+'-'+lang+'.png'});
    if(kind==='water'){
     await page.waitForFunction(lang=>document.querySelector('#runners small')?.textContent.includes(lang==='en'?'Shaking dry':'Schüttelt sich trocken'),lang);
     const cues=await page.evaluate(()=>window.__rescueCues);
@@ -62,7 +85,12 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     const help=lang==='en'?'Help, help!':'Hilfe, Hilfe!',paddle=lang==='en'?'I still can’t swim!':'Ich kann nicht schwimmen!';
     assert.deepEqual(cues.beforeRing.filter(t=>t===help||t===paddle),[help,paddle],'both distinct speech bubbles precede the ring');
     assert.ok(cues.text.includes(lang==='en'?'Please never put me in water!':'Bitte setz mich nie ins Wasser!'));
-    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-drying-'+lang+'.png'});
+    if(lang==='de'){
+     await page.waitForFunction(()=>window.__rescueCues.audio.tone>=16&&window.__rescueCues.audio.texture>=10);
+     assert.equal(await page.locator('#race-sound').getAttribute('aria-pressed'),'true');
+    }else assert.deepEqual(cues.audio,{tone:0,texture:0},'the scene stays quiet when sound is off');
+
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-drying-'+lang+'.png'});
    }
    await page.waitForFunction(max=>{
     const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];

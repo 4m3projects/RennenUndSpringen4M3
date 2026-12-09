@@ -29,3 +29,17 @@ test('movement cadence follows paw animation and changes with the surface',()=>{
  assert.deepEqual(sound.transitions(sound.snapshot({...p,tunnel:0}),p),['tunnelOut']);
  assert.deepEqual(sound.transitions(sound.snapshot({...p,bridge:0}),p),['raftOff']);
 });
+
+test('water audio follows the fall, paddling, ring and shake, with only one sound per transition',()=>{
+ const {WATER_SOUND_CUES,WATER_GRIP,WATER_CLIMB_END}=require('./race.js');
+ const p={finished:null,effect:'water',effectTime:0};
+ assert.deepEqual(sound.transitions({...p,effect:null},p,WATER_SOUND_CUES),['splash']);
+ const cues=[];
+ for(let n=1;n<=600;n++){
+  const before=sound.snapshot(p);p.effectTime=n/60;
+  cues.push(...sound.transitions(before,p,WATER_SOUND_CUES));
+  assert.deepEqual(sound.transitions(sound.snapshot(p),p,WATER_SOUND_CUES),[]);
+ }
+ assert.deepEqual(cues,['waterPaddle','waterPaddle','waterPaddle','waterPaddle','ringSplash','shoreDrip','waterShake','waterShake','waterShakeSoft','waterShakeSoft']);
+ assert.deepEqual(sound.transitions({...p,effectTime:WATER_GRIP-.2},{...p,effectTime:WATER_CLIMB_END+.4},WATER_SOUND_CUES),['waterShake']);
+});

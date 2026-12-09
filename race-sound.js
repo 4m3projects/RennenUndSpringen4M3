@@ -17,6 +17,11 @@ const RaceSound=(()=>{
     [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
   catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
+  waterPaddle:[[370,0,.086,'sine',.055,135],[670,.041,.046,'sine',.025,410]],
+  ringSplash:[[480,0,.094,'triangle',.055,250],[317,.017,.155,'sine',.078,108]],
+  shoreDrip:[[580,0,.056,'sine',.048,365],[790,.094,.049,'sine',.037,525]],
+  waterShake:[[630,.027,.049,'sine',.045,335],[1040,.11,.041,'sine',.035,710],[700,.16,.054,'sine',.042,405]],
+  waterShakeSoft:[[770,.033,.047,'sine',.026,520],[970,.14,.036,'sine',.019,690]],
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
  };
@@ -29,6 +34,11 @@ const RaceSound=(()=>{
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
   land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
   wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
+  waterPaddle:[[0,.115,1840,.095],[.060,.073,2570,.055]],
+  ringSplash:[[0,.19,1400,.19],[.048,.095,2490,.092]],
+  shoreDrip:[[.014,.09,2180,.066]],
+  waterShake:[[0,.064,3650,.13],[.066,.072,4140,.12],[.133,.075,3560,.105],[.198,.083,3110,.074]],
+  waterShakeSoft:[[0,.080,3590,.077],[.075,.088,4030,.054],[.151,.075,3310,.040]],
   dive:[[0,.19,2800,.23],[.206,.21,2250,.19]],
  };
  function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
@@ -77,9 +87,16 @@ const RaceSound=(()=>{
   }
   return {arm,setEnabled,play};
  }
- function transitions(before,p){
+ function transitions(before,p,waterCues=[]){
   if(before.finished===null&&p.finished!==null)return ['finish'];
   if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
+  if(p.effect==='water'){
+   // Schedule each sound once on the same clock as its animation. If a
+   // delayed frame crosses several cues, do not replay a stack of noise.
+   let sound='';
+   for(const [at,key] of waterCues)if(before.effectTime<at&&p.effectTime>=at)sound=key;
+   return sound?[sound]:[];
+  }
   if(!(before.cat>=0)&&p.cat>=0)return ['catAlert'];
   if(before.eagle<0&&p.eagle>=0)return ['dive'];
   if(!before.hidden&&p.hidden)return ['hide'];
@@ -101,7 +118,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
+ function snapshot(p){const {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;

@@ -42,7 +42,10 @@ test('eagle patrol dives and sets the hamster back down at the start without end
  tick(p,66);assert.equal(p.effect,'eagle');assert.ok(p.y>0);
  const before=p.x;p.rewards=['drop:0'];p.sandBathed=true;
  tick(p,105);assert.ok(p.x<before&&p.x>0&&p.y>0,'carrier stays visible while returning');
- assert.ok(!p.caught);tick(p,300);assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.effect,null);
+ assert.ok(!p.caught);tick(p,130);assert.equal(p.x,0);assert.equal(p.y,0);
+ assert.equal(p.effect,'eagle','the hamster catches its breath after the eagle sets it down');
+ tick(p,45,{right:true});assert.equal(p.x,0,'held input cannot skip the breather');
+ tick(p,125);assert.equal(p.x,0);assert.equal(p.effect,null);
  assert.deepEqual(p.rewards,['drop:0']);assert.equal(p.sandBathed,true);
  tick(p,20,{right:true});assert.ok(p.x>0&&!p.caught);
 });
@@ -643,6 +646,8 @@ test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep i
  const save={v:1,mode:'solo',level:12,elapsed:exposed.elapsed,players:[exposed]};
  assert.equal(validResume(save),save);
  advance(exposed,.5,{},track);assert.equal(exposed.caught,false);
+ advance(exposed,api.predatorSetDownAt('cat'),{right:true},track);
+ assert.equal(exposed.x,0);assert.equal(exposed.effect,'cat','the cat also sets the hamster down for a short breather');
  advance(exposed,api.CAT_EXIT_TIME,{},track);assert.equal(exposed.x,0);assert.ok(!exposed.caught&&exposed.effect===null);
  const hidden={...racer('Flocke'),x:spot};
  advance(hidden,.02,{},track);advance(hidden,.02,{down:true},track);
