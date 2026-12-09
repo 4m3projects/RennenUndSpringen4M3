@@ -27,12 +27,15 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
   const scale=p.locator('#house-scale-open'),feed=p.locator('#house-feed-open'),overview=p.locator('#house-overview');
   assert.ok(await scale.isVisible()&&await feed.isVisible(),'care actions are visible before scrolling');
   assert.equal(await scale.textContent(),language==='de'?'Wiegen':'Weigh');
+  assert.equal(await overview.getAttribute('aria-current'),'page');
   const due=weight<=-7||races>=3;
   if(due){
    await feed.tap();
    assert.match(await p.locator('#modal').textContent(),language==='de'?/Wiege deinen Hamster zuerst/:/Weigh your hamster first/);
    assert.equal(await p.locator('[data-feed=recovery]').count(),0,'no reserve before weighing');
-   await scale.tap();
+   await overview.tap();
+   assert.ok(await p.locator('#care-weigh-now').isVisible());
+   await p.locator('#care-weigh-now').tap();
    assert.match(await p.locator('.scale-result').textContent(),/ g$/);
    const reading=await p.evaluate(()=>JSON.parse(localStorage.getItem('rennen4m3:house'))[0][1].weighing.Flocke);
    assert.equal(reading.races,0);assert.equal(reading.lastWeight,weight);
