@@ -1402,7 +1402,7 @@ return {draw,drawBird,drawCat,portrait};
 
 </script><script>
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -1689,9 +1689,10 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
  const highAt=(distance)=>Math.min((isTop?66:109)+(isTop?32:53)*distance,h*(isTop?.66:.51)/scale);
  for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
   const engaged=group.find(({p})=>p.eagle===k&&!p.caught);
-  const fly=birdFlight(elapsed,k,a,b,pattern);
-  if(!engaged&&(!fly.visible||group.some(({p})=>p.eagle===k&&p.failure==='eagle')))continue;
-  const z=projected?lane(engaged?.i??group[0].i):0;
+  const fly=birdFlight(group[0]?.p.elapsed??elapsed,k,a,b,pattern);
+  const escaping=engaged?null:group.find(({p})=>p.eagleRetreat?.zone===k);
+  if(!engaged&&!escaping&&(!fly.visible||group.some(({p})=>p.eagle===k&&p.failure==='eagle')))continue;
+  const z=projected?lane(engaged?.i??escaping?.i??group[0].i):0;
   let flight=fly,at=fly.x,q=0,carrying=false,direction=fly.direction??1;
   if(engaged){
    const {p}=engaged;
@@ -1703,8 +1704,11 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    direction=carrying&&p.effectTime>.18?-1:(p.eagleDir??flight.direction??1);
    at=carrying?p.x:(1-q)*p.eagleFrom+q*p.eagleAim;
   }
+  const escape=escaping?.p.eagleRetreat,leave=escape?clamp((escaping.p.elapsed-escape.at)/EAGLE_RETREAT,0,1):0;
+  if(escape){direction=escape.dir;at=escape.x+direction*105*leave;q=escape.takeoff*(1-leave)*(1-leave);}
   const altitude=clamp(flight.altitude??.72,0,1),high=highAt(altitude);
-  const av=engaged?hamsterScale(engaged.p,engaged.i,scale,iso):0;
+  const actor=engaged??escaping;
+  const av=actor?hamsterScale(actor.p,actor.i,scale,iso):0;
   const farSize=scale*(.78-.32*altitude),closeSize=Math.min(av*1.48,Math.max(1.06,h/118));
   let size=farSize+(closeSize-farSize)*Math.pow(q,1.26);
   const [shx,shy]=sc(at,z,0);
@@ -1732,12 +1736,14 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    size*=1-.24*glide;
   }
   ctx.save();
-  const hunting=engaged||fly.x+EAGLE_SHADOW>=a&&fly.x-EAGLE_SHADOW<=b;
-  ctx.globalAlpha=carrying?.28*(1-released):(engaged?.60+.20*q:hunting?.57:.25);
-  oval(shx,shy+2,(Math.max(14,EAGLE_SHADOW)+5*q)*scale,(4.6+1.9*q)*scale,hunting?'#5c3221':'#2c221f');
+  const hunting=!escaping&&(engaged||birdThreat(fly,a,b));
+  if(hunting){
+   ctx.globalAlpha=carrying?.28*(1-released):(engaged?.60+.20*q:.57);
+   oval(shx,shy+2,(EAGLE_SHADOW+5*q)*scale,(4.6+1.9*q)*scale,'#5c3221');
+  }
   ctx.restore();
   air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
-   dive:q,carrying:carrying&&!released,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:carrying?1-released:engaged?1:1-.23*altitude});
+   dive:q,carrying:carrying&&!released,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:escaping?1-leave**3:carrying?1-released:engaged?1:1-.23*altitude});
  }
  return air;
 }
@@ -2461,6 +2467,7 @@ function validResume(a){
   if(p.wheel>=0&&(!Number.isFinite(p.wheelCharge)||!between(p.wheelCharge,0,1)||![-1,0,1].includes(p.wheelAxis)||!Number.isFinite(p.wheelTap)))return null;
   if(p.bridge>=0&&(!Number.isFinite(p.motion)||!between(p.motion,0,1)))return null;
   if(!index(p.eagle??-1,track.birds?.length||0))return null;
+  if(p.eagleRetreat!=null&&(!index(p.eagleRetreat.zone,track.birds?.length||0)||p.eagleRetreat.zone<0||!Number.isFinite(p.eagleRetreat.x)||!Number.isFinite(p.eagleRetreat.at)||!Number.isFinite(p.eagleRetreat.takeoff)||!between(p.eagleRetreat.takeoff,0,1)||![-1,1].includes(p.eagleRetreat.dir)))return null;
   if(p.eagle>=0&&!['eagleTime','eagleAim','eagleFrom'].every(k=>Number.isFinite(p[k])))return null;
   if(!index(p.cat??-1,track.cats?.length||0)||!index(p.catCover??-1,track.cats?.length||0))return null;
   if(p.cat>=0&&!Number.isFinite(p.catAt))return null;
@@ -2560,21 +2567,24 @@ function birdFlight(sec,k,a,b,pattern){
   direction:heading>=0?1:-1,altitude:clamp(altitude+.27*Math.abs(Math.cos(angle))+.07*heading,0,1),
   turn:clamp(1-Math.abs(heading)*2.8,0,1)};
 }
+// A dark ground shadow marks the full active reach, including both edges.
+const birdThreat=(fly,a,b)=>fly.visible&&fly.x>=a&&fly.x<=b;
+const birdShadowHits=(x,fly,a,b,padding=0)=>birdThreat(fly,a,b)&&Math.abs(fly.x-x)<=EAGLE_SHADOW+padding;
 function shelterNear(p,track){return (track.hides||[]).some(a=>Math.abs(p.x-a)<18);}
 function birdAhead(p,track=TRACK){
  return p.eagle>=0||(!p.hidden&&p.tunnel<0&&(track.birds||[]).some(([a,b,pattern],k)=>{
-  if(!between(p.x,a-28,b+3))return false;
+  if(!between(p.x,a-52,b+52))return false;
   const fly=birdFlight(p.elapsed,k,a,b,pattern);return fly.visible&&Math.abs(fly.x-p.x)<95;
  }));
 }
 function safeForBirds(p,track,pace){
  const speed=track.speed*pace;
  for(const [k,[a,b,pattern]] of (track.birds||[]).entries()){
-  if(!between(p.x,a-45,a+2))continue;
-  const crossing=(b-p.x)/speed+.06;
+  if(!between(p.x,a-45,a-EAGLE_SHADOW+1))continue;
+  const crossing=(b+EAGLE_SHADOW-p.x)/speed+.12;
   for(let t=0;t<=crossing;t+=.055){
    const x=p.x+speed*t,f=birdFlight(p.elapsed+t,k,a,b,pattern);
-   if(x>=a-2&&f.visible&&Math.abs(f.x-x)<=EAGLE_SHADOW+11)return false;
+   if(birdShadowHits(x,f,a,b,16))return false;
   }
  }
  return true;
@@ -2675,21 +2685,32 @@ function animateRecovery(p,dt){
   for(const key of ['cat','catAt','catFrom','catSide','catTurn','catPassed','failedY'])delete p[key];
  }
 }
+const EAGLE_RETREAT=.95;
+function duckFromBird(p,track){
+ if(p.eagle<0)return;
+ if(!track.legacyBirds){
+  const q=clamp(p.eagleTime/DIVE_TIME,0,1);
+  p.eagleRetreat={zone:p.eagle,at:p.elapsed,x:mix(p.eagleFrom,p.eagleAim,q),dir:p.eagleDir===-1?-1:1,takeoff:q};
+ }
+ p.eagle=-1;p.eagleUntil=p.elapsed+EAGLE_RETREAT;
+}
 function watchEagle(p,dt,track){
  if(p.eagle>=0){
   p.eagleTime+=dt;
-  if(p.eagleTime<DIVE_TIME-.19)p.eagleAim=p.x;
+  if(!track.legacyBirds||p.eagleTime<DIVE_TIME-.19)p.eagleAim=p.x;
+  // Reaching a refuge is checked before the dive updates. An exposed runner
+  // cannot outrun the last frames simply by leaving the patrol's rectangle.
   if(p.eagleTime+1e-8>=DIVE_TIME){
-   const willCatch=Math.abs(p.x-p.eagleAim)<64;
-   if(willCatch){beginRecovery(p,'eagle');return true;}
-   p.eagle=-1;p.eagleUntil=p.elapsed+.95;
+   if(!track.legacyBirds||Math.abs(p.x-p.eagleAim)<64){beginRecovery(p,'eagle');return true;}
+   p.eagle=-1;p.eagleUntil=p.elapsed+EAGLE_RETREAT;
   }
   return false;
  }
- if(p.elapsed<p.eagleUntil)return false;
+ if(p.elapsed<p.eagleUntil&&!p.eagleRetreat)return false;
  const seen=(track.birds||[]).findIndex(([a,b,pattern],k)=>{
-  if(!between(p.x,a,b))return false;
-  const f=birdFlight(p.elapsed,k,a,b,pattern);return f.visible&&Math.abs(f.x-p.x)<=EAGLE_SHADOW;
+  if(p.eagleRetreat?.zone===k)return false;
+  const f=birdFlight(p.elapsed,k,a,b,pattern);
+  return track.legacyBirds?between(p.x,a,b)&&f.visible&&Math.abs(f.x-p.x)<=EAGLE_SHADOW:birdShadowHits(p.x,f,a,b);
  });
  if(seen>=0){
   const [a,b,pattern]=track.birds[seen],flight=birdFlight(p.elapsed,seen,a,b,pattern);
@@ -2726,6 +2747,7 @@ function scriptedWheel(p,dt){
 function advance(p,dt,i,track=TRACK){
  if(p.caught||p.finished!==null)return;
  p.elapsed+=dt;p.slow=Math.max(0,p.slow-dt);p.land=Math.max(0,p.land-dt);p.moving=false;
+ if(p.eagleRetreat&&p.elapsed>=p.eagleRetreat.at+EAGLE_RETREAT)delete p.eagleRetreat;
  if(p.effect){animateRecovery(p,dt);return;}
  if(p.waterWait){if(i.right||i.pulseRight)return;delete p.waterWait;}
  if(p.wheel>=0){advanceWheel(p,dt,i,track);return;}
@@ -2745,14 +2767,16 @@ function advance(p,dt,i,track=TRACK){
    p.catTurn={zone:cover,at:p.elapsed,x:at};
    p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;
    delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;
-   p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
+   p.hidden=true;duckFromBird(p,track);return;
   }
   if(entry>=0){
-   p.tunnel=entry;p.x=Math.max(p.x,track.tunnels[entry][0]);p.eagle=-1;
+   p.tunnel=entry;
+   if(!track.legacyBirds)duckFromBird(p,track);else p.eagle=-1;
+   p.x=Math.max(p.x,track.tunnels[entry][0]);
    delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;return;
   }
   if(p.cat==null&&catZoneAt(p,track)<0&&shelterNear(p,track)){
-   p.hidden=true;if(p.eagle>=0){p.eagle=-1;p.eagleUntil=p.elapsed+.95;}return;
+   p.hidden=true;duckFromBird(p,track);return;
   }
  }
  if(p.tunnel>=0){
@@ -3951,7 +3975,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
+ const draw=RaceRenderer.create(canvas,{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -4303,8 +4327,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,birdThreat,DIVE_TIME,EAGLE_SHADOW,EAGLE_RETREAT,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
 function render(){
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
   cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{
@@ -4367,6 +4391,7 @@ const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  start(room,person,look,snapshot){
   mode='online';duel=null;level=room.config.level;difficulty=room.config.difficulty;courseLength=room.config.length;TRACK=courseTrack(level,courseLength);
   if(level===4&&!room.meadowEdition)TRACK={...TRACK,butterflyMeadow:1511};
+  if(!room.birdEdition)TRACK={...TRACK,legacyBirds:true};
   const p=snapshot?.p&&Number.isFinite(snapshot.p.x)&&snapshot.p.x>=0&&snapshot.p.x<=TRACK.finish&&Number.isFinite(snapshot.p.elapsed)?restoreRacer(snapshot.p):racer(person.name,false,'Flocke');
   p.fur='Flocke';p.raceFit=1;p.name=person.name;p.figure=person.figure;p.onlineLook=look;
   if(room.localResult){
