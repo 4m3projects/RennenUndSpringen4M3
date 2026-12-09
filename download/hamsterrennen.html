@@ -668,6 +668,9 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  .camera-control{grid-auto-flow:column;align-items:end}
 }
 
+/* A swipe on the canvas is a camera action only in the 3D race view. */
+#game[data-view="3d"] #scene{touch-action:pan-y pinch-zoom}
+
 </style>
 <!-- 4M3:share-preview -->
 <meta name="description" content="Renne mit deinem Hamster, klettere über Hindernisse und entdecke Abkürzungen. Direkt im Browser, allein oder mit Mitspielern.">
@@ -1621,29 +1624,63 @@ const RaceDepth=(()=>{
   for(let i=1;i<5;i++){const a=x+w*(i/5-.5);line(c,'#95603a',1,sc(a,z-19,1.7),sc(a,z+19,1.7));}
   for(const d of [z-16,z+16])line(c,'#eed0a4',2.2,sc(x-w*.46,d,2),sc(x+w*.46,d,2));
  }
+ // The texture belongs to the rotating cylinder, not to the fixed stand.
+ // The back is solid and the open side has a continuous, grippy cork lining.
  function wheel(c,sc,x,z,spin,charge,active){
-  const radius=46,cy=48,front=z+(sc.eye?.[1]>z?21:-21),back=2*z-front;
+  const radius=46,inside=radius-3.5,cy=48,front=z+(sc.eye?.[1]>z?21:-21),back=2*z-front;
+  const pos=(n,d,r=radius)=>[x+Math.cos(n)*r,d,cy+Math.sin(n)*r];
+  const ring=(d,r)=>Array.from({length:42},(_,j)=>pos(j*turn/42,d,r));
+  if(sc.depth&&sc.depth(x,z,cy)<sc.near+54)return;
   blob(c,sc,x+12,z,.2,55,33,.29);
-  for(const d of [front,back]){
-   box(c,sc,x-29,x-21,d-4,d+4,0,27,['#735139','#895c3a','#cd9b64','#795231']);
-   box(c,sc,x+21,x+29,d-4,d+4,0,27,['#735139','#895c3a','#cd9b64','#795231']);
+  for(const a of [-28,21])box(c,sc,x+a,x+a+7,z-34,z+29,0,9,['#765840','#987651','#ba996e','#735a43']);
+  box(c,sc,x-5,x+5,back-6,back+6,3,54,['#6d533e','#8e6e4e','#b28c64','#6b523d']);
+  worldPoly(c,sc,ring(back,radius+2),'#805938','#65472e',1);
+  worldPoly(c,sc,ring(back,inside),'#b88c57','#7c573c',1);
+  // Shallow wood grain on the solid backing; no spokes or slats.
+  for(let k=0;k<8;k++){
+   const a=k*2.39996+spin;
+   const pts=Array.from({length:7},(_,i)=>pos(a+(i-3)*.10,back-.08*Math.sign(back-z),12+(k*17)%25+Math.sin(i*.7)*1.1));
+   worldLine(c,sc,k%2?'#845a374f':'#e7bc7872',1,...pts);
   }
-  const pos=(n,d,r=radius)=>sc(x+Math.cos(n)*r,d,cy+Math.sin(n)*r);
-  const ring=(d,r)=>Array.from({length:24},(_,j)=>pos(j*turn/24,d,r));
-  polygon(c,ring(back,radius+2),'#84624c','#644531',1.2);
-  polygon(c,ring(back,radius-7),'#bd9c7d');
-  for(let j=0;j<24;j++){
-   const a=j*turn/24,b=(j+1)*turn/24;
-   polygon(c,[pos(a,front),pos(b,front),pos(b,back),pos(a,back)],['#d7a168','#ad774b','#e2b486'][j%3],'#956841',.55);
+  const slices=42,panels=[];
+  const grain=Array.from({length:slices},()=>[]);
+  for(let j=0;j<126;j++){
+   const u=((j*2.399963+spin)%turn+turn)%turn;
+   grain[Math.min(slices-1,Math.floor(u*slices/turn))].push([u,j]);
   }
-  c.save();
-  // Draw only the front rim, leaving the inside and the running hamster readable.
-  const path=ring(front,radius+2);c.beginPath();path.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
-  c.strokeStyle='#7b5238';c.lineWidth=4;c.stroke();
-  c.strokeStyle='#f3cb93';c.lineWidth=2;c.stroke();
-  for(let j=0;j<9;j++){const a=spin+j*turn/9;line(c,'#e1ba8daa',.85,pos(a,front,radius-5),pos(a,back,radius-5));}
-  if(active&&charge>0){const n=Math.max(2,Math.ceil(charge*24));line(c,'#fce5a4',2.6,...Array.from({length:n+1},(_,j)=>pos(-PI/2+charge*turn*j/n,front,radius+7)));}
-  c.restore();
+  for(let j=0;j<slices;j++){
+   const a=j*turn/42,b=(j+1)*turn/42,m=(a+b)*.5;
+   const normalX=Math.cos(m),normalY=Math.sin(m);
+   const v=(sc.eye?.[0]-x)*normalX+(sc.eye?.[2]-cy)*normalY;
+   const outer=v>radius;
+   const r=outer?radius:inside;
+   const points=[pos(a,front,r),pos(b,front,r),pos(b,back,r),pos(a,back,r)];
+   const light=.90+.11*Math.cos(m-1.10)+(outer?-.06:0);
+   panels.push({points,col:lit(outer?[181,126,69]:[211,172,111],light),grain:grain[j],r,outer,depth:sc.depth?.(...pos(m,z,r))??0});
+  }
+  panels.sort((a,b)=>b.depth-a.depth);
+  for(const {points,col,grain,r,outer} of panels){
+   worldPoly(c,sc,points,col,col,.7);
+   // Stable speckles, tied to the turning material. No seams between faces.
+   for(const [u,j] of grain){
+    const d=z+Math.sin(j*12.9898)*17.5,v=.013+j%3*.009;
+    const rr=r+(outer?.18:-.25);
+    worldPoly(c,sc,[pos(u-v,d-1.2,rr),pos(u,d-1.55,rr),pos(u+v,d+.4,rr),pos(u,d+1.6,rr)],j%4===0?'#f4d396af':j%3===0?'#80512f90':'#a7734594');
+   }
+  }
+  const frontRim=ring(front,radius+.6);frontRim.push(frontRim[0]);
+  worldLine(c,sc,'#79543a',4,...frontRim);
+  worldLine(c,sc,'#f1cb8b',1.8,...frontRim);
+  // The asymmetric dark inlays make direction and speed immediately visible.
+  for(const [a,span] of [[-.5,.56],[1.44,.27],[2.55,.14]]){
+   const pts=Array.from({length:9},(_,j)=>pos(a+span*j/8+spin,front-Math.sign(back-front)*.6,radius+.6));
+   worldLine(c,sc,'#845033',3.3,...pts);
+   worldLine(c,sc,'#bd794f',1,...pts);
+  }
+  if(active&&charge>0){
+   const n=Math.max(2,Math.ceil(charge*34));
+   worldLine(c,sc,'#fce5a4',2.4,...Array.from({length:n+1},(_,j)=>pos(-PI/2+charge*turn*j/n,front,radius+8)));
+  }
  }
  const palette={
   Flocke:[[204,137,69],[251,224,174],[235,190,154],[167,108,95]],
@@ -1910,7 +1947,25 @@ const RaceDepth=(()=>{
   const lift=stance?0:Math.pow(Math.sin(u*PI),1.25)*(front?9:7);
   return {x:(front?15:-18)+reach*(front?11:12),lift,reach};
  }
- function hamster(c,cam,p,z,{reduced=false,crush=null,small=false,phase=null,amount=0,rolls=2}={}){
+ // A climb is a pose over the existing physics curve. Forepaws first reach
+ // for the edge and hold it while the hind legs push against the wall.
+ function hamsterClimbPose(p,ledge,size,reduced){
+  const [edge,,top]=ledge,t=clamp(p.motion||0,0,1);
+  const ramp=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);};
+  const stand=ramp(0,.27)*(1-ramp(.64,1));
+  const lean=1.02*stand,back=7.6*stand*size;
+  const paws=[];
+  for(const side of [-1,1])for(const front of [false,true]){
+   const out=ramp(front?.025:0,front?.26:.35)*(1-ramp(front?.80:.70,1));
+   const stroke=reduced?0:Math.sin(t*turn*1.68+(side===1?PI:0));
+   const baseX=p.x+(front?16:-19)*size,baseY=p.y+3.65*size;
+   const gripX=front?edge+(p.y+32*size>=top?3.5:-2):Math.min(edge-4,p.x+size*(3+stroke*3));
+   const gripY=front?Math.min(top+3.5*size,p.y+(37+stroke*2.7)*size):Math.min(top+3*size,Math.max(3*size,p.y+size*(3+Math.max(0,stroke)*10)));
+   paws.push({front,side,x:baseX+(gripX-baseX)*out,y:baseY+(gripY-baseY)*out,fold:front?-.26:stroke*.9});
+  }
+  return {lean,back,paws};
+ }
+ function hamster(c,cam,p,z,{reduced=false,crush=null,small=false,phase=null,amount=0,rolls=2,ledge=null}={}){
   const sc=cam.project,worldX=p.x,y=p.y,face=p.face<0?-1:1;
   const dist=cam.depth(worldX,z,y);
   const [cutX,cutY]=sc(worldX,z,y);
@@ -1918,10 +1973,11 @@ const RaceDepth=(()=>{
   const fur=palette[p.onlineLook]||palette[p.fur]||palette.Flocke;
   const sand=phase==='sand',hungry=phase==='flax',paddle=phase==='paddle',dry=phase==='dry',carry=phase==='carry',out=phase==='climbOut',tunnel=phase==='tunnel';
   const size=(p.fur==='Ähre'?1.18:p.fur==='Kiesel'?1.09:1)*(small?.76:1)*(tunnel?.69:1)*(carry?.84:1);
-  const moving=(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
+  const climbing=!!ledge&&phase==='climb',pose=climbing?hamsterClimbPose(p,ledge,size,reduced):null;
+  const moving=!climbing&&(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
   const reach=hungry?Math.sin(Math.PI*clamp(amount*1.24,0,1)):0;
-  const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:p.climb>=0?.57:p.drop>=0?-.22:moving?.045*gait:0;
+  const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:climbing?pose.lean:p.drop>=0?-.22:moving?.045*gait:0;
   const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:sand?5:0;
   const roll=sand&&!reduced?amount*turn*rolls:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
   const cos=Math.cos(lean),sin=Math.sin(lean),cr=Math.cos(roll),sr=Math.sin(roll);
@@ -1929,7 +1985,7 @@ const RaceDepth=(()=>{
   // volumes. The shadow, particles and UI never substitute a side sprite.
   const world=(a,d,h)=>{
    const dh=(h-17)*cr+d*sr, dz=d*cr-(h-17)*sr;
-   return [worldX+face*(a*cos-dh*sin+reach*5)*size,z+(dz+(dry?4*hold:0))*size,y+(17+a*sin+dh*cos+rise+reach*6)*size];
+   return [worldX+face*((a*cos-dh*sin+reach*5)*size-(pose?.back??0)),z+(dz+(dry?4*hold:0))*size,y+(17+a*sin+dh*cos+rise+reach*6)*size];
   };
   const hamsterModel=model(c,cam,world,face,paddle||out?.83:dry?.89:tunnel?.92:1,paddle||out?-3.2:-Infinity);
   const shape=hamsterModel.shape;
@@ -1941,7 +1997,20 @@ const RaceDepth=(()=>{
    shape(cx,cz,cy,Math.hypot(run,rise)*.5+width*.50,width,width,color,false,null,
     (x,z,y)=>[cx+x*ca-y*sa,cz+z,cy+x*sa+y*ca]);
   };
-  for(const side of [-1,1])for(const front of [false,true]){
+  if(pose)for(const paw of pose.paws){
+   const {side,front}=paw,hipX=front?15:-18,hipY=front?18:16;
+   const hx=(paw.x-worldX+pose.back)/size,hy=(paw.y-y)/size-17;
+   let px=hx*cos+hy*sin,py=17-hx*sin+hy*cos;
+   const dx=px-hipX,dy=py-hipY,len=Math.max(1,Math.hypot(dx,dy)),reachLimit=front?30:28;
+   if(len>reachLimit){px=hipX+dx*reachLimit/len;py=hipY+dy*reachLimit/len;}
+   const depth=side*(front?14:13.6),bend=front?-3.8:-4.7;
+   const mx=(hipX+px)*.5+bend,my=(hipY+py)*.5+paw.fold*4;
+   limb(hipX,side*10.8,hipY,mx,depth,my,front?3.9:4.7,tint(base,cream,.30));
+   limb(mx,depth,my,px,depth,py,front?3.1:3.8,tint(base,cream,.57));
+   shape(px,depth,py,front?5.3:6.5,4.0,3.8,feet);
+   for(const toe of [-1,1])shape(px+3.1,depth+toe*1.6,py+.15,2.4,1.3,1.5,tint(feet,cream,.42));
+  }
+  else for(const side of [-1,1])for(const front of [false,true]){
    const swim=paddle||out||carry?Math.sin(amount*(carry?25:18)+side*1.9+(front?1.5:0))*(reduced?0:1):0;
    const stride=moving?hamsterStride(p.step||0,front,side):{x:front?15:-18,lift:0,reach:0};
    const x=stride.x+swim*(front?9:-7)+(front?reach*11:0);
@@ -1984,7 +2053,7 @@ const RaceDepth=(()=>{
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,cameraYaw,yawLimit,hamsterStride,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;
 
@@ -2110,13 +2179,15 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
  oval(0,0,r,r,'#cb8f44');
  oval(0,0,r-4,r-4,'#f4c278');
  oval(0,0,r-8,r-8,'#76533a');
- oval(0,0,r-10,r-10,gradient(0,-r,0,r,[[0,'#a35b33'],[1,'#513a30']]));
- for(let i=0;i<12;i++){
-  const angle=i*Math.PI/6+spin, px=Math.cos(angle),py=Math.sin(angle);
-  line('#c58a53',Math.max(1.2,r*.05),t=>{t.moveTo(px*r*.22,py*r*.22);t.lineTo(px*r*.81,py*r*.81)});
-  oval(px*(r-5),py*(r-5),1.2,1.2,'#754029');
+ oval(0,0,r-9,r-9,gradient(0,-r,0,r,[[0,'#ba905b'],[1,'#8a603e']]));
+ for(let i=0;i<95;i++){
+  const a=i*2.399963-spin,rr=Math.sqrt((i+.5)/95)*(r-10),px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+  oval(px,py,Math.max(.7,r*(.019+i%3*.008)),Math.max(.55,r*.016),i%4===0?'#ead097c2':i%3===0?'#67422788':'#a16b3cad',a);
  }
- oval(0,0,r*.18,r*.18,'#e1ad60');oval(0,0,r*.084,r*.084,'#6d4532');
+ for(const [a,span] of [[-.5,.56],[1.44,.27],[2.55,.14]]){
+  ctx.strokeStyle='#815036';ctx.lineWidth=Math.max(2,r*.07);ctx.lineCap='round';ctx.beginPath();
+  ctx.arc(0,0,r-3,a-spin,a+span-spin);ctx.stroke();
+ }
  if(active){
   ctx.strokeStyle='#e7ffd0';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();
   ctx.arc(0,0,r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*charge);ctx.stroke();
@@ -2143,12 +2214,12 @@ function wheelArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1){
   for(const i of [...lanes].reverse()){
    const z=shared?lane(i):0, [x,ground]=sc(a+29,z), active=players[i]?.wheel===k;
    const r=50*scale;
-   if(iso)RaceDepth.wheel(ctx,sc,a+29,z,active&&!reduced.matches?players[i].step*.155:0,active?players[i].wheelCharge:0,active);
+   if(iso)RaceDepth.wheel(ctx,sc,a+29,z,active&&!reduced.matches?-players[i].step*.23:0,active?players[i].wheelCharge:0,active);
    else if(!isTop){
     oval(x,ground+3,45*scale,5*scale,'#2d382e45');
     line('#66452b',5*scale,t=>{t.moveTo(x-25*scale,ground+2);t.lineTo(x-14*scale,ground-32*scale);t.moveTo(x+25*scale,ground+2);t.lineTo(x+14*scale,ground-32*scale)});
    }
-   if(!iso)drawWheelRing(x,ground-(isTop?0:50*scale),r,active&&!reduced.matches?players[i].step*.155:0,active?players[i].wheelCharge:0,isTop,active);
+   if(!iso)drawWheelRing(x,ground-(isTop?0:50*scale),r,active&&!reduced.matches?-players[i].step*.23:0,active?players[i].wheelCharge:0,isTop,active);
    if(!active){
     const [sx,sy]=sc(a-13,z,isTop?40:32);
     oval(sx,sy,8*scale,8*scale,'#65432e');font(Math.max(10,11*scale));
@@ -2161,15 +2232,14 @@ function bridgeArtwork(track,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed
  for(const [k,[a,b]] of (track.bridges||[]).entries()){
   if(b<x0||a>x1)continue;
   const pose=raftPose(elapsed,k,a,b),ready=pose.left;
-  if(iso)RaceDepth.water(ctx,sc,a,b,elapsed);
-  else if(isTop){
+  if(isTop){
    poly([sc(a,-25,-2),sc(b,-25,-2),sc(b,76,-2),sc(a,76,-2)],'#438e9a','#336276');
    poly([sc(a+3,-25,0),sc(b-3,-25,0),sc(b-3,76,0),sc(a+3,76,0)],'#80c4c6');
    for(let j=0;j<7;j++){
     const m=a+(b-a)*j/7,z=-20+(j*27)%92;
     line('#d9f9ee92',1.3,t=>{t.moveTo(...sc(m,z,-2));t.lineTo(...sc(m+(b-a)*.16,z+3,-2))});
    }
-  }else{
+  }else if(!iso){
    const [x,y]=sc(a,0),w=(b-a)*scale;
    rect(x,y-2,w,57*scale,gradient(x,y,x,y+47*scale,[[0,'#b3dcd4'],[.16,'#70b5bd'],[1,'#356d82']]));
    for(let j=0;j<6;j++){
@@ -2398,7 +2468,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
  const b=TRACK.night?nightMeadow:(meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0]),
   x0=perspective?.left??cam-180,x1=perspective?.right??cam+window*1.8;
  terrainSky(w,h,cam,perspective?clamp(perspective.horizon+55,h*.29,h*.52):ground,isTop,b,TRACK.night,iso);
- if(perspective)RaceDepth.terrain(ctx,perspective,w,h,b,TRACK.night,group.length===2);
+ if(perspective){
+  RaceDepth.terrain(ctx,perspective,w,h,b,TRACK.night,group.length===2);
+  // Water is part of the ground, not a foreground overlay. At oblique
+  // angles the far bank can project behind a crate without painting over it.
+  for(const [a,b] of TRACK.bridges||[])if(b>=x0&&a<=x1)RaceDepth.water(ctx,sc,a,b,elapsed);
+ }
  else if(isTop){
   poly([sc(x0,-19),sc(x1,-19),sc(x1,69),sc(x0,69)],b.sand,b.dark);
   for(let z of [0,44])poly([sc(x0,z-13),sc(x1,z-13),sc(x1,z+13),sc(x0,z+13)],'#f7e0ad69');
@@ -2458,11 +2533,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   }
  }
  const birds=eagleArtwork(TRACK,group,sc,lane,scale,view,w,h,elapsed);
+ if(iso)bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  for(const [a,b,he] of TRACK.ledges){
   if(b<x0||a>x1)continue;
   if(iso)RaceDepth.crate(ctx,sc,a,b,he);else crate(sc,a,b,he,scale,isTop,false);
  }
- bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
+ if(!iso)bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
   const plants=isTop||iso?group:[group.find(({p})=>!p.ghost&&p.flaxUntil!=null)||group[0]];
@@ -2499,8 +2575,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   ctx.save();ctx.globalAlpha=p.ghostOut?.30:p.cpu?.83:.49;
   if(!p.hidden){
    if(iso){
-    const t=p.effectTime??0,phase=p.effect==='water'?(t<WATER_GRIP?'paddle':t<WATER_CLIMB_END?'climbOut':'dry'):p.effect==='eagle'&&t<predatorSetDownAt('eagle')?'carry':p.tunnel>=0?'tunnel':p.ghostRolling?'sand':null;
-    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true,phase,amount:phase==='sand'?(p.elapsed/SAND_PAUSE)%1:t,rolls:SAND_ROLLS});
+    const t=p.effectTime??0,phase=p.effect==='water'?(t<WATER_GRIP?'paddle':t<WATER_CLIMB_END?'climbOut':'dry'):p.effect==='eagle'&&t<predatorSetDownAt('eagle')?'carry':p.tunnel>=0?'tunnel':p.ghostRolling?'sand':p.climb>=0?'climb':null;
+    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true,phase,ledge:TRACK.ledges[p.climb],amount:phase==='sand'?(p.elapsed/SAND_PAUSE)%1:t,rolls:SAND_ROLLS});
    }
    else HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
   }
@@ -2572,9 +2648,9 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    if(iso){
-    const phase=carried?'carry':swimming?'paddle':climbingOut?'climbOut':drying?'dry':underground?'tunnel':sandPhase!=null||p.ghostRolling?'sand':flaxPhase!=null?'flax':null;
+    const phase=carried?'carry':swimming?'paddle':climbingOut?'climbOut':drying?'dry':underground?'tunnel':sandPhase!=null||p.ghostRolling?'sand':flaxPhase!=null?'flax':p.climb>=0?'climb':null;
     RaceDepth.hamster(ctx,perspective,climbingOut||swimming&&t>1?{...p,face:-1}:p,z,{
-     reduced:reduced.matches,crush,small:p.wheel>=0,phase,amount:sandPhase??flaxPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:drying?t-WATER_CLIMB_END:t),rolls:SAND_ROLLS
+     reduced:reduced.matches,crush,small:p.wheel>=0,phase,ledge:TRACK.ledges[p.climb],amount:sandPhase??flaxPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:drying?t-WATER_CLIMB_END:t),rolls:SAND_ROLLS
     });
    }
    else HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
@@ -3620,7 +3696,7 @@ const words={
  cameraGroup:['3D-Kamera','3D camera'],
  cameraPad:['Kamera nach links oder rechts schwenken','Pan camera left or right'],
  cameraReset:['3D-Kamera zurücksetzen','Reset 3D camera'],
- cameraHelp:['Zieh den Kamera-Stick nach links oder rechts. Am Rechner gehen auch J und L oder die linken und rechten Pfeiltasten am Kamera-Stick. „Kamera“ stellt die Frontansicht wieder her.','Drag the camera stick left or right. Use J and L, or the left and right arrow keys while focused on the camera stick. “Camera” restores the straight-on view.'],
+ cameraHelp:['Wisch auf der freien 3D-Spielfläche nach links oder rechts oder zieh den Kamera-Stick. Am Rechner gehen auch J und L oder die linken und rechten Pfeiltasten am Kamera-Stick. „Kamera“ stellt die Frontansicht wieder her.','Swipe left or right on the open 3D playfield, or drag the camera stick. Use J and L, or the left and right arrow keys while focused on the camera stick. “Camera” restores the straight-on view.'],
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
@@ -4217,10 +4293,10 @@ function moveStick(e){
 }
 // The left stick changes only the display. Pointer IDs and keys are entirely
 // separate from movement, so two thumbs can act at the same time.
-const cameraControl=$('camera-control'),cameraPad=$('camera-pad');
+const cameraControl=$('camera-control'),cameraPad=$('camera-pad'),cameraCanvas=$('scene');
 const cameraSavedKey='camera-yaw';
 let cameraPointer=null,cameraX=0,savedCameraYaw=RaceDepth.cameraYaw(read(cameraSavedKey,0));
-let cameraOrbit={yaw:savedCameraYaw};
+let cameraOrbit={yaw:savedCameraYaw},cameraSwipe=null;
 const cameraKeys=new Set();
 const cameraDirections={KeyJ:-1,KeyL:1,ArrowLeft:-1,ArrowRight:1};
 function cameraAvailable(){return view==='3d'&&focusRace()&&!paused&&!players.every(terminal)&&!$('dialog').open&&!needsHandoff();}
@@ -4236,10 +4312,38 @@ function releaseCameraPointer(){
  cameraPad.removeAttribute('data-held');
  rememberCamera();
 }
-function releaseCameraInput(){releaseCameraPointer();cameraKeys.clear();}
+function releaseCameraSwipe(){
+ const touch=cameraSwipe;cameraSwipe=null;
+ if(touch&&cameraCanvas.hasPointerCapture?.(touch.id))cameraCanvas.releasePointerCapture(touch.id);
+ rememberCamera();
+}
+function releaseCameraInput(){releaseCameraPointer();releaseCameraSwipe();cameraKeys.clear();}
+function setCameraYaw(value){
+ const yaw=RaceDepth.cameraYaw(value);
+ if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
+}
+cameraCanvas.addEventListener('pointerdown',e=>{
+ if(!cameraAvailable()||cameraSwipe||cameraPointer!==null||e.button!==0)return;
+ cameraSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cameraOrbit.yaw,dragged:false};
+ cameraCanvas.setPointerCapture(e.pointerId);
+});
+cameraCanvas.addEventListener('pointermove',e=>{
+ const swipe=cameraSwipe;
+ if(swipe?.id!==e.pointerId||!cameraAvailable())return;
+ const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+ if(!swipe.dragged){
+  if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.25){releaseCameraSwipe();return;}
+  if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;
+  swipe.dragged=true;
+ }
+ const width=clamp(cameraCanvas.getBoundingClientRect().width,250,650);
+ setCameraYaw(swipe.yaw+dx*3.1/width);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])cameraCanvas.addEventListener(event,e=>{if(cameraSwipe?.id===e.pointerId)releaseCameraSwipe();});
+
 function syncCameraControl(){
  const show=cameraAvailable();
- if(!show&&(cameraPointer!==null||cameraKeys.size))releaseCameraInput();
+ if(!show&&(cameraPointer!==null||cameraSwipe||cameraKeys.size))releaseCameraInput();
  cameraControl.hidden=!show;
 }
 function cameraMove(e){
@@ -4250,7 +4354,7 @@ function cameraMove(e){
  cameraPad.style.setProperty('--orbit-x',(cameraX*radius*.46)+'px');
 }
 cameraPad.onpointerdown=e=>{
- if(!cameraAvailable()||cameraPointer!==null||e.button!==0)return;
+ if(!cameraAvailable()||cameraSwipe||cameraPointer!==null||e.button!==0)return;
  e.preventDefault();cameraPointer=e.pointerId;
  cameraPad.setAttribute('data-held','');cameraPad.setPointerCapture(e.pointerId);cameraMove(e);
 };
@@ -4272,12 +4376,11 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(cameraKeys.delete(e.code))rememberCamera();});
 function tickCamera(dt){
- if(!cameraAvailable())return;
+ if(!cameraAvailable()||cameraSwipe)return;
  let x=cameraX;
  for(const key of cameraKeys)x+=cameraDirections[key];
  if(!x)return;
- const yaw=RaceDepth.cameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
- if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
+ setCameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
 }
 const thumbstick=$('thumbstick');
 thumbstick.onpointerdown=e=>{
