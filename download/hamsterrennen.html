@@ -665,6 +665,7 @@ const ANDY_GUIDE={
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  owl:['In der Nacht jagt hier die Eule. Achte auf ihren Schatten und tippe ↓ am grünen Versteck. Wenn sie dich erwischt, bringt sie dich im Spiel zurück zum Start.','At night, the owl hunts here. Watch its shadow and tap ↓ at a green shelter. If it catches you in the game, it takes you back to the start.'],
+ butterflies:['Auf der Schmetterlingswiese bleibt dein Hamster kurz stehen und schaut den Faltern nach. Willst du Zeit sparen? Tippe am Tunneleingang ↓ und lauf unter der Wiese durch.','In the butterfly meadow your hamster stops to admire the butterflies. Want to save time? Tap ↓ at the tunnel entrance to go under the meadow.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster rein, klettert ans Ufer und verliert beim Trockenschütteln Zeit.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft, your hamster falls in, climbs out at the bank and loses time shaking dry.'],
  flax:['Dein Hamster streckt sich nach dem Flachshalm, zieht ihn herunter und knabbert die Samen aus den Kapseln. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stretches up, pulls the flax stalk down, and nibbles seeds from the pods. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
@@ -675,8 +676,8 @@ const ANDY_GUIDE={
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
- ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','waterRecovery','tunnel'],
- ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','flax','sand','returningBird','bridge'],
+ ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','waterRecovery','butterflies'],
+ ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','flax','sand','owl','bridge'],
  ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge','sand'],['cat','catReturn','tunnel','flax','wheel'],['cat','sand','wheel'],['cat','owl','flax','sand']
 ];
 
@@ -847,6 +848,44 @@ function draw(c,{x,y,scale,view='side',phase=null,reduced=false,eaten=false,race
 return {draw,pose,leanOrigin};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=RaceFlaxArt;
+
+</script><script>
+/* Scenic insects and the meadow reaction, shared by every camera. */
+const RaceFalterArt=(()=>{
+ const wing=new Path2D('M0 0 C-2 -10 -10 -15 -15 -11 C-19 -6 -11 1 -4 3 C-12 2 -14 11 -7 11 Q-2 10 0 3Z');
+ const mothWing=new Path2D('M0 -3 Q-7 -13 -14 -9 Q-14 -5 -8 2 Q-13 9 -7 9 Q-3 7 0 2Z');
+ const heart=new Path2D('M0 5 C-9 -1 -6 -8 -2 -5 Q-1 -5 0 -3 Q2 -7 5 -5 C10 -2 5 3 0 5Z');
+ const colors=[['#ffb04c','#963746'],['#db8ff4','#5b3c97'],['#75dceb','#275b91']];
+ function pose(at,index,time,reduced,night){
+  const t=reduced?.4:time, phase=t*(1.9+index*.17)+index*2.2;
+  return {x:at+35+index*26+Math.sin(phase)*22,z:5+index*12+Math.cos(phase*.8)*7,height:83+index*8+Math.sin(phase*.77)*12,
+   turn:Math.cos(phase)*.34,flap:reduced?.87:.42+.58*Math.abs(Math.sin(t*(night?19:15)+index)),index,night};
+ }
+ function draw(c,x,y,scale,p){
+  const [color,edge]=p.night?['#dacfaa','#655774']:colors[p.index%colors.length];
+  c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(p.turn);
+  for(const sign of [-1,1]){
+   c.save();c.scale(sign*p.flap,1);c.fillStyle=color;c.strokeStyle=edge;c.lineWidth=1.6;
+   const shape=p.night?mothWing:wing;
+   c.fill(shape);c.stroke(shape);
+   c.beginPath();c.arc(-9,-5,2.4,0,Math.PI*2);c.fillStyle=p.night?'#948275':'#fff4c9';c.fill();c.restore();
+  }
+  c.strokeStyle=p.night?'#ede0c5':'#39213b';c.lineWidth=1.6;c.lineCap='round';
+  c.beginPath();c.moveTo(0,6);c.lineTo(0,-5);c.moveTo(0,-4);c.quadraticCurveTo(-3,-8,-4,-9);c.moveTo(0,-4);c.quadraticCurveTo(3,-8,4,-9);c.stroke();
+  c.restore();
+ }
+ function hearts(c,x,y,s,progress,reduced){
+  c.save();
+  for(let i=0;i<3;i++){
+   const age=reduced?.4:(progress*1.35-i*.19);
+   if(age<0||age>1)continue;
+   c.save();c.globalAlpha=.95*Math.min(1,(1-age)*3+.1);c.translate(x+(-1+i)*12*s+age*7*s,y-(9+age*24+i*6)*s);c.scale(s,s);
+   c.fillStyle='#ff769d';c.strokeStyle='#8c325f';c.lineWidth=1.15;c.fill(heart);c.stroke(heart);c.restore();
+  }
+  c.restore();
+ }
+ return {pose,draw,hearts};
+})();
 
 </script><script>
 /* Vector owl for night patrols. Uses the same screen-space shoulder and
@@ -1134,7 +1173,7 @@ function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2,look=0}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const flax=Number.isFinite(flaxPhase)&&typeof RaceFlaxArt!=='undefined'?RaceFlaxArt.pose(flaxPhase,view,reduced):null;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
@@ -1156,6 +1195,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(view==='top'){
   c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
+  else if(look)c.rotate(-.16*look);
   fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax);c.restore();return;
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
@@ -1182,7 +1222,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1-kick,-swing*.055,style,false);
  reachPaw(c,13+swing+reach+fore*18+grip*8,-1-reach+kick-fore*5,-.02-swing*.047-fore*.43,style,false,fore);
- c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
+ c.save();if(look){c.translate(4,-17);c.rotate(-.24*look);c.translate(-4,17);}if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
  if(flax)c.translate(nibble*.7,nibble*1.35);
  else if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink,swimmer);c.restore();
@@ -1332,7 +1372,7 @@ return {draw,drawBird,drawCat,portrait};
 
 </script><script>
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -1745,6 +1785,25 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    oval(x,y+(10+variation(j-13)*51)*scale,(2+variation(j+3)*5)*scale,1.5*scale,'#e2b38464');
   }
  }
+ const meadowAt=TRACK.butterflyMeadow;
+ const insects=Number.isFinite(meadowAt)?[meadowAt]:TRACK.night?[270,1035,TRACK.finish*.74]:[];
+ const admiration=group.find(({p})=>p.butterflyUntil!=null&&!p.hidden&&p.tunnel<0)?.p;
+ for(const at of insects){
+  if(at<x0-150||at>x1+75)continue;
+  if(!TRACK.night)for(let i=0;i<11;i++){
+   const wx=at-72+i*15,[fx,fy]=sc(wx,i%2?54:-13);
+   if(fx>-20&&fx<w+20)plant(fx,fy,scale*(.78+variation(i+3)*.52),i,b,true);
+  }
+  for(let i=0;i<(TRACK.night?2:3);i++){
+   const flutter=RaceFalterArt.pose(at,i,elapsed,reduced.matches,TRACK.night);
+   const [fx,fy]=sc(flutter.x,flutter.z,flutter.height);
+   if(fx<-25||fx>w+25)continue;
+   const zoom=clamp(scale,.62,1.30)*(TRACK.night?.8:1);
+   RaceFalterArt.draw(ctx,fx,fy,zoom,flutter);
+   if(i===0&&admiration)RaceFalterArt.hearts(ctx,fx,fy,zoom,
+    obstaclePhase(admiration,'butterflyUntil',BUTTERFLY_PAUSE),reduced.matches);
+  }
+ }
  for(const [a,b] of TRACK.tunnels){
   if(b<x0||a>x1)continue;
   for(let i=0;i<(players.length>1&&(isTop||iso)?2:1);i++){
@@ -1852,7 +1911,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:p.butterflyUntil!=null?1:0});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
@@ -2187,12 +2246,12 @@ if(typeof module!=='undefined')module.exports=RaceDemo;
 'use strict';
 const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:188},{finish:1720,ledges:[[240,326,52],[715,812,60],[1390,1485,70]],tunnels:[[410,675],[990,1310]],speed:188},{finish:2440, ledges:[[225,315,54],[715,801,78],[1025,1120,56],[1600,1700,74],[2100,2210,64]], tunnels:[[425,690],[1260,1570],[1815,2070]], speed:188,birds:[[1330,1475],[1880,2020]],hides:[1315,1430,1860,1950]},
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
- {finish:2230,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
+ {finish:2230,butterflyMeadow:1511,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
  {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753,'return'],[2200,2310,'relay']],hides:[605,714,2178,2260],speed:188},
  {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],flax:480,speed:188},
  {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],sand:873,tunnels:[[1430,1520]],speed:188},
  {finish:2610,ledges:[[219,310,63],[813,906,82],[1590,1694,71],[2280,2395,80]],tunnels:[[400,727],[1137,1486],[1770,2152]],birds:[[510,646,'return'],[1250,1365,'relay'],[1940,2065,'sweep']],hides:[452,1280,1990],speed:188},
- {finish:2820,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],flax:470,sand:1130,speed:188},
+ {finish:2820,night:true,ledges:[[194,294,67],[1214,1321,71],[2415,2525,83]],wheels:[610,1980],bridges:[[865,1050],[2180,2360]],tunnels:[[342,569],[1420,1794]],birds:[[1461,1663,'return']],extraBirds:[[1798,1910,'relay']],hides:[1530,1740,1784,1842,1894],flax:470,sand:1130,speed:188},
  {finish:3170,ledges:[[201,296,66],[1275,1370,74],[2580,2680,82]],bridges:[[420,592],[903,1080],[1486,1663],[2070,2253],[2850,3040]],wheels:[717,2408],tunnels:[[1744,2000]],speed:188},
  {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],sand:392,speed:188},
  {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678],flax:1560,wheels:[1780]},
@@ -2261,6 +2320,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
+const BUTTERFLY_PAUSE=2.2;
 const FLAX_PAUSE=1.65,FLAX_REACH=22,SAND_ROLLS=2,SAND_PAUSE=2.40,SAND_REACH=29,SAND_SAYINGS=4;
 const obstaclePhase=(p,until,duration)=>p[until]==null?null:clamp(1-(p[until]-p.elapsed)/duration,0,1);
 const sandReady=(p,track)=>!p.sandBathed&&p.sandUntil==null&&p.y===0&&Math.abs(p.x-track.sand)<=SAND_REACH;
@@ -2373,6 +2433,8 @@ function validResume(a){
   if(p.catCover>=0&&(!p.hidden||!Number.isFinite(p.catHideUntil)))return null;
   if(p.catTurn!=null&&(!index(p.catTurn.zone,track.cats?.length||0)||p.catTurn.zone<0||!Number.isFinite(p.catTurn.at)||!Number.isFinite(p.catTurn.x)))return null;
   if(p.catPassed!=null&&(!Array.isArray(p.catPassed)||p.catPassed.length>(track.cats?.length||0)||!p.catPassed.every(k=>k>=0&&index(k,track.cats.length))))return null;
+  if(p.butterflyUntil!=null&&(!Number.isFinite(track.butterflyMeadow)||p.butterflySeen!==true||!Number.isFinite(p.butterflyUntil)||!between(p.butterflyUntil,p.elapsed,p.elapsed+BUTTERFLY_PAUSE+1e-8)))return null;
+  if(p.butterflySeen!=null&&(!Number.isFinite(track.butterflyMeadow)||p.butterflySeen!==true))return null;
   if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
   if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
   if(p.sandQuote!=null&&(!Number.isInteger(p.sandQuote)||p.sandQuote<0||p.sandQuote>=SAND_SAYINGS))return null;
@@ -2536,7 +2598,7 @@ function failureKey(p){return 'runnerOut';}
 function beginRecovery(p,kind){
  p.failedY=Math.max(0,p.y);p.effect=kind;p.effectTime=0;p.failedAt=p.x;
  if(kind==='water'){p.waterBank=p.x-18;p.waterFalls=Math.min(Number.MAX_SAFE_INTEGER,(p.waterFalls??0)+1);}
- delete p.flaxUntil;delete p.sandUntil;
+ delete p.flaxUntil;delete p.sandUntil;delete p.butterflyUntil;
  p.bridge=-1;p.climb=-1;p.ledge=-1;p.drop=-1;p.wheel=-1;p.moving=false;
 }
 function animateRecovery(p,dt){
@@ -2663,6 +2725,10 @@ function advance(p,dt,i,track=TRACK){
   if(p.x>=b){p.y=0;p.tunnel=-1}return;
  }
  if(watchEagle(p,dt,track)||watchCat(p,track))return;
+ if(p.butterflyUntil!=null){
+  if(p.elapsed>=p.butterflyUntil)delete p.butterflyUntil;
+  return;
+ }
  if(p.flaxUntil!=null){
   if(p.elapsed>=p.flaxUntil){delete p.flaxUntil;p.flaxEaten=true;}
   return;
@@ -2705,6 +2771,10 @@ function advance(p,dt,i,track=TRACK){
  const next=clamp(p.x+dir*dt*speed,0,track.finish);
  if(dir>0&&Number.isFinite(track.sand)&&!p.sandBathed&&p.x<=track.sand&&next>=track.sand){
   p.x=track.sand;p.face=1;return;
+ }
+ const flower=track.butterflyMeadow;
+ if(dir>0&&Number.isFinite(flower)&&!p.butterflySeen&&p.x<=flower&&next>=flower){
+  p.x=flower;p.face=1;p.butterflySeen=true;p.butterflyUntil=p.elapsed+BUTTERFLY_PAUSE;return;
  }
  const flaxGate=track.flax-FLAX_REACH;
  if(dir>0&&Number.isFinite(track.flax)&&!p.flaxEaten&&p.x<=flaxGate&&next>=flaxGate){
@@ -2961,6 +3031,7 @@ const words={
 
  flaxReaching:['Streckt sich nach den Flachssamen …','Reaching for the flax seeds …'],
  flaxPulling:['Zieht den Flachshalm herunter …','Pulling the flax stalk down …'],
+ butterflyWatch:['Schmetterlingswiese · Schaut verliebt hinterher …','Butterfly meadow · Watching the butterflies …'],
  flaxNibbling:['Knabbert am Flachshalm …','Nibbling seeds from the flax stalk …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
  sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
@@ -3564,7 +3635,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
-  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.37?'flaxReaching':obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.60?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.butterflyUntil!=null?'butterflyWatch':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.37?'flaxReaching':obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.60?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -3844,7 +3915,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -4196,8 +4267,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language:()=>lang});
 function render(){
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
   cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{

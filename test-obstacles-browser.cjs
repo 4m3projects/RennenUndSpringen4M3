@@ -8,11 +8,13 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
  const options=process.env.HAMSTER_CHROME?{executablePath:process.env.HAMSTER_CHROME,args:['--no-sandbox']}:{};
  const browser=await chromium.launch(options);
  try{
-  for(const [kind,level,view,offline] of [['sand',7,'side',true],['flax',6,'3d',false],['owl',14,'side',false]]){
-   const context=await browser.newContext({...devices['Pixel 7']});
+  for(const [kind,level,view,offline] of [['sand',7,'side',true],['flax',6,'3d',false],['falter',4,'3d',false],['falter',4,'top',true],['bypass',4,'side',false],['owl',9,'side',false],['owl',9,'top',true],['owl',14,'3d',false]]){
+   const context=await browser.newContext({...devices['Pixel 7'],...(view==='3d'?{viewport:{width:1024,height:690},isMobile:false,hasTouch:false}:{})});
    const p=racer('Flocke'),track=courseTrack(level,'short');
    if(kind==='sand')p.x=track.sand-16;
    else if(kind==='flax')p.x=track.flax-23;
+   else if(kind==='falter')p.x=track.butterflyMeadow-12;
+   else if(kind==='bypass')p.x=track.tunnels.find(([a,b])=>a<track.butterflyMeadow&&b>track.butterflyMeadow)[0];
    else{
     const [from,to]=track.birds[0],x=(from+to)/2;
     Object.assign(p,{x,eagle:0,eagleAim:x,eagleFrom:x-75,eagleTime:.56,eagleDir:1,elapsed:1});
@@ -34,6 +36,8 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     };
     const fill=c.fill;c.fill=function(...a){
      if(this.canvas.id==='scene'&&this.fillStyle==='#ffb84c')cues.wing=true;
+     if(this.canvas.id==='scene'&&this.fillStyle==='#ff769d')cues.hearts=true;
+     if(this.canvas.id==='scene'&&this.fillStyle==='#dacfaa')cues.moth=true;
      return fill.apply(this,a);
     };
     const stroke=c.stroke;c.stroke=function(...a){
@@ -66,15 +70,29 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     await shot('flax-pull');
     await page.waitForFunction(()=>document.querySelector('#runners small')?.textContent.includes('Knabbert am Flachshalm'));
     await shot('flax-nibble');
+   }else if(kind==='falter'){
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(()=>window.__sceneCues.hearts&&document.querySelector('#runners small')?.textContent.includes('Schmetterlingswiese'));
+    const at=await page.locator('#progress').evaluate(el=>el.value);
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator('#progress').evaluate(el=>el.value),at);
+    await page.waitForFunction(at=>document.querySelector('#progress').value>at,at);
+    await page.keyboard.up('ArrowRight');
+   }else if(kind==='bypass'){
+    const at=await page.locator('#progress').evaluate(el=>el.value);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(at=>document.querySelector('#progress').value>at+.075,at);
+    assert.ok(!await page.evaluate(()=>window.__sceneCues.hearts));
    }else{
     await page.waitForFunction(()=>document.querySelector('#runners small')?.textContent.includes('Die Eule bringt dich zurück')&&window.__sceneCues.wing);
     await shot('owl-carry');
     await page.waitForFunction(()=>document.querySelector('#runners small')?.textContent.includes('Verschnauft am Start'));
     assert.equal(await page.locator('#progress').evaluate(el=>el.value),0);
     await shot('owl-start');
+    assert.ok(await page.evaluate(()=>window.__sceneCues.moth));
    }
    assert.deepEqual(errors,[]);
-   console.log(kind+' '+view+(offline?' offline':'')+': animation and sequence verified');
+   console.log(kind+' level '+(level+1)+' '+view+(offline?' offline':'')+': animation and sequence verified');
    await context.close();
   }
  }finally{await browser.close();}

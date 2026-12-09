@@ -91,7 +91,7 @@ function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2,look=0}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const flax=Number.isFinite(flaxPhase)&&typeof RaceFlaxArt!=='undefined'?RaceFlaxArt.pose(flaxPhase,view,reduced):null;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
@@ -113,6 +113,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(view==='top'){
   c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
+  else if(look)c.rotate(-.16*look);
   fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax);c.restore();return;
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
@@ -139,7 +140,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1-kick,-swing*.055,style,false);
  reachPaw(c,13+swing+reach+fore*18+grip*8,-1-reach+kick-fore*5,-.02-swing*.047-fore*.43,style,false,fore);
- c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
+ c.save();if(look){c.translate(4,-17);c.rotate(-.24*look);c.translate(-4,17);}if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
  if(flax)c.translate(nibble*.7,nibble*1.35);
  else if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink,swimmer);c.restore();

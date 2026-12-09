@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,BUTTERFLY_PAUSE,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -412,6 +412,25 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    oval(x,y+(10+variation(j-13)*51)*scale,(2+variation(j+3)*5)*scale,1.5*scale,'#e2b38464');
   }
  }
+ const meadowAt=TRACK.butterflyMeadow;
+ const insects=Number.isFinite(meadowAt)?[meadowAt]:TRACK.night?[270,1035,TRACK.finish*.74]:[];
+ const admiration=group.find(({p})=>p.butterflyUntil!=null&&!p.hidden&&p.tunnel<0)?.p;
+ for(const at of insects){
+  if(at<x0-150||at>x1+75)continue;
+  if(!TRACK.night)for(let i=0;i<11;i++){
+   const wx=at-72+i*15,[fx,fy]=sc(wx,i%2?54:-13);
+   if(fx>-20&&fx<w+20)plant(fx,fy,scale*(.78+variation(i+3)*.52),i,b,true);
+  }
+  for(let i=0;i<(TRACK.night?2:3);i++){
+   const flutter=RaceFalterArt.pose(at,i,elapsed,reduced.matches,TRACK.night);
+   const [fx,fy]=sc(flutter.x,flutter.z,flutter.height);
+   if(fx<-25||fx>w+25)continue;
+   const zoom=clamp(scale,.62,1.30)*(TRACK.night?.8:1);
+   RaceFalterArt.draw(ctx,fx,fy,zoom,flutter);
+   if(i===0&&admiration)RaceFalterArt.hearts(ctx,fx,fy,zoom,
+    obstaclePhase(admiration,'butterflyUntil',BUTTERFLY_PAUSE),reduced.matches);
+  }
+ }
  for(const [a,b] of TRACK.tunnels){
   if(b<x0||a>x1)continue;
   for(let i=0;i<(players.length>1&&(isTop||iso)?2:1);i++){
@@ -519,7 +538,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:p.butterflyUntil!=null?1:0});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
