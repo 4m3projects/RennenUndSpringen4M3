@@ -8,8 +8,8 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
  const options=process.env.HAMSTER_CHROME?{executablePath:process.env.HAMSTER_CHROME,args:['--no-sandbox']}:{};
  const browser=await chromium.launch(options);
  try{
-  for(const [kind,level,view,offline] of [['eagle',11,'side',false],['cat',12,'3d',false],['water',4,'top',true]]){
-   const context=await browser.newContext({...devices['Pixel 7']});
+  for(const [kind,level,view,offline,lang] of [['eagle',11,'side',false,'de'],['cat',12,'3d',false,'de'],['water',4,'top',true,'de'],['water',4,'side',false,'en']]){
+   const context=await browser.newContext({...devices['Pixel 7'],...(lang==='en'?{viewport:{width:480,height:320},reducedMotion:'reduce'}:{})});
    const p=racer('Flocke');
    const track=courseTrack(level,'short');
    if(kind==='eagle'){
@@ -24,21 +24,40 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
    await context.addInitScript(({saved,view})=>{
     localStorage.setItem('rennen4m3:current',JSON.stringify(saved));
     localStorage.setItem('rennen4m3:view',JSON.stringify(view));
+    // Record visible canvas text and the two effect paints without changing
+    // motion, timing or the saved game.
+    const cues=window.__rescueCues={text:[],ring:false,drops:false};
+    const draw=CanvasRenderingContext2D.prototype.fillText,stroke=CanvasRenderingContext2D.prototype.stroke;
+    CanvasRenderingContext2D.prototype.fillText=function(t,...a){
+     if(this.canvas.id==='scene'&&t!=='START'&&!cues.text.includes(t))cues.text.push(t);
+     return draw.call(this,t,...a);
+    };
+    CanvasRenderingContext2D.prototype.stroke=function(...a){
+     if(this.canvas.id==='scene'){
+      if(this.strokeStyle==='#ff8051')cues.ring=true;
+      if(this.strokeStyle==='#17678a')cues.drops=true;
+     }
+     return stroke.apply(this,a);
+    };
    },{saved,view});
    const page=await context.newPage(),errors=[];
    page.on('pageerror',err=>errors.push(err.message));
-   await page.goto(origin+(offline?'/download':'')+'/hamsterrennen.html?lang=de');
+   await page.goto(origin+(offline?'/download':'')+'/hamsterrennen.html?lang='+lang);
    await page.locator('#resume').click();
    if(kind==='water')await page.keyboard.press('ArrowRight');
-   await page.waitForFunction(kind=>{
+   await page.waitForFunction(({kind,lang})=>{
     const text=document.querySelector('#runners small')?.textContent||'';
-    return kind==='water'?text.includes('Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
-   },kind);
+    return kind==='water'?text.includes(lang==='en'?'Climbing back onto the bank':'Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
+   },{kind,lang});
    const max=kind==='water'?p.x:0;
-   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham57-'+kind+'.png'});
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham58-'+kind+'-'+lang+'.png'});
    if(kind==='water'){
-    await page.waitForFunction(()=>document.querySelector('#runners small')?.textContent.includes('Schüttelt sich trocken'));
-    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham57-drying.png'});
+    await page.waitForFunction(lang=>document.querySelector('#runners small')?.textContent.includes(lang==='en'?'Shaking dry':'Schüttelt sich trocken'),lang);
+    const cues=await page.evaluate(()=>window.__rescueCues);
+    assert.ok(cues.ring&&cues.drops,'life ring and spray were painted');
+    assert.ok(cues.text.includes(lang==='en'?'Help, help!':'Hilfe, Hilfe!'));
+    assert.ok(cues.text.includes(lang==='en'?'Please never put me in water!':'Bitte setz mich nie ins Wasser!'));
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham58-drying-'+lang+'.png'});
    }
    await page.waitForFunction(max=>{
     const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];
