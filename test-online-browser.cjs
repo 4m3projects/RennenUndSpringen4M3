@@ -8,6 +8,7 @@ const remote='https://api.game4m3.net/';
 const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
 let holdHostPoll=false,releaseHostPoll=null,blockRepeat=false,blockedRepeats=0;
+const hostOnly=process.env.HAMSTER_TEST_SERIES==='1',firstCourse=hostOnly?15:0;
 const oldRoomActive=process.env.HAMSTER_TEST_SAVED_ACTIVE==='1';let oldAbortAttempts=0;
 const offlineWithdrawal=process.env.HAMSTER_TEST_OFFLINE_LEAVE==='1';let blockWithdrawal=false,blockedWithdrawals=0;
 async function intercepted(route){
@@ -117,7 +118,12 @@ async function wait(pred,label,ms=35000){
  const h=await hostContext.newPage(),g=await guestContext.newPage(),j=await thirdContext.newPage(),w=await watchContext.newPage();
  for(const p of [h,g,j,w])p.on('pageerror',e=>errors.push(String(e)));
  await h.goto(pageUrl);assert.equal(calls.length,0);
- await h.selectOption('#mode','online');await h.locator('#setup-form button[type=submit]').click();
+ await h.selectOption('#mode','online');
+ if(hostOnly){
+  assert.ok(await h.locator('#course option[value="8"]').isDisabled(),'host may not choose a locked course');
+  await h.selectOption('#course',String(firstCourse));
+ }
+ await h.locator('#setup-form button[type=submit]').click();
  assert.equal(calls.length,0);await h.locator('#online-seats').selectOption('4');
  await h.locator('#online-name').fill('Test Host');
  const oldCard=h.locator('#online-saved-room');
@@ -170,13 +176,14 @@ async function wait(pred,label,ms=35000){
  await g.goto(origin+'/hamsterrennen.html?online-test=1'+new URL(scanned).hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
  if(process.env.HAMSTER_TEST_SERIES==='1'){
-  const high=JSON.parse(Buffer.from(hash.split('=')[1],'base64url').toString('utf8'));high[4][1]=3;
+  const high=JSON.parse(Buffer.from(hash.split('=')[1],'base64url').toString('utf8'));high[4][0]=9;high[4][1]=3;
   const lockedPage=await guestContext.newPage();
   await lockedPage.goto(origin+'/hamsterrennen.html?online-test=1#hamster-online='+Buffer.from(JSON.stringify(high)).toString('base64url'));
   await lockedPage.getByText('Diese Strecke hast du noch nicht freigeschaltet.',{exact:false}).waitFor();
   assert.ok(await lockedPage.locator('#online-connect').isDisabled());
-  assert.equal(calls.filter(c=>c.action==='join').length,0,'locked course is not joined');
+  assert.equal(calls.filter(c=>c.action==='join').length,0,'old rooms still use their original restriction');
   await lockedPage.close();
+  assert.ok(await g.locator('#online-connect').isEnabled(),'guest may join the new invitation despite local progression');
  }
 
  const start=h.getByRole('button',{name:'Jetzt starten',exact:true});
@@ -255,15 +262,16 @@ async function wait(pred,label,ms=35000){
   assert.match(await h.locator('#overlay-text').innerText(),/Runde 1/);
   assert.match(await g.locator('#overlay-text').innerText(),/Runde 1/);
   blockRepeat=false;
-  await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(0)),'same-course restart');
+  await wait(async()=>await g.evaluate(id=>window.__seriesTest.running(id),firstCourse),'same-course restart');
   await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden()&&await j.locator('#overlay').isHidden(),'round 2 countdown');
   await crossFinish();
   assert.match(await h.locator('#overlay-text').innerText(),/Runde 2/);
   await h.locator('#next-course').click();
-  assert.deepEqual(await h.locator('#online-next-level option').evaluateAll(options=>options.map(o=>o.value)),['0','1','2']);
-  await h.locator('#online-next-level').selectOption('2');
+  assert.deepEqual(await h.locator('#online-next-level option').evaluateAll(options=>options.map(o=>o.value)),['0','1','2','3','4','15','5','6','7']);
+  await h.locator('#online-next-level').selectOption('7');
   await h.locator('#dialog').getByRole('button',{name:'Rennen starten',exact:true}).click();
-  await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(2))&&await j.evaluate(()=>window.__seriesTest.running(2)),'all guests get changed level');
+  await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(7))&&await j.evaluate(()=>window.__seriesTest.running(7)),'all guests get changed level');
+  assert.ok(!messages.some(m=>m.data.startsWith('h1:["u"')),'guests do not share their progression');
   assert.equal(calls.filter(c=>c.action==='create').length,1);
   assert.equal(calls.filter(c=>c.action==='join').length,2);
   assert.equal(calls.filter(c=>c.action==='start').length,1);

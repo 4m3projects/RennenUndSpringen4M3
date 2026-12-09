@@ -108,7 +108,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   round:1, birdEdition:false, variedCourses:false, meadowEdition:false, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
+   round:1, birdEdition:false, variedCourses:false, hostChooses:false, meadowEdition:false, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -123,7 +123,7 @@
    d.profileLobby=lobby;
   }
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
-  d.readyQueued=s.readyQueued===true;d.meadowEdition=s.meadowEdition===true;d.birdEdition=s.birdEdition===true;d.variedCourses=s.variedCourses===true;
+  d.readyQueued=s.readyQueued===true;d.meadowEdition=s.meadowEdition===true;d.birdEdition=s.birdEdition===true;d.variedCourses=s.variedCourses===true;d.hostChooses=s.hostChooses===true;
   d.round=int(s.round,1,Number.MAX_SAFE_INTEGER)?s.round:1;
   const draft=s.roundDraft;
   if(localSeat===1&&draft?.round===d.round+1&&int(draft.round,2,Number.MAX_SAFE_INTEGER)&&time(draft.startAt)&&validConfig(draft.config))
@@ -166,7 +166,7 @@
   const ownCourseLimit=()=>courses.min(state?.levelLimit??courses.last,localCourseLimit());
   const allowed=(level,cap)=>courses.atMost(level,cap)&&(level!==courses.meadow||state?.meadowEdition===true);
   // A v56 (or unannounced) seat does not prove access above the first level.
-  const commonCourseLimit=()=>courses.min(ownCourseLimit(),...Array.from({length:Math.max(0,(state?.seats??1)-1)},(_,i)=>state.courseLimits[i+2]??0));
+  const commonCourseLimit=()=>state?.hostChooses?ownCourseLimit():courses.min(ownCourseLimit(),...Array.from({length:Math.max(0,(state?.seats??1)-1)},(_,i)=>state.courseLimits[i+2]??0));
   const prepareDirect=s=>{
    if(direct&&state?.profileLobby)direct.prepare({gameId:state.round===1?s.gameId:s.gameId+':'+state.round,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
   };
@@ -247,7 +247,7 @@
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
     canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), round:state?.round??1,
     courseLimit:s?.playerId===1?commonCourseLimit():ownCourseLimit(), courseLocked:!!(s?.playerId===1&&s.ready&&!state.startAt&&state.ready.length===state.seats-1&&!allowed(state.config.level,commonCourseLimit())),
-    meadowEdition:state?.meadowEdition===true, birdEdition:state?.birdEdition===true, variedCourses:state?.variedCourses===true, canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
+    meadowEdition:state?.meadowEdition===true, birdEdition:state?.birdEdition===true, variedCourses:state?.variedCourses===true, hostChooses:state?.hostChooses===true, canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
     departing:!!state?.departing, departureSent:!!(s&&state.departQueued&&state.receiptQueued&&!s.pending&&!s.ackPending), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
@@ -269,7 +269,7 @@
    if (event && seat(from) && from!==s.playerId) {
     const round=event.round??1;
     if(event.type==='multi'&&s.playerId===1&&!next.startAt&&from<=next.seats&&!next.multi.includes(from))next.multi.push(from);
-    if(event.type==='courseLimit'&&s.playerId===1&&from<=next.seats&&(!next.startAt||!Object.hasOwn(next.courseLimits,from))){
+    if(event.type==='courseLimit'&&!next.hostChooses&&s.playerId===1&&from<=next.seats&&(!next.startAt||!Object.hasOwn(next.courseLimits,from))){
      next.courseLimits[from]=event.level;
     }
     if(event.type==='depart'&&from>1&&from<=next.seats&&round<=next.round&&!next.departed.includes(from)){
@@ -284,7 +284,7 @@
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
     if (event.type==='start' && from===1 && s.ready &&
         (round===1?!next.startAt:round===next.round+1&&allResults()&&!next.departing) &&
-        event.seats===s.joined && event.seats>=s.playerId && (round===1||allowed(event.config.level,ownCourseLimit())) &&
+        event.seats===s.joined && event.seats>=s.playerId && (round===1||next.hostChooses||allowed(event.config.level,ownCourseLimit())) &&
         (!next.profileLobby||(event.seats===next.seats&&(round>1||sameConfig(event.config,next.config)))) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
      const restarted=round>1;
@@ -344,7 +344,7 @@
      else if(s.playerId===1&&state.earlyLocked&&rosterReady(s))sendStart();
      else if(s.playerId!==1&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent)){
       if(!state.multiQueued){queue({type:'multi'},{...state,multiQueued:true});await sendPending();}
-      if(!state.limitQueued){queue({type:'courseLimit',level:ownCourseLimit()},{...state,limitQueued:true});await sendPending();}
+      if(!state.hostChooses&&!state.limitQueued){queue({type:'courseLimit',level:ownCourseLimit()},{...state,limitQueued:true});await sendPending();}
       if(!state.readyQueued)queue({type:'ready'},{...state,readyQueued:true});
      }
      else if(state.localResult&&!state.resultQueued)
@@ -391,7 +391,7 @@
    create(seats, config, selectedProfile) {
     if(!int(seats,2,8)||!validConfig(config))throw Error('race_invalid_config');
     if(!courses.atMost(config.level,localCourseLimit()))throw Error('race_course_locked');
-    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();next.meadowEdition=true;next.birdEdition=true;next.variedCourses=true;
+    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();next.meadowEdition=true;next.birdEdition=true;next.variedCourses=true;next.hostChooses=!!roomProfiles;
     if(roomProfiles)next.profileLobby=roomProfiles.host(seats,selectedProfile);
     return enter('create',[seats,next]);
    },
@@ -406,8 +406,9 @@
      const [,level,length,difficulty]=invite.rules;
      const config={level,length,difficulty};
      if(!validConfig(config))throw Error('race_invalid_config');
-     if(!courses.atMost(level,localCourseLimit()))throw Error('race_course_locked');
-     next={...initial(lobby.seatCount,config),profileLobby:lobby,meadowEdition:roomProfiles.meadowRules(invite),birdEdition:roomProfiles.sharperBirds(invite),variedCourses:roomProfiles.variedCourses(invite),levelLimit:localCourseLimit()};
+     const hostChooses=roomProfiles.hostChooses(invite);
+     if(!hostChooses&&!courses.atMost(level,localCourseLimit()))throw Error('race_course_locked');
+     next={...initial(lobby.seatCount,config),profileLobby:lobby,meadowEdition:roomProfiles.meadowRules(invite),birdEdition:roomProfiles.sharperBirds(invite),variedCourses:roomProfiles.variedCourses(invite),hostChooses,levelLimit:hostChooses?null:localCourseLimit()};
     }
     return enter('join',[gameId,joinKey,next]);
    },
@@ -418,7 +419,7 @@
    },
    invitationLink(page){
     const s=active?session():null;
-    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page,state.meadowEdition,state.birdEdition,state.variedCourses):null;
+    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page,state.meadowEdition,state.birdEdition,state.variedCourses,state.hostChooses):null;
    },
    start(){
     assertIdle();
