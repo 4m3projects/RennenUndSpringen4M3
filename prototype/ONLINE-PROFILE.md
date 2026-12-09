@@ -10,6 +10,8 @@ Hamsterrennen nutzt Game4M3 für geschlossene Räume mit zwei bis acht Plätzen.
 
 ## Zuschauen
 
+In der Online-Lobby zeigt die Spielleitung über „Einladung als QR-Code zeigen“ den Beitrittslink als QR-Code. Er wird mit dem vorhandenen lokalen QR-Encoder erzeugt; der Einladungslink wird dafür nicht an einen weiteren Dienst gesendet. Das zweite Gerät öffnet die gescannte URL und bestätigt den Beitritt. Der getrennte Zuschauer-QR-Code kann nicht zum Beitritt verwendet werden.
+
 Im Einladungsdialog wählt die Spielleitung „Zuschauen erlauben“ und erzeugt einen getrennten Zuschauerlink mit QR-Code. Zuschauer verbinden sich erst durch „Jetzt zuschauen“ mit dem Relay, belegen keinen Platz und können nichts am Rennen ändern. Die Darstellung zeigt leicht verzögert nur nummerierte Starter, Positionen und Felder zum Ergebnis. Keine Namen, Profilbilder, Bestzeiten, Pflegewerte oder Eingaben.
 
 Die Spielleitung sendet einen kompakten und mit einem separaten, zufälligen Schlüssel verschlüsselten Stand. Der eigene Schlüssel und die Berechtigung zum Zuschauen stehen nur im bewusst geteilten Fragment; die Ansichtsseite entfernt es vor dem ersten Aufruf. Sie wertet nur die verschlüsselte Darstellung aus, nicht die Spielnachrichten in der Serverantwort. Profile sind unabhängig mit dem Schlüssel des Spielerlinks verschlüsselt. Ein einmal ausgegebener Zuschauerlink bleibt bis zum Ende, Abbruch oder Ablauf gültig. Kein widerrufbarer Einzelzugang. Die Offline-Fassung enthält den Zuschauermodus nicht.

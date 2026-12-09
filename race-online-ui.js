@@ -22,6 +22,10 @@ const HamsterOnlineUI=(()=>{
   watchTitle:['Zuschauerlink','Spectator link'],watchCopy:['Link kopieren','Copy link'],watchNote:['Wer den Link erhält, kann das Rennen leicht verzögert verfolgen, aber nicht mitspielen. Namen und Profilbilder werden nicht gezeigt. Der Link bleibt bis zum Schließen oder Ablauf des Raums gültig.','People with the link can watch the race with a slight delay, but cannot take part. Names and profile pictures are not shown. The link stays valid until the room closes or expires.'],
   watchShare:['Teile den Zuschauerlink nur mit Personen, die zuschauen dürfen.','Only share the spectator link with people you want to let watch.'],
   watchFailed:['Der Zuschauerlink ist gerade nicht verfügbar.','The spectator link is currently unavailable.'],
+  showInviteQr:['Einladung als QR-Code zeigen','Show invitation QR code'],
+  hideInviteQr:['Einladungs-QR-Code ausblenden','Hide invitation QR code'],
+  inviteQr:['Beitritts-QR-Code für dieses Online-Rennen','QR code to join this online race'],
+  inviteQrHint:['Mit der Kamera auf dem zweiten Gerät scannen. Danach „Online beitreten“ wählen.','Scan with the camera on the other device, then select “Join online”.'],
   qr:['QR-Code','QR code'],qrFailed:['QR-Code konnte nicht angezeigt werden. Kopiere stattdessen den Link.','The QR code could not be displayed. Copy the link instead.'],
   leave:['Rennen verlassen','Leave race'],abort:['Raum für alle schließen','Close room for everyone'],
   leaveAsk:['Wenn du gehst, bleibt dein Platz belegt. Ein angefangener Lauf wird als ausgeschieden gewertet.','If you leave, your seat stays occupied. A run that has already started counts as withdrawn.'],
@@ -86,7 +90,7 @@ const HamsterOnlineUI=(()=>{
   const available=()=>!!saved();
   const ends=()=>view?.allResults||ended;
   const person=seat=>{const p=view?.profiles?.[seat];return {name:p?.name||S('player')+' '+seat,figure:p?.figure||''};};
-  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','62');u.searchParams.set('lang',h.lang());return u.href;};
+  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','66');u.searchParams.set('lang',h.lang());return u.href;};
   const notice=()=>{const a=el('a',S('privacy'));a.href=Game4M3Invite.privacyUrl(h.lang());a.target='_blank';a.rel='noopener noreferrer';return a;};
   const btn=(label,fn,primary=false)=>{const b=el('button',S(label),primary?'primary':null);b.type='button';b.onclick=fn;return b;};
   const describe=c=>c?h.describe(c):'';
@@ -97,11 +101,11 @@ const HamsterOnlineUI=(()=>{
   function open(kind='entry'){
    openKind=kind;dialogRefs=null;h.dialog();
   }
-  function renderWatchQr(raw,target){
+  function renderQr(raw,target,label){
    try{
     const matrix=globalThis.VierQr.matrix(raw),size=matrix.length+8;
     const node=(name,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
-    const svg=node('svg',{viewBox:'0 0 '+size+' '+size,role:'img','aria-label':S('qr'),'shape-rendering':'crispEdges'});
+    const svg=node('svg',{viewBox:'0 0 '+size+' '+size,role:'img','aria-label':label,'shape-rendering':'crispEdges'});
     const commands=[];matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)commands.push('M'+(x+4)+' '+(y+4)+'h1v1h-1z');}));
     svg.append(node('rect',{width:size,height:size,fill:'#fff'}),node('path',{d:commands.join(''),fill:'#000'}));target.append(svg);
    }catch{target.append(el('p',S('qrFailed')));}
@@ -138,9 +142,9 @@ const HamsterOnlineUI=(()=>{
    if(kind==='watch-link'){
     title.textContent=S('watchTitle');
     const label=el('label',S('watchTitle')),input=el('input');input.type='url';input.readOnly=true;input.value=watchLink;label.append(input);
-    const status=el('p'),box=el('div',null,'game4m3-watch-qr');status.setAttribute('role','status');
+    const status=el('p'),box=el('div',null,'game4m3-room-qr');status.setAttribute('role','status');
     m.append(el('p',S('watchShare')),label,btn('watchCopy',async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent=S('copied');}catch{input.focus();input.select();}},true),box,status,btn('back',()=>open('room')));
-    renderWatchQr(input.value,box);return;
+    renderQr(input.value,box,S('qr'));return;
    }
    if(kind==='course'){
     title.textContent=S('courseTitle');
@@ -164,6 +168,20 @@ const HamsterOnlineUI=(()=>{
     let controls=null;
     if(view.seat===1){
      const label=el('label',S('invite')),input=el('input');input.type='text';input.readOnly=true;input.value=controller.invitationLink(page());label.append(input);
+     const inviteBox=el('section',null,'race-invite-qr');
+     inviteBox.id='online-invite-qr';inviteBox.hidden=true;
+     const qr=btn('showInviteQr',()=>{
+      const show=inviteBox.hidden;
+      if(show&&!inviteBox.firstChild){
+       const code=el('div',null,'game4m3-room-qr');
+       renderQr(input.value,code,S('inviteQr'));
+       inviteBox.append(code,el('p',S('inviteQrHint')));
+      }
+      inviteBox.hidden=!show;qr.setAttribute('aria-expanded',String(show));
+      qr.textContent=S(show?'hideInviteQr':'showInviteQr');
+     },true);
+     qr.setAttribute('aria-expanded','false');qr.setAttribute('aria-controls',inviteBox.id);
+     m.prepend(qr,inviteBox);
      const copy=btn('copy',async()=>{try{await navigator.clipboard.writeText(input.value);status.dataset.copied='yes';status.textContent=S('copied');}catch{input.focus();input.select();}});
      const actions=el('div',null,'actions');actions.append(copy);
      if(navigator.share)actions.append(btn('send',()=>navigator.share({title:S('title'),url:input.value}).catch(()=>{})));

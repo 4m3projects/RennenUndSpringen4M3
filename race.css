@@ -328,7 +328,13 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 .online-seats {padding:0;list-style:none}
 .online-seats li,.race-compare strong,#duel-rank-list strong {display:flex;align-items:center;gap:.35rem}
 .race-compare .profile-avatar,#duel-rank-list .profile-avatar,.online-seats .profile-avatar {width:1.5rem;height:1.5rem;flex:none}
-.game4m3-watch-qr{width:min(100%,290px);margin:12px auto;background:#fff}.game4m3-watch-qr svg{display:block;width:100%;height:auto}.race-lobby-early{color:var(--muted)}
+.game4m3-room-qr{width:min(100%,290px);margin:12px auto;background:#fff}.game4m3-room-qr svg{display:block;width:100%;height:auto}.race-lobby-early{color:var(--muted)}
+#modal > button[aria-controls="online-invite-qr"]{min-height:44px;margin-bottom:.6rem}
+.race-invite-qr p{font-size:.92rem;margin:.5rem 0 .85rem}
+.race-invite-qr .game4m3-room-qr{width:min(100%,328px);margin:.4rem auto}
+@media (orientation:landscape) and (max-height:450px){
+ .race-invite-qr .game4m3-room-qr{width:min(100%,max(148px,calc(100dvh - 168px)))}
+}
 /* Narrow portrait: keep the track usable, even with browser chrome or larger text. */
 @media (orientation:portrait) and (max-width:480px){
  #game[data-race-focus] .game-head{min-width:0;gap:4px}

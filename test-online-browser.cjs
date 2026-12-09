@@ -140,7 +140,34 @@ async function wait(pred,label,ms=35000){
  const il=h.locator('#modal input[readonly]');await il.waitFor();const link=await il.inputValue();
  assert.deepEqual(calls.slice(0,oldRoomActive?4:2).map(d=>d.action),oldRoomActive?['poll','abort','abort','create']:['poll','create']);
  const hash=new URL(link).hash;assert.match(hash,/#hamster-online=/);
- await g.goto(origin+'/hamsterrennen.html?online-test=1'+hash);
+ const qrToggle=h.locator('button[aria-controls=online-invite-qr]');
+ assert.equal(await qrToggle.innerText(),'Einladung als QR-Code zeigen');
+ const qr=h.getByRole('img',{name:'Beitritts-QR-Code für dieses Online-Rennen'});
+ assert.equal(await qr.count(),0,'only generate the QR when the host requests it');
+ let scanned=link;
+ await qrToggle.click();
+ assert.ok(await qr.isVisible());
+ assert.equal(await qrToggle.getAttribute('aria-expanded'),'true');
+ const matrix=require('./online/qr-code.js').matrix(link);
+ const path=matrix.flatMap((row,y)=>Array.from(row,(v,x)=>v?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join('');
+ assert.equal(await qr.locator('path').getAttribute('d'),path,'QR encodes exactly the player invitation, not the spectator link');
+ for(const [width,height,file] of [[1366,768,'desktop'],[320,480,'portrait'],[480,320,'landscape']]){
+  await h.setViewportSize({width,height});
+  const box=await qr.boundingBox();
+  assert.ok(box.width>=140&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=height,'entire QR fits '+file+' '+JSON.stringify(box));
+  if(process.env.HAMSTER_QR_TEST_PNG){
+   const png=process.env.HAMSTER_QR_TEST_PNG+'/'+file+'.png';
+   await qr.screenshot({path:png});
+   const decoded=require('node:child_process').execFileSync('python',['-c','from PIL import Image; import sys, zxingcpp; r=zxingcpp.read_barcode(Image.open(sys.argv[1])); print(r.text if r else "")',png],{encoding:'utf8'}).trim();
+   assert.equal(decoded,link,'an independent decoder reads this rendered QR on '+file);
+   scanned=decoded;
+  }
+ }
+ await h.setViewportSize({width:1366,height:768});
+ await qrToggle.click();
+ assert.equal(await qrToggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await qr.isVisible(),false);
+ await g.goto(origin+'/hamsterrennen.html?online-test=1'+new URL(scanned).hash);
  assert.ok(!new URL(g.url()).hash);assert.equal(calls.filter(c=>c.action==='join').length,0);
  if(process.env.HAMSTER_TEST_SERIES==='1'){
   const high=JSON.parse(Buffer.from(hash.split('=')[1],'base64url').toString('utf8'));high[4][1]=3;
