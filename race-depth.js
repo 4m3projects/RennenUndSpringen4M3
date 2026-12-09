@@ -33,13 +33,63 @@ const RaceDepth=(()=>{
    return out.map(p=>project(...p));
   }
   const eye=[anchor-distance*sx*cp,z-distance*cx*cp,distance*sp];
-  Object.assign(project,{clip,eye,depth,near});
+  Object.assign(project,{clip,eye,depth,near,width:w,height:h});
   const extent=w/scale*2.35+200;
   return {project,depth,near,scale,width:w,height:h,scaleAt:(x,d,y=0)=>focal/Math.max(near,depth(x,d,y)),eye,
    left:anchor-extent,right:anchor+extent,horizon:y0-focal*Math.tan(pitch)};
  }
  const projected=(sc,p)=>sc.clip?sc.clip(p):p.map(v=>sc(...v));
- const worldPoly=(c,sc,p,col,stroke,width)=>polygon(c,projected(sc,p),col,stroke,width);
+ // A box that projects entirely outside the canvas cannot leave a pixel.
+ // Corners behind the eye keep the object, so near-plane clipping is unchanged.
+ function offscreen(sc,x0,x1,z0,z1,y0,y1,margin=6){
+  if(!sc.width||!sc.depth)return false;
+  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+  for(const x of [x0,x1])for(const z of [z0,z1])for(const y of [y0,y1]){
+   if(sc.depth(x,z,y)<sc.near)return false;
+   const [px,py]=sc(x,z,y);
+   if(px<l)l=px;if(px>r)r=px;if(py<t)t=py;if(py>b)b=py;
+  }
+  return r<-margin||l>sc.width+margin||b<-margin||t>sc.height+margin;
+ }
+ const winding=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j][0]-p[i][0])*(p[j][1]+p[i][1]);return a<0?-1:1;};
+ // Neighbouring faces in paint order that share a colour and turn the same
+ // way become one path: identical result, far fewer fill and stroke calls.
+ function paintFaces(c,faces,width){
+  for(let i=0;i<faces.length;){
+   const col=faces[i].col,turn=faces[i].turn;
+   c.beginPath();
+   for(;i<faces.length&&faces[i].col===col&&faces[i].turn===turn;i++){
+    const pts=width?grow(faces[i].points,width/2):faces[i].points;
+    c.moveTo(pts[0][0],pts[0][1]);
+    for(let k=1;k<pts.length;k++)c.lineTo(pts[k][0],pts[k][1]);
+    c.closePath();
+   }
+   c.fillStyle=col;c.fill();
+  }
+ }
+ // A same-coloured outline only closes the hairline seams between facets.
+ // Filling the facet pushed out by half that line width covers the same
+ // pixels with one fill instead of a fill and a much costlier stroke.
+ function grow(points,d){
+  const p=points.filter((q,i)=>{const r=points[(i+points.length-1)%points.length];return Math.abs(q[0]-r[0])+Math.abs(q[1]-r[1])>1e-6;});
+  const n=p.length;if(n<3)return points;
+  let cx=0,cy=0;for(const [x,y] of p){cx+=x;cy+=y;}cx/=n;cy/=n;
+  const normals=p.map((q,i)=>{
+   const r=p[(i+1)%n],ex=r[0]-q[0],ey=r[1]-q[1],len=Math.hypot(ex,ey);
+   let nx=ey/len,ny=-ex/len;
+   if(nx*((q[0]+r[0])*.5-cx)+ny*((q[1]+r[1])*.5-cy)<0){nx=-nx;ny=-ny;}
+   return [nx,ny];
+  });
+  return p.map((q,i)=>{
+   const [ax,ay]=normals[(i+n-1)%n],[bx,by]=normals[i],k=d/Math.max(.25,1+ax*bx+ay*by);
+   return [q[0]+(ax+bx)*k,q[1]+(ay+by)*k];
+  });
+ }
+ function worldPoly(c,sc,p,col,stroke,width=1){
+  const points=projected(sc,p);
+  if(stroke&&stroke===col&&points.length>2)polygon(c,grow(points,width/2),col);
+  else polygon(c,points,col,stroke,width);
+ }
  const boxFace=(c,sc,p,col,stroke)=>worldPoly(c,sc,p,col,stroke,.9);
  function worldLine(c,sc,col,width,...points){
   if(points.length<2)return;
@@ -71,14 +121,15 @@ const RaceDepth=(()=>{
   const floor=c.createLinearGradient(0,h*.36,0,h);
   floor.addColorStop(0,night?'#3f5b5f':b.near);
   floor.addColorStop(1,night?'#212e38':'#4d6549');
-  const extent=d-a;
-  quad(a,d,-Math.max(2200,extent),Math.max(2200,extent),-60,floor);
+  const extent=d-a,eyeSide=cam.eye[1]<front?front:cam.eye[1]>back?back:null;
+  // Seen from the front, the bank wall, the track and the raised field hide
+  // every part of the low floor behind the front edge: skip that fill area.
+  quad(a,d,-Math.max(2200,extent),eyeSide===front?front:Math.max(2200,extent),-60,floor);
   const field=c.createLinearGradient(0,Math.max(0,cam.horizon-18),0,h*.88);
   field.addColorStop(0,night?'#526976':'#b0c7a2');
   field.addColorStop(.64,night?'#49645d':'#94ad70');
   field.addColorStop(1,night?'#37564f':b.grass);
   quad(a,d,back,Math.max(2200,extent),-5,field);
-  const eyeSide=cam.eye[1]<front?front:cam.eye[1]>back?back:null;
   if(eyeSide!==null){
    worldPoly(c,sc,[[a,eyeSide,0],[d,eyeSide,0],[d,eyeSide,-60],[a,eyeSide,-60]],b.dirt[1],b.dirt[2]);
    for(let i=1;i<=3;i++)worldLine(c,sc,['#f0c28364','#3c261944','#f0c28333'][i-1],1.3,[a,eyeSide,-i*14],[d,eyeSide,-i*14]);
@@ -91,16 +142,30 @@ const RaceDepth=(()=>{
   quad(a,d,-24,multiplayer?77:49,0,b.sand,b.dirt[0]);
   quad(a,d,-21,multiplayer?74:46,.3,night?'#cab7a560':'#fff0c24f');
   for(const z of multiplayer?[0,44]:[0])quad(a,d,z-9,z+11,.5,night?'#dfcab326':'#fff6d134');
+  // Pebbles share one path and grass blades one path per colour and width
+  // step: the same marks with a few draw calls instead of hundreds.
+  const blades=new Map;
+  c.beginPath();
   for(let i=Math.floor(a/37);i<=d/37;i++){
-   const x=i*37+Math.abs(i*19%14),q=cam.scaleAt(x,10);
+   const x=i*37+Math.abs(i*19%14),width=Math.round(Math.max(.7,cam.scaleAt(x,10)*1.1)*20)/20;
    for(const z of [-55,-22,35,81]){
     const [px,py]=sc(x+((i*i+17)%19),z,.5);
     if(cam.depth(x,z,.5)<cam.near||px<-10||px>w+10||py>h+8)continue;
-    polygon(c,[sc(x,z,.5),sc(x+6,z+3,.5),sc(x+10,z+1,.5),sc(x+6,z-2,.5)],night?'#bac0a45c':'#f8e6ab9a');
+    [[x,z],[x+6,z+3],[x+10,z+1],[x+6,z-2]].forEach(([u,v],k)=>{const [sx,sy]=sc(u,v,.5);k?c.lineTo(sx,sy):c.moveTo(sx,sy);});
+    c.closePath();
     if(z===-55||z===81)for(let k=0;k<3;k++){
-     line(c,k===1?b.bright:b.dark,Math.max(.7,q*1.1),sc(x+k*3,z+2,.5),sc(x+2+k*5,z+4,8+(i*i+k)%11));
+     const key=(k===1?b.bright:b.dark)+' '+width;
+     if(!blades.has(key))blades.set(key,[]);
+     blades.get(key).push(sc(x+k*3,z+2,.5),sc(x+2+k*5,z+4,8+(i*i+k)%11));
     }
    }
+  }
+  c.fillStyle=night?'#bac0a45c':'#f8e6ab9a';c.fill();
+  for(const [key,ends] of blades){
+   const [col,width]=key.split(' ');
+   c.beginPath();
+   for(let j=0;j<ends.length;j+=2){c.moveTo(...ends[j]);c.lineTo(...ends[j+1]);}
+   c.strokeStyle=col;c.lineWidth=+width;c.stroke();
   }
  }
  const treeBands=[[175,163],[281,188],[463,198],[733,219],[1040,246]];
@@ -172,14 +237,16 @@ const RaceDepth=(()=>{
     const ds=points.map(p=>cam.depth(...p)),allFront=ds.every(d=>d>=cam.near);
     const xy=allFront?points.map(p=>sc(...p)):null;
     const sorted=faces.map(({idx,color})=>({idx,color,depth:(ds[idx[0]]+ds[idx[1]]+ds[idx[2]])/3})).sort((a,b)=>b.depth-a.depth);
+    const visible=[];
     for(const {idx,color} of sorted){
-     if(!xy){worldPoly(c,sc,idx.map(i=>points[i]),color);continue;}
+     if(!xy){const part=projected(sc,idx.map(i=>points[i]));if(part.length>2)visible.push({points:part,col:color,turn:winding(part)});continue;}
      const [a,b,d]=idx.map(i=>xy[i]);
      // Back faces overlap the same crown. A short same-colour fill, with
      // projected vertices reused, avoids redrawing hidden surface detail.
      if((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])>.05)continue;
-     polygon(c,[a,b,d],color);
+     visible.push({points:[a,b,d],col:color,turn:-1});
     }
+    paintFaces(c,visible,0);
    }
   }
  }
@@ -203,6 +270,8 @@ const RaceDepth=(()=>{
   c.restore();
  }
  function crate(c,sc,a,b,h){
+  const mid=(a+b)*.5+14,spread=(b-a)*.64;
+  if(offscreen(sc,Math.min(a-2,mid-spread),Math.max(b+2,mid+spread),-34,77,0,h+3))return;
   blob(c,sc,(a+b)*.5+14,21,.2,(b-a)*.64,55,.34);
   box(c,sc,a,b,-22,68,0,h,['#805034','#b67e50','#eed0a2','#77503a']);
   const zside=(sc.eye?.[1]??-Infinity)<-22?-22.3:(sc.eye?.[1]??0)>68?68.3:null;
@@ -227,6 +296,7 @@ const RaceDepth=(()=>{
   return [[a,-76],[b,-76],[b,93],[b-w*.14,112],[b-w*.38,124],[a+w*.29,122],[a+w*.10,109],[a,93]];
  }
  function water(c,sc,a,b,elapsed){
+  if(offscreen(sc,a,b,-76,125,-60,17))return;
   const bank=streamOutline(a,b),w=b-a;
   const raised=bank.map(([x,z])=>[x,z,-3.1]);
   worldPoly(c,sc,raised,'#68aeb3','#527f6a',1);
@@ -245,6 +315,7 @@ const RaceDepth=(()=>{
   }
  }
  function raft(c,sc,x,z,w){
+  if(offscreen(sc,x-w*.6,x+w*.6+4,z-22,z+22,-6,3))return;
   blob(c,sc,x+4,z,-2,w*.56,21,.23,'24,66,74');
   box(c,sc,x-w/2,x+w/2,z-20,z+20,-5,1.5,['#785239','#9f6841','#e6b983','#77513a']);
   for(let i=1;i<5;i++){const a=x+w*(i/5-.5);line(c,'#95603a',1,sc(a,z-19,1.7),sc(a,z+19,1.7));}
@@ -256,7 +327,7 @@ const RaceDepth=(()=>{
   const radius=46,inside=radius-3.5,cy=48,front=z+(sc.eye?.[1]>z?21:-21),back=2*z-front;
   const pos=(n,d,r=radius)=>[x+Math.cos(n)*r,d,cy+Math.sin(n)*r];
   const ring=(d,r)=>Array.from({length:42},(_,j)=>pos(j*turn/42,d,r));
-  if(sc.depth&&sc.depth(x,z,cy)<sc.near+54)return;
+  if(sc.depth&&sc.depth(x,z,cy)<sc.near+54||offscreen(sc,x-56,x+68,z-35,z+35,-1,104))return;
   blob(c,sc,x+12,z,.2,55,33,.29);
   for(const a of [-28,21])box(c,sc,x+a,x+a+7,z-34,z+29,0,9,['#765840','#987651','#ba996e','#735a43']);
   box(c,sc,x-5,x+5,back-6,back+6,3,54,['#6d533e','#8e6e4e','#b28c64','#6b523d']);
@@ -338,9 +409,15 @@ const RaceDepth=(()=>{
  // The same mesh painter is used for characters and environment objects.
  function model(c,cam,transform,hand=1,shade=1,minHeight=-Infinity){
   const sc=cam.project,polys=[];
+  const place=(a,d,h,deform)=>(x,z,y)=>transform(...(deform?deform(x,z,y):[a+x,d+z,h+y]));
   function shape(a,d,h,rx,rz,ry,color,fine=false,marking=null,deform=null,mirror=1){
-   const {vertices,face}=unitMesh(fine?12:8,fine?8:6);
-   const coords=vertices.map(([x,z,y])=>transform(...(deform?deform(x*rx,z*rz,y*ry):[a+x*rx,d+z*rz,h+y*ry])));
+   // Fewer facets only where a part is a few pixels across on screen:
+   // toes, eye highlights and distant echoes look the same, but cost less.
+   const at=place(a,d,h,deform),mid=at(0,0,0);
+   const span=Math.max(...[[rx,0,0],[0,rz,0],[0,0,ry]].map(v=>{const p=at(...v);return Math.hypot(p[0]-mid[0],p[1]-mid[1],p[2]-mid[2]);}));
+   const pixels=span*cam.scaleAt(...mid);
+   const {vertices,face}=pixels<2.6?unitMesh(6,4):fine&&pixels>=7?unitMesh(12,8):unitMesh(8,6);
+   const coords=vertices.map(([x,z,y])=>at(x*rx,z*rz,y*ry));
    const depths=coords.map(v=>cam.depth(...v));
    const flat=coords.map(v=>sc(...v));
    for(const fit of face){
@@ -368,12 +445,12 @@ const RaceDepth=(()=>{
     const [dx,dz,dy]=normal.map((n,i)=>n-center[i]),len=Math.hypot(dx,dz,dy)||1;
     const light=shade*(.71+.36*Math.max(0,(-.30*dx-.40*dz+.86*dy)/len)+.07*Math.max(0,-dz/len));
     const surface=marking?marking(nx*rx/fit.length,nz*rz/fit.length,ny*ry/fit.length):color;
-    polys.push({points,col:lit(surface,light),depth:fit.reduce((sum,i)=>sum+depths[i],0)/fit.length});
+    polys.push({points,col:lit(surface,light),turn:winding(points),depth:fit.reduce((sum,i)=>sum+depths[i],0)/fit.length});
    }
   }
   return {shape,paint(){
    polys.sort((a,b)=>b.depth-a.depth);
-   for(const q of polys)polygon(c,q.points,q.col,q.col,.65);
+   paintFaces(c,polys,.65);
   }};
  }
  function bird(c,cam,{at,z,height,direction=1,time=0,dive=0,carrying=false,bank=0,reduced=false,owl=false}){
@@ -512,6 +589,7 @@ const RaceDepth=(()=>{
  }
  function tunnel(c,cam,a,b,z,hide=false){
   const sc=cam.project,depth=cam.depth;
+  if(offscreen(sc,a-21,b+21,z-19,z+19,hide?0:-64,18))return;
   const entry=(x,y)=>worldPoly(c,sc,Array.from({length:24},(_,j)=>{
    const u=j*turn/24;return [x+Math.cos(u)*(y?14:20),z+Math.sin(u)*(y?11:16),y?.5:1];
   }),y?'#261f22':hide?'#67924c':'#754e37');
@@ -565,6 +643,7 @@ const RaceDepth=(()=>{
  }
  function sand(c,cam,x,z){
   const sc=cam.project;
+  if(offscreen(sc,x-54,x+58,z-31,z+31,0,9))return;
   blob(c,sc,x+4,z,1.1,52,29,.28);
   const a=Array.from({length:20},(_,i)=>{const t=i*turn/20;return [x+50*Math.cos(t),z+27*Math.sin(t),2]});
   const b=a.map(([px,pz])=>[x+(px-x)*.91,z+(pz-z)*.88,7]);
@@ -586,6 +665,7 @@ const RaceDepth=(()=>{
  }
  function flax(c,cam,x,z,phase,eaten,reduced){
   const sc=cam.project,q=phase??0,{grip,chew}=flaxRig(q,reduced);
+  if(offscreen(sc,x-52,x+36,z-15,z+15,-2,100))return;
   const parts=[];
   for(let i=-1;i<=1;i++){
    const top=67+(i===0?13:0)+i*4;

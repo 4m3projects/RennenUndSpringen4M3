@@ -32,7 +32,8 @@ function wrap(x,m){return ((x%m)+m)%m;}
 function variation(n){return wrap((n*7919+n*n*10103)%1024,1024)/1024;}
 function terrainSky(w,h,camera,ground,isTop,b,night=false,perspective=false){
  if(isTop){rect(0,0,w,h,gradient(0,0,w,h,[[0,b.far],[.62,b.bright],[1,b.grass]]));return;}
- rect(0,0,w,h,gradient(0,0,0,h,[[0,b.sky[0]],[.44,b.sky[1]],[.82,b.sky[2]]]));
+ // The far hills cover everything below the ground line; paint sky only above.
+ rect(0,0,w,Math.min(h,Math.ceil(ground)+2),gradient(0,0,0,h,[[0,b.sky[0]],[.44,b.sky[1]],[.82,b.sky[2]]]));
  const sx=w*.80,sy=h*.2,glow=ctx.createRadialGradient(sx,sy,1,sx,sy,Math.min(w,h)*.40);
  if(night){
   glow.addColorStop(0,'#e1ebff84');glow.addColorStop(.4,'#a9c5e22e');glow.addColorStop(1,'#a9c5e200');rect(0,0,w,ground,glow);
