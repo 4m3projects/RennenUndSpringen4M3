@@ -199,16 +199,39 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
  border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#dialog[data-house] .dialog-body{width:min(100%,42rem);margin-inline:auto}
-.house-nav{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 0 7px;background:var(--card);border-bottom:1px solid var(--line);margin-bottom:7px}
-#modal .house-nav button{min-width:0;min-height:44px;margin:0;padding:4px 3px;white-space:normal}
-#modal .house-nav button[aria-current=page]{box-shadow:inset 0 -3px var(--accent,var(--solid));font-weight:780}
+#dialog[data-house] .dialog-body{width:min(100%,42rem);margin-inline:auto;flex:1;overflow:auto;overscroll-behavior:contain}
+#dialog[data-house] .dialog-head{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,22rem) 44px;grid-template-areas:"title actions close";
+ gap:4px 10px;padding:5px 10px;flex:none
+}
+#dialog[data-house] #modal-title{grid-area:title;line-height:1.16;overflow-wrap:anywhere}
+#dialog[data-house] #house-head-actions{grid-area:actions;min-width:0}
+#dialog[data-house] .dialog-head form{grid-area:close}
+#dialog[data-house] .house-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#dialog .house-nav button{min-width:0;min-height:44px;margin:0;padding:4px 3px;white-space:normal;font-size:.92rem}
+#dialog .house-nav button[aria-current=page]{box-shadow:inset 0 -3px var(--accent,var(--solid));font-weight:780}
+#dialog #house-dock{
+ position:relative;inset:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+ gap:5px;padding:5px 8px;align-items:center;flex:none;border-top:1px solid var(--line);box-shadow:0 -4px 14px #0001
+}
+#house-dock > button{grid-column:2;min-height:44px}
+#house-dock > button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
+.house-dock-note{grid-column:1;justify-self:end;text-align:end;line-height:1.17;font-size:.74rem;max-width:100%;overflow-wrap:anywhere}
+.house-dock-note:empty{visibility:hidden}
+@media(min-width:455px) and (max-width:650px){
+ #dialog[data-house] .dialog-head{grid-template-columns:minmax(0,1fr) minmax(0,14.3rem) 44px}
+ #dialog[data-house] #modal-title{font-size:.93rem}
+}
+@media(max-width:454px){
+ #dialog[data-house] .dialog-head{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"title close" "actions actions";gap:3px 6px}
+}
+.house-food-meta{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;margin-block:4px}
+.house-food-meta h3,.house-food-meta .house-points{margin:0}
 .house-food-menu{display:grid;gap:6px;margin-block:7px}
 .house-food{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--tile)}
 .house-food div{display:grid;gap:3px}
 #modal .house-food button{justify-self:start;min-height:44px;text-align:start;white-space:normal}
 .house-food small:empty{display:none}
-#dialog[data-house] .dialog-body{scroll-padding-top:64px}
 .house-scale-screen h3{margin:0 0 4px}
 .house-scale-screen p{margin-block:5px 8px}
 .house-scale-screen .house-feeds{margin-block:8px}
@@ -222,11 +245,8 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 
 .ration-status{font-weight:770;font-variant-numeric:tabular-nums;color:var(--fg)}
 .ration-status:empty{display:none}
-.care-gate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
+.care-gate{border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
 .care-gate p{margin:4px 0}
-.care-gate button{align-self:center}
-.care-gate button:disabled{opacity:1;background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
-@media(max-width:480px){.care-gate{grid-template-columns:1fr}.care-gate button{justify-self:start}}
 #andy-after{width:min(100%,30rem);display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #cfe5cc79;border-radius:10px;background:#1a3b33;font-size:.81rem;line-height:1.25;color:#effbf0}
 #andy-after img{border-radius:6px;flex:none}
 #andy-after p{margin:0}
@@ -718,7 +738,7 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 <p id="duel-turn" class="duel-turn" hidden></p><div class="board-wrap" id="race-board"><canvas id="scene" role="img"></canvas><div id="overlay" hidden><strong id="overlay-text" aria-live="polite"></strong><small id="finish-detail" role="status"></small><aside id="andy-after" hidden><img id="andy-after-portrait" alt="" width="34" height="34"><p><strong>Andy:</strong> <span id="andy-after-tip"></span></p></aside><section id="duel-rank" class="replay-panel" tabindex="0" aria-labelledby="duel-rank-title" hidden><h3 id="duel-rank-title" data-t="ranking"></h3><ol id="duel-rank-list"></ol></section><div id="finish-care" class="finish-care" hidden><span id="finish-tokens"></span><button id="after-care" data-t="afterCare"></button></div><div class="finish-actions"><button id="continue" class="primary" data-t="resume"></button><button id="pass-device" class="primary" data-t="startNextRunner" hidden></button><button id="next-course" class="primary" hidden data-t="nextCourse"></button><button id="again" data-t="again"></button><button id="finish-exit" hidden data-t="end"></button></div></div><div id="thumbstick" class="thumbstick" role="group" aria-describedby="stick-help" hidden><span class="stick-left" aria-hidden="true">‹</span><span class="stick-up" aria-hidden="true">⌃</span><span class="stick-down" aria-hidden="true">⌄</span><span class="stick-right" aria-hidden="true">›</span><span class="stick-knob" aria-hidden="true"></span></div><span id="stick-help" class="sr-only" data-t="stickHelp"></span><div id="camera-control" class="camera-control" role="group" hidden><button type="button" class="camera-pad" id="camera-pad" aria-describedby="camera-help"><svg aria-hidden="true" focusable="false" viewBox="0 0 56 56"><path d="M5 28h46M12 21l-7 7 7 7m32-14 7 7-7 7"/><path d="M20 17q8-5 16 0M20 39q8 5 16 0"/></svg><i aria-hidden="true"></i></button><button type="button" id="camera-reset" class="camera-reset" data-t="cameraShort"></button></div><span id="camera-help" class="sr-only" data-t="cameraHelp"></span><div id="race-confetti" aria-hidden="true"></div><div id="board-players" hidden><div id="board-you" class="board-player"><strong id="board-you-name"></strong><small id="race-points"></small><span id="point-note" role="status" hidden></span></div><div id="board-opponent" class="board-player" hidden><strong id="board-opponent-name"></strong><small id="race-points-opponent"></small><span id="point-note-opponent" role="status" hidden></span></div></div><div id="race-compare" class="race-compare" hidden></div><span id="count-go" hidden data-t="go" role="status"></span></div><progress id="progress" max="1" value="0"></progress>
 <div id="runners"></div><aside id="duel-spectator" class="replay-panel" hidden><div class="replay-head"><strong data-t="replay"></strong><label class="sr-only" for="replay-select" data-t="replayRunner"></label><select id="replay-select"></select></div><canvas id="replay-scene" role="img"></canvas><div class="replay-footer"><small data-t="replayHint"></small><small id="replay-status"></small></div></aside></section></main>
 <footer class="dock game-dock"><div class="dock-side dock-left"><a href="https://4m3projects.github.io/rennen-und-springen/" id="dockhome" data-app-link="./" aria-label="RennenUndSpringen4M3" title="RennenUndSpringen4M3">4M3</a><button id="settings" class="icon" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button><button id="download" class="icon" aria-label="Offline herunterladen" title="Offline herunterladen"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div><button type="button" class="dock-start" data-dock-start  hidden>Start</button><div class="dock-side dock-right"><button id="full" class="icon" data-i18n-dynamic aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button><button id="share" class="icon" aria-label="Teilen" title="Teilen"><svg viewBox="0 0 24 24"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button></div></footer>
-<dialog id="dialog" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></div><div class="dialog-body" id="modal"></div></dialog>
+<dialog id="dialog" aria-labelledby="modal-title"><header class="dialog-head" id="dialog-head"><h2 id="modal-title"></h2><div id="house-head-actions" hidden></div><form method="dialog"><button class="icon" id="close" aria-label="Schließen" autofocus>×</button></form></header><div class="dialog-body" id="modal"></div><footer id="house-dock" class="dock" hidden></footer></dialog>
 <script>
 /* Saved course IDs never change when a track is inserted into the menu. */
 const HamsterCourseOrder=(()=>{
@@ -3967,6 +3987,8 @@ const words={
 
 
 
+ houseReturn:['Zurück zur Spielauswahl','Back to race setup'],houseReturnRace:['Zurück zum Rennen','Back to the race'],
+ houseDockWeigh:['Erst wiegen','Weigh first'],houseDockFeed:['Erst füttern','Feed first'],houseDockRest:['Erst ausruhen','Rest first'],
  houseOverview:['Übersicht','Overview'],houseFeed:['Füttern','Feed'],houseCareNav:['Pflege','Care'],
  houseReadyTitle:['Rennen startklar','Ready to race'],houseBlockedTitle:['Rennen noch gesperrt','Race not ready yet'],
  nextWeigh:['Als Nächstes: Wiegen','Next: Weigh'],nextFeed:['Als Nächstes: Füttern','Next: Feed'],
@@ -5170,13 +5192,18 @@ function localNumber(n){return String(n).replace('.',lang==='de'?',':'.');}
 function openHouse(owner,fur,notice='',event,retry=null){
  houseOwner=owner;houseSelected=skinFor(fur);houseScreen='overview';houseNotice=notice;houseRetry=retry;
  retirementConfirm=false;openDialog('house',event);
- if(retry){const next=$('modal').querySelector('.house-nav .primary');next?.focus({preventScroll:true});}
+ if(retry){const next=$('house-head-actions').querySelector('.house-nav .primary');next?.focus({preventScroll:true});}
 }
 function renderDialog(k){
  disposeExample();disposeExample=()=>{};
  clearInterval(rationTicker);rationTicker=0;
  const m=$('modal'),openPanels=new Set(k==='house'&&dialogKey==='house'&&$('dialog').open?[...m.querySelectorAll('details[open]')].map(e=>e.id):[]);
- dialogKey=k;$('dialog').toggleAttribute('data-house',k==='house');m.replaceChildren();
+ const inHouse=k==='house',headActions=$('house-head-actions'),dock=$('house-dock');
+ dialogKey=k;$('dialog').toggleAttribute('data-house',inHouse);$('dialog-head').classList.toggle('bar',inHouse);
+ headActions.hidden=dock.hidden=!inHouse;
+ if(headActions.hasChildNodes())headActions.replaceChildren();
+ if(dock.hasChildNodes())dock.replaceChildren();
+ m.replaceChildren();
  if(k==='online'){online?.build(m,$('modal-title'));return;}
  $('modal-title').textContent=t(k);
  const p=s=>m.append(el('p',s));const button=(key,fn,primary=false)=>{const b=el('button',t(key),primary?'primary':null);b.onclick=fn;m.append(b);return b;}
@@ -5243,7 +5270,7 @@ function renderDialog(k){
   const {lowWeight,lowEnergy}=RaceCare.gate(state);
   const due=check.due,blocked=due||lowWeight||lowEnergy;
   const next=due?'scale':lowWeight||lowEnergy?'feed':null;
-  const nav=el('nav',null,'house-nav');nav.setAttribute('aria-label',t('houseCareNav'));m.append(nav);
+  const nav=el('nav',null,'house-nav');nav.setAttribute('aria-label',t('houseCareNav'));headActions.append(nav);
   const openPane=(screen,focusId)=>{
    houseScreen=screen;renderDialog('house');m.scrollTop=0;$(focusId)?.focus({preventScroll:true});
   };
@@ -5263,7 +5290,7 @@ function renderDialog(k){
   navButton('house-feed-open','houseFeed','feed',()=>openPane('feed','house-feed-open'));
 
   if(houseRetry){
-   const gate=el('section',null,'care-gate');m.append(gate);
+   const gate=el('section',null,'care-gate');gate.id='care-reason';m.append(gate);
    const detail=el('div');detail.setAttribute('role','status');
    detail.append(el('strong',t(blocked?'houseBlockedTitle':'houseReadyTitle')+' · '+houseRetry.name));
    if(due)detail.append(el('p',houseRetry.name+' '+t(check.races>=RaceCare.CHECK_AFTER_RACES?'checkRuns':'checkSuspect')));
@@ -5271,10 +5298,16 @@ function renderDialog(k){
    else if(lowEnergy)detail.append(el('p',houseRetry.name+' '+t('careTooTired')));
    if(blocked)detail.append(el('small',t(due?'nextWeigh':lowWeight?'nextFeed':'nextRest')));
    else detail.append(el('p',t('careReady')));
-   const resume=el('button',t('careGo'),'primary');resume.type='button';resume.id='care-continue';resume.disabled=blocked;
-   resume.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
-   gate.append(detail,resume);
+   gate.append(detail);
   }
+  const go=el('button',t(houseRetry?'careGo':focusRace()?'houseReturnRace':'houseReturn'),'primary');
+  go.type='button';go.id=houseRetry?'care-continue':'care-return';
+  const dockNote=el('small',houseRetry&&blocked?t(due?'houseDockWeigh':lowWeight?'houseDockFeed':'houseDockRest'):'','house-dock-note');
+  go.disabled=!!houseRetry&&blocked;
+  if(houseRetry)go.setAttribute('aria-describedby','care-reason');
+  go.onclick=()=>{const retry=houseRetry;houseRetry=null;$('dialog').close();retry?.run();};
+  dock.append(dockNote,go);
+
 
   if(houseScreen==='scale'){
    if(!available&&!retired){p(t('houseLockedCare'));return;}
@@ -5292,12 +5325,12 @@ function renderDialog(k){
   }
 
   if(houseScreen==='feed'){
-   m.append(el('h3',fur+' · '+t('houseFeed')));
-   if(retired){p(fur+' '+t('retireStory'));return;}
-   if(!available){p(t('houseLockedCare'));return;}
+   const heading=el('h3',fur+' · '+t('houseFeed'));
+   if(retired){m.append(heading);p(fur+' '+t('retireStory'));return;}
+   if(!available){m.append(heading);p(t('houseLockedCare'));return;}
    if(houseNotice){const message=el('p',houseNotice);message.setAttribute('role','status');m.append(message);}
-   const points=RaceCare.balance(h);
-   m.append(el('p',t('costBalance')+': '+points,'house-points'));
+   const points=RaceCare.balance(h),meta=el('div',null,'house-food-meta');
+   meta.append(heading,el('small',t('costBalance')+': '+points,'house-points'));m.append(meta);
    if(houseRetry&&due){p(t('weighBeforeFood'));return;}
    const menu=el('div',null,'house-food-menu'),options={};m.append(menu);
    const names={recovery:['recovery','foodRecoveryEffect'],basic:['giveFeed','foodBasicEffect'],mix:['mix','foodMixEffect'],greens:['greens','foodGreensEffect'],rest:['rest','foodRestEffect']};
