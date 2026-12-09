@@ -856,7 +856,7 @@ const words={
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
  raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
- cameraKeysLabel:['3D-Kamera: J links · L rechts','3D camera: J left · L right'],
+ cameraLeft:['Kamera links','Camera left'],cameraRight:['Kamera rechts','Camera right'],
  raceNativeFullscreen:['Browser-Vollbild wieder öffnen','Restore browser fullscreen'],
  stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
  sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
@@ -1226,6 +1226,10 @@ function translate(){
   group.lastElementChild.firstChild.textContent=t('runnerLabel');
  });
  updateReplayMenu(false);
+ for(const b of document.querySelectorAll('[data-camera-turn]')){
+  const left=b.dataset.cameraTurn==='left',key=left?'J':'L';
+  setButtonHint(b,t(left?'cameraLeft':'cameraRight')+' ('+key+')');
+ }
  for(const b of document.querySelectorAll('[data-drive]')){b.lastElementChild.textContent=t(b.dataset.drive);b.setAttribute('aria-label',`${players[Number(b.dataset.player)]?.name}: ${t(b.dataset.drive)}`);}
  viewButtons();
  $('camera-control').setAttribute('aria-label',t('cameraGroup'));setButtonHint($('camera-pad'),t('cameraPad'));setButtonHint($('camera-reset'),t('cameraReset'));
@@ -1304,7 +1308,7 @@ const cameraControl=$('camera-control'),cameraPad=$('camera-pad'),cameraCanvas=$
 const cameraSavedKey='camera-yaw';
 let cameraPointer=null,cameraX=0,savedCameraYaw=RaceDepth.cameraYaw(read(cameraSavedKey,0));
 let cameraOrbit={yaw:savedCameraYaw},cameraSwipe=null;
-const cameraKeys=new Set();
+const cameraKeys=new Set(),cameraButtons=new Map();
 const cameraDirections={KeyJ:-1,KeyL:1,ArrowLeft:-1,ArrowRight:1};
 function cameraAvailable(){return view==='3d'&&focusRace()&&!paused&&!players.every(terminal)&&!$('dialog').open&&!needsHandoff();}
 function rememberCamera(){
@@ -1324,7 +1328,17 @@ function releaseCameraSwipe(){
  if(touch&&cameraCanvas.hasPointerCapture?.(touch.id))cameraCanvas.releasePointerCapture(touch.id);
  rememberCamera();
 }
-function releaseCameraInput(){releaseCameraPointer();releaseCameraSwipe();cameraKeys.clear();}
+function releaseCameraButton(button){
+ const held=cameraButtons.get(button);
+ if(!held)return;
+ cameraButtons.delete(button);
+ if(button.hasPointerCapture?.(held.id))button.releasePointerCapture(held.id);
+ button.removeAttribute('data-held');rememberCamera();
+}
+function releaseCameraInput(){
+ releaseCameraPointer();releaseCameraSwipe();cameraKeys.clear();
+ for(const button of cameraButtons.keys())releaseCameraButton(button);
+}
 function setCameraYaw(value){
  const yaw=RaceDepth.cameraYaw(value);
  if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
@@ -1350,7 +1364,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])cameraCanv
 
 function syncCameraControl(){
  const show=cameraAvailable();
- if(!show&&(cameraPointer!==null||cameraSwipe||cameraKeys.size))releaseCameraInput();
+ if(!show&&(cameraPointer!==null||cameraSwipe||cameraKeys.size||cameraButtons.size))releaseCameraInput();
  cameraControl.hidden=!show;
 }
 function cameraMove(e){
@@ -1386,6 +1400,8 @@ function tickCamera(dt){
  if(!cameraAvailable()||cameraSwipe)return;
  let x=cameraX;
  for(const key of cameraKeys)x+=cameraDirections[key];
+ const now=performance.now();
+ for(const held of cameraButtons.values())if(now>=held.repeatAt)x+=held.dir;
  if(!x)return;
  setCameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
 }
@@ -1481,6 +1497,27 @@ function start(resume,restart=false){
  attemptRaceFullscreen();
  if((!resume||restart)&&!read(guideSeenKey(level),false))openGuide(level,true);
 }
+function makeCameraButton(dir){
+ const left=dir<0,key=left?'J':'L',label=left?'cameraLeft':'cameraRight';
+ const button=el('button',(left?'↶ ':'↷ ')+key,'camera-turn');
+ button.type='button';button.dataset.cameraTurn=left?'left':'right';
+ button.setAttribute('aria-keyshortcuts',key);
+ const caption=el('span',t(label));caption.dataset.t=label;button.append(caption);
+ const nudge=()=>{setCameraYaw(cameraOrbit.yaw+dir*.15);rememberCamera();};
+ button.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!cameraAvailable()||cameraButtons.has(button))return;
+  e.preventDefault();button.setPointerCapture(e.pointerId);
+  cameraButtons.set(button,{id:e.pointerId,dir,repeatAt:performance.now()+220});
+  button.setAttribute('data-held','');nudge();
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>{
+  if(cameraButtons.get(button)?.id===e.pointerId)releaseCameraButton(button);
+ });
+ // Keyboard and assistive-technology clicks activate the same step. A
+ // pointer click has already moved the camera on pointerdown.
+ button.addEventListener('click',e=>{if(e.detail===0&&cameraAvailable())nudge();});
+ return button;
+}
 function buildRunners(){
 ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
   if(duel&&index!==duel.turn)return;
@@ -1495,10 +1532,9 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
     for(const ev of ['keydown','keyup'])b.addEventListener(ev,e=>{if(!['Space','Enter'].includes(e.code))return;e.preventDefault();if(ev==='keydown'&&canControl()){if(!e.repeat)press(index,action,'button');}else inputs[index].delete(action+':button');b.toggleAttribute('data-held',ev==='keydown'&&canControl());});
     b.addEventListener('blur',()=>{inputs[index].delete(action+':button');if(![...inputs[index]].some(s=>s.startsWith(action+':')))delete b.dataset.held;});
     controls.append(b);
-   }box.append(controls);
-   if(index===(duel?.turn??0)){
-    const hint=el('small',t('cameraKeysLabel'),'camera-keys-label');hint.dataset.t='cameraKeysLabel';box.append(hint);
    }
+   if(index===(duel?.turn??0))controls.append(makeCameraButton(-1),makeCameraButton(1));
+   box.append(controls);
   }$('runners').append(box);ui[index]=stat;
  });
 }

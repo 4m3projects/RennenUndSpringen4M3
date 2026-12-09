@@ -103,64 +103,83 @@ const RaceDepth=(()=>{
    }
   }
  }
+ const treeBands=[[175,163],[281,188],[463,198],[733,219],[1040,246]];
+ // Cache world-space geometry; the camera still projects every visible tree
+ // from its real position. A bounded cache also handles long courses.
+ const forestCache=new Map;
+ function forestTree(row,i,night){
+  const key=(night?'n':'d')+row+':'+i;
+  if(forestCache.has(key))return forestCache.get(key);
+  const [depth,step]=treeBands[row],seed=Math.abs(i*47+row*131),z=depth+(seed*13%76)-35;
+  const x=i*step+seed*17%111+row*83,r=24+seed*23%25,height=r*(2.3+seed%9*.12);
+  const pines=seed%5<3,fog=row*.165,layers=[];
+  const haze=night?[84,104,111]:[165,185,158];
+  const mix=a=>a.map((v,k)=>Math.round(v+(haze[k]-v)*fog));
+  const green=mix(night?[53,86,75]:pines?[91,128,65]:[112,147,65]);
+  const bark=mix(night?[81,75,68]:[123,91,62]),trunk=lit(bark,1);
+  function cone(cx,cz,cy,rx,rz,rise,fall,color,rough,k,verts){
+   const points=Array.from({length:verts},(_,j)=>{
+    const a=turn*j/verts,k=rough?1+.13*Math.cos(seed+j*5):1;
+    return [cx+Math.cos(a)*rx*k,cz+Math.sin(a)*rz*k,cy+(rough?Math.sin(j*4+seed)*rise*.14:j%2?3:-2)];
+   });
+   points.push([cx+(rough?rx*.16:seed%5-2),cz+rz*.11,cy+rise]);
+   if(fall)points.push([cx-rx*.2,cz,cy-fall]);
+   const faces=[];
+   for(let j=0;j<verts;j++){
+    const u=j,v=(j+1)%verts,light=.72+.31*Math.max(0,Math.cos((j+.5)*turn/verts+.8))+.09*k;
+    faces.push({idx:[u,v,verts],color:lit(color,light*(rough?1.13:1))});
+    if(fall)faces.push({idx:[v,u,verts+1],color:lit(color,light*.87)});
+   }
+   layers.push({points,faces});
+  }
+  if(pines){
+   for(let k=0;k<(row<3?3:2);k++){
+    const radius=r*(1-k*.22);
+    cone(x,z,height*(.26+k*.19),radius,radius*.84,height*(.51-k*.047),0,green,false,k,row<2?8:5);
+   }
+  }else{
+   const light=mix(night?[60,99,87]:[129,162,69]);
+   cone(x+r*.16,z+r*.35,height*.74,r*.62,r*.51,height*.24,height*.16,light,true,0,row<2?7:5);
+   if(row<2)cone(x+r*.43,z+r*.13,height*.55,r*.54,r*.52,height*.20,height*.13,light,true,0,6);
+   cone(x-r*.22,z-r*.13,height*.62,r*.76,r*.65,height*.24,height*.16,green,true,0,row<2?7:5);
+  }
+  if(row===0&&seed%3===0)cone(x+r*.95,z-24,6,r*.36,9,10,7,green,true,0,5);
+  const tree={x,z,r,height,trunk,row,layers};
+  if(forestCache.size>=320)forestCache.delete(forestCache.keys().next().value);
+  forestCache.set(key,tree);
+  return tree;
+ }
  function forest(c,cam,w,b,night){
-  const sc=cam.project,a=cam.left,d=cam.right;
-  // Populate unequal depth bands with firs, round-crowned deciduous trees
-  // and low shrubs. Trees, unlike screen-space scenery, occlude one another
-  // in the actual distance order at either end of the camera sweep.
-  const forest=[];
-  for(const [row,[depth,step]] of [[175,163],[281,188],[463,198],[733,219],[1040,246]].entries()){
+  const sc=cam.project,a=cam.left,d=cam.right,visible=[];
+  for(const [row,[depth,step]] of treeBands.entries()){
    for(let i=Math.floor(a/step)-1;i<=d/step;i++){
-    const seed=Math.abs(i*47+row*131),z=depth+(seed*13%76)-35;
-    const x=i*step+seed*17%111+row*83,r=24+seed*23%25,height=r*(2.3+seed%9*.12),pt=sc(x,z,0);
-    if(cam.depth(x,z,0)<cam.near||pt[0]<-77||pt[0]>w+77)continue;
-    forest.push({x,z,r,height,seed,row,d:cam.depth(x,z,0)});
+    const seed=Math.abs(i*47+row*131),z=depth+(seed*13%76)-35,x=i*step+seed*17%111+row*83;
+    const dist=cam.depth(x,z,0);
+    if(dist<cam.near)continue;
+    const [px]=sc(x,z,0);
+    if(px>=-77&&px<=w+77)visible.push({tree:forestTree(row,i,night),dist});
    }
   }
-  forest.sort((x,y)=>y.d-x.d);
-  function crown(x,z,y,rx,rz,ry,color,seed){
-   const sides=7,vertices=Array.from({length:sides},(_,j)=>{
-    const a=turn*j/sides,k=1+.13*Math.cos(seed+j*5);
-    return [x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k,y+Math.sin(j*4+seed)*ry*.19];
-   }),top=[x+rx*.16,z+rz*.11,y+ry],bottom=[x-rx*.2,z,y-ry*.68];
-   const tris=[];
-   for(let j=0;j<sides;j++){
-    const u=vertices[j],v=vertices[(j+1)%sides],light=.70+.30*Math.max(0,Math.cos(j*turn/sides+.8));
-    for(const [tip,k] of [[top,1.19],[bottom,.88]])
-     tris.push({pts:[u,v,tip],col:lit(color,light*k),d:(cam.depth(...u)+cam.depth(...v)+cam.depth(...tip))/3});
+  visible.sort((a,b)=>b.dist-a.dist);
+  for(const {tree,dist} of visible){
+   const {x,z,r,height,trunk,row,layers}=tree;
+   if(row<3){
+    const points=Array.from({length:10},(_,i)=>[x+12+Math.cos(i*turn/10)*r*1.35,z+3+Math.sin(i*turn/10)*r*.69,-3.3]);
+    worldPoly(c,sc,points,'#28352538');
    }
-   tris.sort((a,b)=>b.d-a.d);
-   for(const {pts,col} of tris)worldPoly(c,sc,pts,col,col,.65);
-  }
-  for(const {x,z,r,height,seed,row} of forest){
-   if(row<3)blob(c,sc,x+12,z+3,-3.3,r*1.35,r*.70,.31);
-   const pines=seed%5<3,fog=row*.165;
-   const mix=(a,b)=>a.map((v,i)=>Math.round(v+(b[i]-v)*fog));
-   const haze=night?[84,104,111]:[165,185,158];
-   const green=mix(night?[53,86,75]:pines?[91,128,65]:[112,147,65],haze);
-   const bark=mix(night?[81,75,68]:[123,91,62],haze);
-   const tint=(rgb,k)=>lit(rgb,k);
-   box(c,sc,x-4,x+4,z-4,z+4,-4,height*.66,[tint(bark,.85),tint(bark,1),tint(bark,1.22)]);
-   if(!pines){
-    const twig=h=>worldLine(c,sc,tint(bark,1.06),Math.max(1,cam.scale*.95),[x,z,h],[x+r*.23,z+9,h+height*.18]);
-    twig(height*.31);
-    crown(x+r*.16,z+r*.35,height*.74,r*.62,r*.51,height*.24,mix(night?[60,99,87]:[129,162,69],haze),seed+3);
-    crown(x+r*.43,z+r*.13,height*.55,r*.54,r*.52,height*.20,mix(night?[60,95,80]:[123,151,72],haze),seed+2);
-    crown(x-r*.22,z-r*.13,height*.62,r*.76,r*.65,height*.24,green,seed);
-   }else{
-    for(let k=0;k<3;k++){
-     const y=height*(.26+k*.19),radius=r*(1-k*.22),tip=[x+(seed%5-2),z,y+height*(.51-k*.047)];
-     const base=Array.from({length:8},(_,j)=>[x+Math.cos(j*turn/8)*radius,z+Math.sin(j*turn/8)*radius*.84,y+(j%2?3:-2)]);
-     const sides=base.map((v,j)=>{const u=base[(j+1)%base.length];
-      return {points:[v,u,tip],depth:(cam.depth(...v)+cam.depth(...u))/2,color:tint(green,.74+.3*Math.max(0,Math.cos((j+.5)*turn/8+.8))+.09*k)};
-     }).sort((u,v)=>v.depth-u.depth);
-     for(const side of sides)worldPoly(c,sc,side.points,side.color,side.color,.55);
+   worldPoly(c,sc,[[x-4,z,-4],[x+4,z,-4],[x+3,z,height*.66],[x-3,z,height*.66]],trunk);
+   for(const {points,faces} of layers){
+    const ds=points.map(p=>cam.depth(...p)),allFront=ds.every(d=>d>=cam.near);
+    const xy=allFront?points.map(p=>sc(...p)):null;
+    const sorted=faces.map(({idx,color})=>({idx,color,depth:(ds[idx[0]]+ds[idx[1]]+ds[idx[2]])/3})).sort((a,b)=>b.depth-a.depth);
+    for(const {idx,color} of sorted){
+     if(!xy){worldPoly(c,sc,idx.map(i=>points[i]),color);continue;}
+     const [a,b,d]=idx.map(i=>xy[i]);
+     // Back faces overlap the same crown. A short same-colour fill, with
+     // projected vertices reused, avoids redrawing hidden surface detail.
+     if((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])>.05)continue;
+     polygon(c,[a,b,d],color);
     }
-   }
-   if(row===0&&seed%3===0){
-    const u=x+r*.95,v=z-24;
-    crown(u,v,4,r*.36,9,10,green.map(v=>Math.round(v*.91)),seed);
-    crown(u-7,v-2,7,r*.28,8,11,green.map(v=>Math.round(v*1.06)),seed+1);
    }
   }
  }
@@ -511,6 +530,39 @@ const RaceDepth=(()=>{
   }
   for(const x of hide?[a]:[a,b]){entry(x,0);entry(x,1);}
  }
+ // The two rolls have a short crouch and push, an arcing tumble with
+ // changing contact, and a visible landing. Reduced motion keeps a static pose.
+ function sandPose(progress,rolls=2,reduced=false){
+  if(reduced)return {roll:0,dx:0,dz:0,rise:3,kick:0};
+  const u=clamp(progress,0,1)*rolls,lap=Math.min(rolls-1,Math.floor(u)),q=u-lap,dir=lap%2?-1:1;
+  const smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
+  const turnAt=smooth((q-.11)/.66),wave=Math.sin(PI*turnAt);
+  const crouch=Math.sin(PI*clamp(q/.19,0,1))*(1-smooth(q/.19));
+  const settle=Math.sin(PI*clamp((q-.77)/.23,0,1));
+  return {roll:dir*turnAt*turn,dx:dir*9*wave,dz:dir*13*wave,rise:5+12*wave-5*crouch-2*settle,
+   kick:wave*Math.sin(q*turn*1.65)};
+ }
+ function sandSpray(c,cam,x,z,y,p,rolls,reduced){
+  const pos=sandPose(p,rolls,reduced),sc=cam.project;
+  const t=clamp(p,0,1)*rolls,lap=Math.floor(t),q=t-lap;
+  const color=['#a36937','#d29a49','#bc8036','#f2ca78'];
+  const emit=(u,branch)=>{
+   if(u<=0||u>=1)return;
+   const alpha=(1-u)*Math.min(u*8,1);
+   c.save();c.globalAlpha*=alpha;
+   for(let j=0;j<(reduced?6:15);j++){
+    const a=2.399963*j+(lap%2?PI:0)+branch,push=19+(j*13%35);
+    const px=x+pos.dx*.42+Math.cos(a)*(9+u*push),pz=z+pos.dz*.35+Math.sin(a)*(9+u*push*.72);
+    const h=y+4+(12+j*19%26)*4*u*(1-u),[sx,sy]=sc(px,pz,h),s=cam.scaleAt(px,pz,h);
+    const r=Math.max(.85,s*(1.9+j%4*.54)*(1-.24*u));
+    polygon(c,[[sx-1.2*r,sy],[sx-.4*r,sy-r],[sx+r,sy-.5*r],[sx+r*.8,sy+r*.56],[sx-.2*r,sy+r]],color[j%4],'#684321',Math.max(.7,s*.77));
+   }
+   c.restore();
+  };
+  if(reduced){emit(.50,-2);return;}
+  emit((q-.15)/.55,-.7);
+  emit((q-.61)/.39,1.4);
+ }
  function sand(c,cam,x,z){
   const sc=cam.project;
   blob(c,sc,x+4,z,1.1,52,29,.28);
@@ -598,16 +650,16 @@ const RaceDepth=(()=>{
   const climbing=!!ledge&&phase==='climb',pose=climbing?hamsterClimbPose(p,ledge,size,reduced):null;
   const moving=!climbing&&(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
-  const snack=hungry?flaxRig(amount,reduced):null,reach=snack?.reach??0;
+  const snack=hungry?flaxRig(amount,reduced):null,bath=sand?sandPose(amount,rolls,reduced):null,reach=snack?.reach??0;
   const lean=hungry?(.94-.19*snack.grip)*reach:out?.82:paddle?.095*hold:carry?-.29:climbing?pose.lean:p.drop>=0?-.22:moving?.045*gait:0;
-  const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:sand?5:0;
-  const roll=sand&&!reduced?amount*turn*rolls:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
+  const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:bath?.rise??0;
+  const roll=bath?bath.roll:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
   const cos=Math.cos(lean),sin=Math.sin(lean),cr=Math.cos(roll),sr=Math.sin(roll);
   // All poses, including the wet and carried ones, move solid world-space
   // volumes. The shadow, particles and UI never substitute a side sprite.
   const world=(a,d,h)=>{
    const dh=(h-17)*cr+d*sr, dz=d*cr-(h-17)*sr;
-   return [worldX+face*((a*cos-dh*sin+reach*5)*size-(pose?.back??0)),z+(dz+(dry?4*hold:0))*size,y+(17+a*sin+dh*cos+rise+reach*6)*size];
+   return [worldX+face*((a*cos-dh*sin+reach*5)*size-(pose?.back??0))+(bath?.dx??0),z+(dz+(dry?4*hold:0))*size+(bath?.dz??0),y+(17+a*sin+dh*cos+rise+reach*6)*size];
   };
   const hamsterModel=model(c,cam,world,face,paddle||out?.83:dry?.89:tunnel?.92:1,paddle||out?-3.2:-Infinity);
   const shape=hamsterModel.shape;
@@ -635,9 +687,9 @@ const RaceDepth=(()=>{
   else for(const side of [-1,1])for(const front of [false,true]){
    const swim=paddle||out||carry?Math.sin(amount*(carry?25:18)+side*1.9+(front?1.5:0))*(reduced?0:1):0;
    const stride=moving?hamsterStride(p.step||0,front,side):{x:front?15:-18,lift:0,reach:0};
-   const x=stride.x+swim*(front?9:-7)+(front?reach*11:0);
+   const x=stride.x+swim*(front?9:-7)+(front?reach*11:0)+(bath?.kick??0)*side*(front?7:-6);
    const d=side*(13+(paddle?4:0)+stride.lift*.15);
-   const footHeight=3.6+stride.lift-(moving?rise:0)+Math.max(0,swim*6)+(front?reach*9+(out?9:carry?-4:0):carry?-6:0);
+   const footHeight=3.6+stride.lift-(moving?rise:0)+Math.max(0,swim*6)+(front?reach*9+(out?9:carry?-4:0):carry?-6:0)+Math.abs(bath?.kick??0)*5;
    const hipX=front?13:-20,hipY=front?15:16;
    limb(hipX,side*10.8,hipY,x+(front?-2:1),d,footHeight+1.6,front?3.5:4.7,tint(base,cream,.46));
    shape(x,d,footHeight,front?5.8:7.7,4.35,3.55,feet);
@@ -675,6 +727,6 @@ const RaceDepth=(()=>{
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,streamOutline,flaxRig,terrain,forest,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,streamOutline,flaxRig,sandPose,sandSpray,terrain,forest,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;

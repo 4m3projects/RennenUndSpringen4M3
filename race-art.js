@@ -102,7 +102,7 @@ function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null,look=0){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2,look=0}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2,sandPose=null,look=0}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
  const flax=Number.isFinite(flaxPhase)&&typeof RaceFlaxArt!=='undefined'?RaceFlaxArt.pose(flaxPhase,view,reduced):null;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
@@ -113,7 +113,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  const kick=scrambling?Math.cos(beat+.35)*5:0;
  const rolling=sandPhase!=null||!!p.ghostRolling;
  const lap=sandPhase==null?0:clamp(sandPhase,0,1)*sandRolls;
- const local=lap%1,roll=rolling&&!reduced?(sandPhase==null?p.elapsed*6:(Math.floor(lap)+local*local*(3-2*local))*2*Math.PI):0;
+ const local=lap%1,roll=rolling&&!reduced?(sandPose?.roll??(sandPhase==null?p.elapsed*6:(Math.floor(lap)+local*local*(3-2*local))*2*Math.PI)):0;
  const nibble=flax?.chew??(!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0);
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
@@ -122,6 +122,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
+  if(sandPose)c.translate(sandPose.dx,-sandPose.dz*.9);
   c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
   else if(look)c.rotate(-.16*look);
@@ -129,7 +130,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||reaction)c.rotate(rot);
- if(rolling&&!reduced){c.translate(0,-24-Math.abs(Math.sin(roll))*15);c.rotate(roll);c.translate(0,24);}
+ if(rolling&&!reduced){c.translate(sandPose?.dx??0,-24-(sandPose?.rise??Math.abs(Math.sin(roll))*15));c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
@@ -140,8 +141,8 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(view==='3d'){c.transform(.96,-.065,.08,.98,0,0);}
  const reach=reaction==='climb'?12+kick:climbing?14*Math.sin(Math.PI*m):0;
  const fore=flax?.lift||0,grip=flax?.grip||0;
- paw(c,-20+swing,-3+kick,swing*.04,style,true);
- reachPaw(c,14-swing+reach+fore*17+grip*6,-4-reach-kick-fore*6,.04-fore*.41,style,true,fore);
+ paw(c,-20+swing+(sandPose?.kick??0)*5,-3+kick,swing*.04,style,true);
+ reachPaw(c,14-swing+reach+fore*17+grip*6-(sandPose?.kick??0)*5,-4-reach-kick-fore*6,.04-fore*.41,style,true,fore);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
