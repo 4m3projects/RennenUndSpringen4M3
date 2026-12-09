@@ -62,7 +62,7 @@ test('wire is compact, validates bounds and does not project any private input',
  assert.match(encode({type:'ready',name:'Jens'}),/^h1:\["w"\]$/);
  for(const raw of ['h1:bad','h2:["w"]','h1:["w","Alice"]','h1:["p",0,10001,0,0]',
   'h1:["f",0,"out"]','h1:["p",0,1,1,9]','h1:["s",100,2,"0",0,0]',
-  'h1:["s",100,2,15,0,0]','h1:{"type":"ready"}']) assert.equal(decode(raw),null,raw);
+  'h1:["s",100,2,16,0,0]','h1:{"type":"ready"}']) assert.equal(decode(raw),null,raw);
  assert.throws(()=>encode({type:'progress',x:10,y:2,elapsedMs:0,pose:'invalid'}),/race_invalid_message/);
 });
 test('eight-seat host, anonymous progress and persistent spectator state without live calls',async()=>{
@@ -322,5 +322,18 @@ test('a legacy or unannounced seat does not unlock higher courses for the room',
  assert.equal(host.snapshot().courseLocked,true);
  assert.equal(host.snapshot().canStart,false);
  assert.throws(()=>host.start(),/race_not_ready/);
- assert.equal(decode('h1:["u",15]'),null);
+ assert.equal(decode('h1:["u",16]'),null);
+});
+
+test('online access follows the displayed order, not the stable course IDs',async()=>{
+ const net=fakeRelay(),now=()=>1780000000000;
+ const host=createController(net.client(),{now,courseLimit:()=>15});
+ await assert.rejects(async()=>host.create(2,{...config,level:5}),/race_course_locked/);
+ await host.create(2,{...config,level:15});
+ const peer=createController(net.client(),{now,courseLimit:()=>6});
+ await peer.join(host.invitation());
+ await peer.step();await host.step();
+ assert.equal(host.snapshot().courseLimit,15);
+ assert.equal(host.snapshot().config.level,15);
+ assert.ok(host.snapshot().meadowEdition);
 });

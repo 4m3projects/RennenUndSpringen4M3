@@ -702,7 +702,7 @@ test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep i
  const underground={...racer('Flocke'),x:enter};advance(underground,.02,{down:true},track);
  for(let i=0;i<65;i++)advance(underground,.02,{right:true},track);
  assert.ok(underground.x>=leave&&underground.cat==null&&!underground.caught);
- assert.equal(api.TRACKS.length,15);
+ assert.equal(api.TRACKS.length,16);
 });
 
 test('all cat patrols cross the shelter and every zone offers two viable escape routes',()=>{
@@ -818,13 +818,13 @@ test('free care can always release an exhausted hamster without points',()=>{
 test('the meadow pauses once above ground and the tunnel bypasses it at every length',()=>{
  const api=require('./race.js'),dt=.01;
  for(const length of Object.keys(api.LENGTHS)){
-  const track=api.courseTrack(4,length),gate=track.butterflyMeadow;
+  const track=api.courseTrack(15,length),gate=track.butterflyMeadow;
   const [entry,exit]=track.tunnels.find(([a,b])=>a<gate&&gate<b);
   const p=api.racer('Flocke');p.x=gate-2;
   for(let n=0;n<10&&!p.butterflySeen;n++)api.advance(p,dt,{right:true},track);
   assert.equal(p.x,gate);
   assert.ok(p.butterflyUntil>p.elapsed);
-  const saved={v:1,mode:'solo',level:4,courseLength:length,difficulty:'normal',elapsed:p.elapsed,players:[p]};
+  const saved={v:1,mode:'solo',level:15,courseLength:length,difficulty:'normal',elapsed:p.elapsed,players:[p]};
   assert.ok(api.validResume(saved));
   for(let n=0;n<180;n++)api.advance(p,dt,{right:true},track);
   assert.equal(p.x,gate);
@@ -841,4 +841,26 @@ test('the meadow pauses once above ground and the tunnel bypasses it at every le
   for(let n=0;n<100;n++)api.advance(q,dt,{right:true},track);
   assert.ok(q.x>=exit&&!q.butterflySeen);
  }
+});
+
+test('the meadow is a distinct sixth track; old IDs and best times do not move',()=>{
+ const api=require('./race.js'), order=require('./race-course-order.js');
+ assert.equal(order.ids.length,16);
+ assert.deepEqual(order.ids.slice(3,8),[3,4,15,5,6]);
+ assert.equal(order.rank(14),15);
+ assert.equal(api.courseTrack(4).butterflyMeadow,undefined);
+ const legacy={...api.emptyProgress(),unlocked:4,best:{normal:[null,null,null,null,41,33]}};
+ const meadow=api.applyFinish(legacy,37,4,'normal');
+ assert.equal(meadow.unlocked,15);
+ assert.ok(order.atMost(4,meadow.unlocked)&&!order.atMost(5,meadow.unlocked));
+ assert.equal(meadow.best.normal[5],33);
+ const later=api.applyFinish(meadow,12,15,'normal');
+ assert.equal(later.unlocked,5);
+ assert.equal(later.best.normal[15],12);
+ assert.equal(api.applyFinish({...later,unlocked:13},10,15,'normal').unlocked,13);
+ assert.equal(api.unlockedHamsters(15).includes('Kiesel'),false);
+ const p=api.racer('Flocke');p.x=1511;p.elapsed=11;p.butterflySeen=true;p.butterflyUntil=12;
+ assert.ok(api.validResume({v:1,mode:'solo',level:4,difficulty:'normal',elapsed:p.elapsed,players:[p]}));
+ api.setCourse(4);assert.equal(api.restoreRacer(p).butterflyUntil,undefined);
+ assert.ok(require('./race-demo.js').make('butterflies','Flocke',api).frames.some(({p})=>p.butterflyUntil!=null));
 });

@@ -9,7 +9,7 @@
  else root.HamsterRoomProfiles=api;
 })(globalThis,()=>{
  'use strict';
- const VERSION=2, RULES_VERSION=6, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
+ const VERSION=2, RULES_VERSION=7, PREVIOUS_RULES_VERSION=6, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
  const LENGTHS=['short','regular','long','veryLong'], DIFFICULTIES=['easy','normal','hard','extreme'];
  const figureId=/^[a-z0-9-]{1,60}$/;
  const seatOk=(seat,count=8)=>Number.isInteger(seat)&&seat>=1&&seat<=count;
@@ -22,15 +22,16 @@
   for(const char of normalized){if(label.length+char.length>26)break;label+=char;}
   return label.trimEnd();
  }
- function create({profiles,invites,figureIds,levelCount=15}={}){
+ function create({profiles,invites,figureIds,levelCount=16}={}){
   if(typeof profiles?.create!=='function'||typeof invites?.create!=='function'||
      !figureIds?.[Symbol.iterator]||!Number.isInteger(levelCount)||levelCount<1)throw Error('missing_profile_helpers');
   const allowed=new Set([...figureIds].filter(s=>typeof s==='string'&&figureId.test(s)));
   const cipher=profiles.create(SCOPE,PREFIX);
   // Only game/lobby rules go in the invitation. Selected names and pictures
   // are sent later as ciphertext; the URL contains the separate room key.
-  const rules=value=>Array.isArray(value)&&value.length===5&&value[0]===RULES_VERSION&&
-   Number.isInteger(value[1])&&value[1]>=0&&value[1]<levelCount&&LENGTHS.includes(value[2])&&
+  const meadowRules=parsed=>parsed?.rules?.[0]===RULES_VERSION;
+  const rules=value=>Array.isArray(value)&&value.length===5&&[RULES_VERSION,PREVIOUS_RULES_VERSION].includes(value[0])&&
+   Number.isInteger(value[1])&&value[1]>=0&&value[1]<(value[0]===RULES_VERSION?levelCount:Math.min(levelCount,15))&&LENGTHS.includes(value[2])&&
    DIFFICULTIES.includes(value[3])&&countOk(value[4])?[...value]:null;
   const invite=invites.create({prefix:'hamster-online',rules});
   const project=value=>({
@@ -58,9 +59,9 @@
    if(!value||!invites.gameIdOk(parsed.gameId)||!invites.joinKeyOk(parsed.joinKey))throw Error('invalid_profile_invite');
    return party(parsed.roomKey,value[4],own);
   }
-  function link(session,lobby,config,url){
+  function link(session,lobby,config,url,meadowEdition=true){
    if(session?.playerId!==1||lobby?.version!==VERSION)throw Error('invalid_profile_host');
-   return invite.link(session,lobby.roomKey,[RULES_VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
+   return invite.link(session,lobby.roomKey,[meadowEdition?RULES_VERSION:PREVIOUS_RULES_VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
   }
   const eligible=(s,l)=>invites.gameIdOk(s?.gameId)&&l?.version===VERSION&&
    countOk(l.seatCount)&&seatOk(s.playerId,l.seatCount)&&cipher.roomKeyOk(l.roomKey);
@@ -98,7 +99,7 @@
    if(!eligible(session,l)||!seatOk(seat,l.seatCount))return project(null);
    return project(seat===session.playerId?l.own:l.peers?.[seat]);
   }
-  return Object.freeze({host,guest,link,parseInvite:invite.parse,scanInvite:invite.scan,
+  return Object.freeze({host,guest,link,meadowRules,parseInvite:invite.parse,scanInvite:invite.scan,
    project,restoreLobby,looksLike,queueProfile,receiveProfile,playerDisplay});
  }
  return Object.freeze({create});

@@ -24,11 +24,16 @@ const RaceFalterArt=(()=>{
  }
  function hearts(c,x,y,s,progress,reduced){
   c.save();
-  for(let i=0;i<3;i++){
-   const age=reduced?.4:(progress*1.35-i*.19);
+  for(let i=0;i<5;i++){
+   const age=reduced?.48:progress*1.27-i*.145+.09;
    if(age<0||age>1)continue;
-   c.save();c.globalAlpha=.95*Math.min(1,(1-age)*3+.1);c.translate(x+(-1+i)*12*s+age*7*s,y-(9+age*24+i*6)*s);c.scale(s,s);
-   c.fillStyle='#ff769d';c.strokeStyle='#8c325f';c.lineWidth=1.15;c.fill(heart);c.stroke(heart);c.restore();
+   const side=i%2?1:-1,t=reduced?0:age,arc=Math.abs(Math.sin(t*Math.PI*3))*9;
+   const size=(.98+i%3*.17)*(reduced?1:.66+.40*Math.sin(Math.min(1,age*3)*Math.PI/2));
+   c.save();c.globalAlpha=Math.min(1,(1-age)*5);
+   c.translate(x+(side*(9+t*20)+(i-2)*6)*s,y-(18+t*51+arc+i*2)*s);
+   c.rotate(side*(.20-t*.12));c.scale(s*size,s*size);
+   c.strokeStyle='#fff5fc';c.lineWidth=4;c.stroke(heart);
+   c.fillStyle='#ff769d';c.strokeStyle='#8c325f';c.lineWidth=1.65;c.fill(heart);c.stroke(heart);c.restore();
   }
   c.restore();
  }

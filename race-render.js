@@ -414,7 +414,6 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  }
  const meadowAt=TRACK.butterflyMeadow;
  const insects=Number.isFinite(meadowAt)?[meadowAt]:TRACK.night?[270,1035,TRACK.finish*.74]:[];
- const admiration=group.find(({p})=>p.butterflyUntil!=null&&!p.hidden&&p.tunnel<0)?.p;
  for(const at of insects){
   if(at<x0-150||at>x1+75)continue;
   if(!TRACK.night)for(let i=0;i<11;i++){
@@ -427,8 +426,6 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    if(fx<-25||fx>w+25)continue;
    const zoom=clamp(scale,.62,1.30)*(TRACK.night?.8:1);
    RaceFalterArt.draw(ctx,fx,fy,zoom,flutter);
-   if(i===0&&admiration)RaceFalterArt.hearts(ctx,fx,fy,zoom,
-    obstaclePhase(admiration,'butterflyUntil',BUTTERFLY_PAUSE),reduced.matches);
   }
  }
  for(const [a,b] of TRACK.tunnels){
@@ -492,7 +489,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.ghostOut?'×':p.cpu?'CPU':String(p.place??p.bib),bx,by);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
  }
- const rescues=[];
+ const rescues=[],sweethearts=[];
  for(const {p,i} of [...group].reverse()){
   const z=isTop||iso?lane(i):0;
   const [x,y]=sc(p.x,z,isTop&&p.tunnel>=0?0:p.y);
@@ -502,6 +499,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
   const sandPhase=obstaclePhase(p,'sandUntil',SAND_PAUSE);
   const flaxPhase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
+  const crush=obstaclePhase(p,'butterflyUntil',BUTTERFLY_PAUSE);
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
   const carried=p.effect==='eagle'&&t<predatorSetDownAt('eagle');
@@ -538,8 +536,9 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:p.butterflyUntil!=null?1:0});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:crush==null?0:.84+(!reduced.matches?.16*Math.sin(crush*Math.PI):0)});ctx.restore();
   }
+  if(crush!=null&&!underground&&!p.hidden)sweethearts.push({x,y,s:spriteSize,progress:crush});
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
    rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
@@ -566,6 +565,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   }
  }
 
+ for(const {x,y,s,progress} of sweethearts)RaceFalterArt.hearts(ctx,x+12*s,y-(isTop?11:35)*s,Math.max(.83,s),progress,reduced.matches);
  for(const {x,y,phrase,fall} of rescues)bubble(w,h,x,y,rescueText(phrase,fall));
 
 }

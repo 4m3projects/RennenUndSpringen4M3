@@ -49,7 +49,7 @@ function ear(c,x,y,r,p,far){
  if(!far)stroke(c,'#ffe0c275',1,t=>{t.moveTo(-2,-9);t.quadraticCurveTo(4,-11,5,-6)});
  c.restore();
 }
-function face(c,p,kind,closed,gasp=false){
+function face(c,p,kind,closed,gasp=false,look=0){
  ear(c,25,-49,.25,p,true);
  path(c,shape.head,grad(c,15,-52,17,-16,[[0,p.lit],[.48,p.gold],[1,p.back]]),p.outline,2);
  path(c,shape.jaw,grad(c,32,-32,29,-17,[[0,p.cheek],[1,p.shadow]]));
@@ -57,7 +57,10 @@ function face(c,p,kind,closed,gasp=false){
  if(p.field)circle(c,11,-26,7.2,5.6,p.cheek,-.18);
  if(kind==='Flocke'){path(c,shape.blaze,'#ffe3a7b3');circle(c,27,-44,7,2.4,'#fff6df',.16);}
  ear(c,5,-46,-.38,p,false);
- if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
+ if(look){
+  circle(c,27,-37,6.1,6.7,'#fff6ee');
+  eyeHeart(c,28.5,-38,1.1);circle(c,18,-25,6,3,'#ec8e916e',-.12);
+ }else if(closed)stroke(c,p.iris,1.7,t=>{t.moveTo(24,-36);t.quadraticCurveTo(28,-33,31,-37)});
  else{
   circle(c,27,-37,5.3,6.1,p.deep,.12);circle(c,28,-37,4.2,5.5,p.iris,.12);
   circle(c,29,-39,1.6,1.6,'#fffdf2');circle(c,26,-35,.75,.75,'#edd4b4');
@@ -69,7 +72,12 @@ function face(c,p,kind,closed,gasp=false){
  else stroke(c,p.outline,1,t=>{t.moveTo(45,-27);t.lineTo(43,-24);t.quadraticCurveTo(40,-22,37,-24);});
  stroke(c,p.outline+'ad',.76,t=>{t.moveTo(40,-26);t.quadraticCurveTo(46,-26,53,-28);t.moveTo(40,-24);t.quadraticCurveTo(48,-23,54,-22);t.moveTo(39,-22);t.quadraticCurveTo(46,-21,50,-18);});
 }
-function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
+function eyeHeart(c,x,y,scale){
+ c.save();c.translate(x,y);c.scale(scale,scale);c.beginPath();c.moveTo(0,4.4);
+ c.bezierCurveTo(-10,-2,-5.7,-8,0,-3.3);c.bezierCurveTo(5.7,-8,10,-2,0,4.4);
+ c.fillStyle='#ad3064';c.fill();circle(c,-2.5,-3,.85,.85,'#ffe9ed');c.restore();
+}
+function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null,look=0){
  const swing=Math.sin(phase)*(scramble?10:5);
  c.save();
  paw(c,-16+swing,-13,-.24,p,true);paw(c,-17-swing,13,.24,p,true);
@@ -84,8 +92,11 @@ function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
  circle(c,22,-9,12,6,p.cheek,-.15);circle(c,22,9,12,6,p.cheek,.15);
  ear(c,9,-14,-.3,p,false);ear(c,11,14,2.98,p,false);
  for(const side of [-1,1]){
-  circle(c,29,side*9,blink?1:3.3,2.3,p.iris);
-  if(!blink)circle(c,30,side*9-1,.85,.85,'#fff9e6');
+  if(look){eyeHeart(c,29,side*9,.74);circle(c,24,side*12,4,2,'#ec8e918c');}
+  else{
+   circle(c,29,side*9,blink?1:3.3,2.3,p.iris);
+   if(!blink)circle(c,30,side*9-1,.85,.85,'#fff9e6');
+  }
   stroke(c,p.outline+'aa',.85,t=>{t.moveTo(37,side*4);t.lineTo(46,side*11);t.moveTo(37,side*6);t.lineTo(44,side*15);});
  }
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
@@ -114,7 +125,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
   c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
   else if(look)c.rotate(-.16*look);
-  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax);c.restore();return;
+  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax,look);c.restore();return;
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||reaction)c.rotate(rot);
@@ -143,7 +154,7 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  c.save();if(look){c.translate(4,-17);c.rotate(-.24*look);c.translate(-4,17);}if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
  if(flax)c.translate(nibble*.7,nibble*1.35);
  else if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
- face(c,style,p.fur,blink,swimmer);c.restore();
+ face(c,style,p.fur,blink,swimmer,look);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();
  if(land&&!reduced){

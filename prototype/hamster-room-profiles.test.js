@@ -32,12 +32,12 @@ test('the standard invitation carries rules in the URL fragment and no profile o
  assert.match(address.hash,/^#hamster-online=/);
  assert.ok(!link.includes(token));
  const invite=mode.parseInvite(address.hash);
- assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[6,14,'veryLong','normal',8]});
+ assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[7,14,'veryLong','normal',8]});
  assert.deepEqual(mode.scanInvite(link,[url]),invite);
  assert.equal(mode.scanInvite(link.replace('hamsterrennen.html','not-this-game.html'),[url]),null);
  assert.deepEqual(mode.guest(invite,{name:'Isa',figure:'dog'}).own,{name:'Isa',figure:'dog'});
  assert.throws(()=>mode.link({gameId,joinKey,playerId:2},l,config,url),/invalid_profile_host/);
- assert.throws(()=>mode.link({gameId,joinKey,playerId:1},l,{...config,level:15},url),/invalid_invite/);
+ assert.throws(()=>mode.link({gameId,joinKey,playerId:1},l,{...config,level:16},url),/invalid_invite/);
 });
 
 test('authenticated ciphertext is scoped to the room, game, and authenticated sender seat',async()=>{
@@ -224,4 +224,16 @@ test('two racing controllers exchange selected profiles, await decryption before
  assert.ok(!JSON.stringify(net.calls).includes(invite.roomKey));
  assert.ok(!JSON.stringify(guest.snapshot()).includes(invite.roomKey));
  assert.equal(net.calls.filter(c=>c.action==='send'&&mode.looksLike(c.data)).length,2);
+});
+
+test('existing v63 rooms still resolve Bachwiese, but cannot invite to the new meadow',()=>{
+ const l=mode.host(2,main),session={gameId,joinKey,playerId:1};
+ const old=mode.parseInvite(new URL(mode.link(session,l,{...config,level:4},url,false)).hash);
+ assert.equal(old.rules[0],6);
+ assert.equal(old.rules[1],4);
+ assert.equal(mode.meadowRules(old),false);
+ const current=mode.parseInvite(new URL(mode.link(session,l,{...config,level:15},url)).hash);
+ assert.equal(current.rules[0],7);
+ assert.equal(mode.meadowRules(current),true);
+ assert.throws(()=>mode.link(session,l,{...config,level:15},url,false),/invalid_invite/);
 });
