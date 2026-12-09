@@ -74,9 +74,11 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
      return window.__rescueCues.text.includes(text)&&document.querySelector('#runners small')?.textContent?.includes('Verschnauft am Start');
     },line);
     await page.keyboard.press('ArrowRight');
-    assert.equal(await page.locator('#progress').evaluate(el=>el.value),0,'the hamster stays at the start during its warning');
+    await page.waitForTimeout(3000);
+    assert.ok((await page.locator('#runners small').innerText()).includes('Verschnauft am Start'));
+    assert.equal(await page.locator('#progress').evaluate(el=>el.value),0,'the hamster still cannot move three seconds into the warning');
    }
-   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-'+kind+'-'+lang+'.png'});
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham61-'+kind+'-'+lang+'.png'});
    if(kind==='water'){
     await page.waitForFunction(lang=>document.querySelector('#runners small')?.textContent.includes(lang==='en'?'Shaking dry':'Schüttelt sich trocken'),lang);
     const cues=await page.evaluate(()=>window.__rescueCues);
@@ -90,7 +92,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
      assert.equal(await page.locator('#race-sound').getAttribute('aria-pressed'),'true');
     }else assert.deepEqual(cues.audio,{tone:0,texture:0},'the scene stays quiet when sound is off');
 
-    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-drying-'+lang+'.png'});
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham61-drying-'+lang+'.png'});
    }
    await page.waitForFunction(max=>{
     const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];
