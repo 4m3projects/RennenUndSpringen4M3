@@ -472,6 +472,21 @@ test('running directly through a hunting shadow is not enough to escape a dive',
  }
 });
 
+test('the night course keeps its owl patrols at every length and its own demonstration',()=>{
+ const api=require('./race.js'),demo=require('./race-demo.js');
+ for(const length of Object.keys(api.LENGTHS)){
+  const track=api.courseTrack(14,length);
+  assert.equal(track.night,true);
+  assert.ok(track.birds.length>=2);
+  assert.equal(api.courseTrack(8,length).night,undefined);
+ }
+ const clip=demo.make('owl','Flocke',api);
+ assert.ok(clip.track.night);
+ assert.ok(clip.frames.some(({p})=>p.effect==='eagle'&&p.x>0));
+ assert.ok(clip.frames.some(({p})=>p.effect==='eagle'&&p.x===0));
+ assert.ok(!clip.frames.at(-1).p.caught);
+});
+
 test('food points reward each completed obstacle once and give a target bonus',()=>{
  const {collectRacePoint,restoreRacePoints,racePointGain,courseTrack}=require('./race.js');
  const t=courseTrack(1,'short'),p=racer('Flocke');
@@ -611,7 +626,7 @@ test('flax costs time once above ground, but the tunnel bypasses it without a sn
   const r=api.restoreRacer(p);
   for(let n=0;n<40;n++)advance(r,.02,{right:true},track);
   assert.equal(r.x,at);assert.equal(r.flaxEaten,undefined);
-  for(let n=0;n<30;n++)advance(r,.02,{right:true},track);
+  for(let n=0;n<48;n++)advance(r,.02,{right:true},track);
   assert.equal(r.flaxEaten,true);assert.ok(r.x>at);
   r.x=track.flax-23;advance(r,.02,{right:true},track);assert.equal(r.flaxUntil,undefined);
   const bypass={...racer('Flocke'),x:enter};advance(bypass,.02,{down:true},track);
@@ -623,13 +638,19 @@ test('flax costs time once above ground, but the tunnel bypasses it without a sn
  assert.equal(care.pet(care.raceResult(h,'Flocke',opts),'Flocke').weight,-3);
 });
 
-test('the sand hollow animates once, and restores energy without adding weight',()=>{
- const {courseTrack}=require('./race.js'),care=require('./race-care.js'),track=courseTrack(7);
+test('one sand bath requires two full rolls, and restores energy without adding weight',()=>{
+ const {courseTrack,SAND_PAUSE,SAND_ROLLS,obstaclePhase}=require('./race.js'),care=require('./race-care.js'),track=courseTrack(7);
  const p={...racer('Flocke'),x:track.sand-19};advance(p,.02,{right:true},track);assert.equal(p.sandUntil,undefined);
  advance(p,.02,{down:true},track);assert.equal(p.x,track.sand);assert.ok(p.sandUntil>p.elapsed);
  const save={v:1,mode:'solo',level:7,elapsed:p.elapsed,players:[p]};
  assert.equal(validResume(save),save);
- for(let n=0;n<70;n++)advance(p,.02,{down:true},track);
+ const quote=p.sandQuote;
+ assert.ok(Number.isInteger(quote)&&quote>=0&&quote<4);assert.equal(SAND_ROLLS,2);
+ for(let n=0;n<55;n++)advance(p,.02,{down:true},track);
+ assert.ok(obstaclePhase(p,'sandUntil',SAND_PAUSE)<.50);assert.equal(p.sandBathed,undefined);
+ for(let n=0;n<15;n++)advance(p,.02,{right:true},track);
+ assert.ok(obstaclePhase(p,'sandUntil',SAND_PAUSE)>.50);assert.equal(p.x,track.sand);assert.equal(p.sandQuote,quote);
+ for(let n=0;n<53;n++)advance(p,.02,{down:true},track);
  assert.equal(p.sandBathed,true);assert.equal(p.sandUntil,undefined);assert.equal(p.x,track.sand);
  advance(p,.02,{right:true},track);assert.ok(p.x>track.sand);
  const h={care:{Flocke:{energy:70,weight:-2}}},opts={courseLength:'short',ratio:1,gain:0};
@@ -722,7 +743,7 @@ test('mandatory baths are on the main path, never bypassed by a tunnel, and flax
   assert.equal(p.x,t.sand);
   advance(p,.02,{down:true},t);
   assert.ok(p.sandUntil>p.elapsed);
-  for(let i=0;i<85;i++)advance(p,.02,{right:true},t);
+  for(let i=0;i<130;i++)advance(p,.02,{right:true},t);
   assert.ok(p.x>t.sand&&p.sandBathed);
  }
 });

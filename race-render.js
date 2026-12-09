@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -23,21 +23,35 @@ const meadow=[
  {sky:['#a980aa','#e3b299','#ffe1a0'],far:'#978d7b',near:'#799475',grass:'#4f7258',bright:'#adbd85',dark:'#3b5946',dirt:['#ad7458','#755748','#4d3b36'],sand:'#dfad82'}
 
 ];
+const nightMeadow={sky:['#14243e','#263653','#708298'],far:'#4f6173',near:'#344d50',grass:'#3f6461',bright:'#a6bda8',dark:'#203d43',dirt:['#86786d','#584c50','#36394c'],sand:'#b9ab91'};
 function gradient(x0,y0,x1,y1,stops){
  const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([at,col])=>g.addColorStop(at,col));return g;
 }
 function line(col,w,draw){ctx.beginPath();draw(ctx);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();}
 function wrap(x,m){return ((x%m)+m)%m;}
 function variation(n){return wrap((n*7919+n*n*10103)%1024,1024)/1024;}
-function terrainSky(w,h,camera,ground,isTop,b){
+function terrainSky(w,h,camera,ground,isTop,b,night=false){
  if(isTop){rect(0,0,w,h,gradient(0,0,w,h,[[0,b.far],[.62,b.bright],[1,b.grass]]));return;}
  rect(0,0,w,h,gradient(0,0,0,h,[[0,b.sky[0]],[.44,b.sky[1]],[.82,b.sky[2]]]));
  const sx=w*.80,sy=h*.2,glow=ctx.createRadialGradient(sx,sy,1,sx,sy,Math.min(w,h)*.40);
- glow.addColorStop(0,'#fffac9');glow.addColorStop(.38,'#fff2b695');glow.addColorStop(1,'#fff2b600');rect(0,0,w,ground,glow);
- oval(sx,sy,Math.min(23,h*.09),Math.min(23,h*.09),'#fff7ce');
- for(let i=0;i<6;i++){
-  const x=wrap(i*229-camera*.1,w+210)-90, y=h*(.12+(i%3)*.10);
-  oval(x,y,31,7,'#ffffe877');oval(x-15,y+2,29,5,'#ffffef69');oval(x+11,y-4,17,8,'#ffffef70');
+ if(night){
+  glow.addColorStop(0,'#e1ebff84');glow.addColorStop(.4,'#a9c5e22e');glow.addColorStop(1,'#a9c5e200');rect(0,0,w,ground,glow);
+  for(let i=0;i<27;i++){
+   const x=wrap(variation(i+11)*w-camera*.016,w),y=h*(.045+variation(i+76)*.40);
+   oval(x,y,i%6===0?1.5:.85,i%6===0?1.5:.85,i%5===0?'#f7e6bc':'#cbdcf1ae');
+  }
+  const r=Math.min(23,h*.085);
+  oval(sx,sy,r,r,'#f1e8c9');
+  oval(sx+r*.25,sy-r*.16,r*.14,r*.10,'#c7c7b5');
+  oval(sx-r*.24,sy+r*.23,r*.13,r*.11,'#d7cdb5');
+  oval(sx+r*.06,sy+r*.44,r*.07,r*.06,'#c8c0ab');
+ }else{
+  glow.addColorStop(0,'#fffac9');glow.addColorStop(.38,'#fff2b695');glow.addColorStop(1,'#fff2b600');rect(0,0,w,ground,glow);
+  oval(sx,sy,Math.min(23,h*.09),Math.min(23,h*.09),'#fff7ce');
+  for(let i=0;i<6;i++){
+   const x=wrap(i*229-camera*.1,w+210)-90,y=h*(.12+(i%3)*.10);
+   oval(x,y,31,7,'#ffffe877');oval(x-15,y+2,29,5,'#ffffef69');oval(x+11,y-4,17,8,'#ffffef70');
+  }
  }
  for(const [j,color,he,parallax] of [[0,b.far,h*.27,.20],[1,b.near,h*.18,.36]]){
   ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(0,ground);
@@ -116,40 +130,6 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
   ctx.arc(0,0,r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*charge);ctx.stroke();
  }
  ctx.restore();
-}
-function flaxArtwork(sc,x,z,scale,p){
- const nibbling=p.flaxUntil!=null||p.ghostNibble;
- const sway=nibbling&&!reduced.matches?Math.sin(p.elapsed*24)*2.1:0;
- const base=sc(x+38,z,0),joint=sc(x+35+sway*.5,z+3,19),tip=sc(x+24+sway,z+7,36);
- const stroke=(color,width,a,b,c)=>line(color,Math.max(1.25,width*scale),g=>{
-  g.moveTo(...a);g.quadraticCurveTo(...b,...c);
- });
- oval(base[0],base[1],11*scale,3*scale,'#43312166');
- stroke('#3a502d',3.3,base,joint,tip);
- stroke('#b3b258',1.25,base,joint,tip);
- for(const [u,v,h,tx,tz,th,dx,dz,dh] of [
-  [34,2,14,39,8,21,49,12,30],
-  [34,5,21,40,0,27,43,-5,36],
-  [29,6,29,25,11,34,17,13,38],
-  [30,3,26,26,0,25,20,-2,24]
- ]){
-  const branch=sc(x+u+sway*.55,z+v,h),bend=sc(x+tx+sway*.8,z+tz,th),pod=sc(x+dx+sway,z+dz,dh);
-  stroke('#717c43',1.7,branch,bend,pod);
-  const a=Math.atan2(pod[1]-bend[1],pod[0]-bend[0]);
-  ctx.save();ctx.translate(...pod);ctx.rotate(a);
-  oval(0,0,6.6*scale,5.2*scale,'#684428');
-  oval(-.6*scale,-.8*scale,5.4*scale,4.2*scale,p.flaxEaten?'#af9565':'#c48842');
-  line(p.flaxEaten?'#694d3b':'#8c5a35',Math.max(.7,scale*.8),g=>{
-   g.moveTo(-4*scale,.9*scale);g.quadraticCurveTo(0,-2.8*scale,4.5*scale,-.4*scale);
-  });
-  if(!p.flaxEaten)oval(-1.5*scale,-1.7*scale,1.9*scale,.85*scale,'#f5cb85');
-  ctx.restore();
- }
- for(const [lx,lz,lh,angle] of [[43,5,16,-.6],[30,1,13,.4]]){
-  const [a,b]=sc(x+lx,z+lz,lh);
-  ctx.save();ctx.translate(a,b);ctx.rotate(angle);
-  oval(0,0,8*scale,1.8*scale,'#85954c');ctx.restore();
- }
 }
 function sandArtwork(sc,at,z,scale,top,projected){
  const [x,y]=sc(at,z,0),depth=projected?(top?27:16):8;
@@ -233,10 +213,12 @@ const waterPhrases={
  de:['Ich kann nicht schwimmen!','Ich kann noch immer nicht schwimmen!','Ich bin doch kein Fisch!','Meine Pfoten sind keine Flossen!','Nächstes Mal warte ich aufs Floß!'],
  en:['I can’t swim!','I still can’t swim!','I’m not a fish!','My paws aren’t flippers!','Next time I’ll wait for the raft!']
 };
+const sandPhrases={de:['Ich liebe Sandbäder!','Jippie, Sandbad!','Ab in den Sand!','Endlich Sandbad!'],en:['I love sand baths!','Yippee, sand bath!','Into the sand!','Sand bath at last!']};
 function rescueText(stage,fall){
  const en=language()==='en';
  if(stage==='eagle')return [en?'Please don’t pick me up from above!':'Bitte greif nie von oben nach mir!'];
  if(stage==='cat')return [en?'Please keep cats away from me!':'Bitte halt Katzen von mir fern!'];
+ if(stage==='sand'){const choices=sandPhrases[en?'en':'de'];return [choices[(fall??0)%choices.length]];}
  if(stage==='help')return [en?'Help, help!':'Hilfe, Hilfe!'];
  if(stage==='paddle'){
   const lines=waterPhrases[en?'en':'de'];
@@ -406,8 +388,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   return [(x-cam)*scale,ground-z*scale*.33-y*scale];
  };
  const sc=(x,z,y)=>project(x,z,y);
- const b=meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0],x0=cam-180,x1=cam+window*1.8;
- terrainSky(w,h,cam,ground,isTop,b);
+ const b=TRACK.night?nightMeadow:(meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0]),x0=cam-180,x1=cam+window*1.8;
+ terrainSky(w,h,cam,ground,isTop,b,TRACK.night);
  if(isTop||iso){
   if(iso)poly([sc(x0,-19,-4),sc(x1,-19,-4),sc(x1,-19,-51),sc(x0,-19,-51)],gradient(0,ground-20,0,h,[[0,b.dirt[0]],[1,b.dirt[2]]]));
   poly([sc(x0,-19),sc(x1,-19),sc(x1,69),sc(x0,69)],b.sand,b.dark);
@@ -454,7 +436,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
-  for(const {p,i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i):0,scale,p);
+  const plants=isTop||iso?group:[group.find(({p})=>!p.ghost&&p.flaxUntil!=null)||group[0]];
+  for(const {p,i} of plants){
+   const z=isTop||iso?lane(i):0,[x,y]=sc(TRACK.flax+20,z,0),phase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
+   const [hx,hy]=sc(p.x,z,0),racer=phase==null?null:{x:hx,y:hy,scale:hamsterScale(p,i,scale,iso)};
+   RaceFlaxArt.draw(ctx,{x,y,scale,view,phase,reduced:reduced.matches,eaten:!!p.flaxEaten,racer});
+  }
  }
  if(TRACK.sand>=x0&&TRACK.sand<=x1){
   for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
@@ -494,6 +481,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
+  const sandPhase=obstaclePhase(p,'sandUntil',SAND_PAUSE);
+  const flaxPhase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
   const carried=p.effect==='eagle'&&t<predatorSetDownAt('eagle');
@@ -530,17 +519,16 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
    rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
-  if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
-   const f=p.elapsed*10;
-   for(let j=0;j<6;j++){
-    const q=(f+j*.14)%1,d=(j%2?1:-1)*q*(10+j*3)*scale;
-    oval(x+d,y-(4+18*Math.sin(q*Math.PI))*scale,1.7*scale,1.3*scale,'#e9c585');
-   }
+  if(sandPhase!=null||p.ghostRolling){
+   const phase=sandPhase??(p.elapsed/SAND_PAUSE)%1;
+   RaceSandEffect.paint(ctx,{x,y:floorY,scale:spriteSize,progress:phase,reduced:reduced.matches,view});
+   if(sandPhase!=null&&phase<1/SAND_ROLLS)
+    rescues.push({x,y:y-52*spriteSize,phrase:'sand',fall:p.sandQuote});
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;
@@ -550,7 +538,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  }
  catArtwork(TRACK,group,sc,lane,scale,view,w,elapsed);
  for(const bird of birds){
-  ctx.save();ctx.globalAlpha=bird.alpha;HamsterArt.drawBird(ctx,bird);ctx.restore();
+  ctx.save();ctx.globalAlpha=bird.alpha;(TRACK.night?RaceOwlArt.draw:HamsterArt.drawBird)(ctx,bird);ctx.restore();
   if(bird.warning){
    const [wx,wy]=bird.warning,markY=wy-Math.max(13,62*scale),r=Math.max(7,9*scale);
    oval(wx,markY,r,r,'#6d3925');

@@ -43,3 +43,11 @@ test('water audio follows the fall, paddling, ring and shake, with only one soun
  assert.deepEqual(cues,['waterPaddle','waterPaddle','waterPaddle','waterPaddle','ringSplash','shoreDrip','waterShake','waterShake','waterShakeSoft','waterShakeSoft']);
  assert.deepEqual(sound.transitions({...p,effectTime:WATER_GRIP-.2},{...p,effectTime:WATER_CLIMB_END+.4},WATER_SOUND_CUES),['waterShake']);
 });
+
+test('the sand effect sounds once on entry and once on the second roll',()=>{
+ const {SAND_PAUSE,FLAX_PAUSE}=require('./race.js');
+ const p={finished:null,effect:null,elapsed:1,sandUntil:1+SAND_PAUSE};
+ assert.deepEqual(sound.transitions({...p,sandUntil:undefined},p,[],SAND_PAUSE,FLAX_PAUSE),['sand']);
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,elapsed:2.1}),{...p,elapsed:2.3},[],SAND_PAUSE,FLAX_PAUSE),['sand']);
+ assert.deepEqual(sound.transitions(sound.snapshot({...p,elapsed:2.3}),{...p,elapsed:2.4},[],SAND_PAUSE,FLAX_PAUSE),[]);
+});
