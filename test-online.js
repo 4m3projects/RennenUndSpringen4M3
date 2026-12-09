@@ -81,11 +81,13 @@ test('eight-seat host, anonymous progress and persistent spectator state without
  // Neither unrecognized packets nor a start from a guest changes the host state.
  net.inject(2,encode({type:'start',startAt:now(),seats:8,config:{...config,level:2}}));
  net.inject(4,'h1:["bad","profile data"]');
- await h.step();
+ await h.step();time.value+=timing.POLL_MS;await h.step();
  assert.equal(h.snapshot().canStart,true);
  const start=h.start();
  assert.equal(start,now()+timing.START_DELAY);
  await h.step();
+ time.value+=timing.POLL_MS;
+ for(const p of peers)await p.r.step();
  time.value+=timing.POLL_MS;
  for(const p of peers) {
   await p.r.step();assert.equal(p.r.snapshot().startAt,start);
@@ -252,7 +254,7 @@ test('two-player direct extension is cosmetic and cannot replace relay progress 
 test('a completed race can repeat and change course in the same room, isolating every round',async()=>{
  const net=fakeRelay(),clock={t:1780000000000},now=()=>clock.t;
  const hs=net.client(),gs=net.client(), h=createController(hs,{now});
- let g=createController(gs,{now});
+ let g=createController(gs,{now,courseLimit:()=>8});
  await h.create(2,config);await g.join(h.invitation());await g.step();await h.step();
  const start=h.start();await h.step();clock.t=start;await g.step();
  async function run(round,level){
@@ -260,7 +262,7 @@ test('a completed race can repeat and change course in the same room, isolating 
   assert.equal(g.snapshot().config.level,level);
   assert.equal(h.snapshot().allResults,false);assert.equal(g.snapshot().localResult,null);
   assert.equal(g.snapshot().runners[1],undefined);
-  assert.throws(()=>h.repeat(level),/race_not_ready/);
+  await assert.rejects(h.repeat(level),/race_not_ready/);
   if(round===2){
    net.inject(2,encode({type:'result',outcome:'out',elapsedMs:100,x:99,points:5}));
    net.inject(1,encode({type:'progress',elapsedMs:100,x:999,y:0,pose:'run'}));
@@ -268,22 +270,57 @@ test('a completed race can repeat and change course in the same room, isolating 
    assert.deepEqual(h.snapshot().runners,{});assert.deepEqual(g.snapshot().runners,{});
   }
   assert.ok(h.result(200,'finished',{x:3500,points:1}));
-  assert.ok(g.result(220,'finished',{x:3500,points:2}));
+  if(round===1){
+   // A previous position can be ahead of the time on a recovered terminal state.
+   assert.ok(g.progress({elapsedMs:240,x:1000,y:0,pose:'run'}));
+   await g.step();clock.t+=3000;await h.step();
+  }
+  assert.ok(g.result(220,round===1?'out':'finished',{x:round===1?950:3500,points:2}));
   for(let i=0;i<4;i++){clock.t+=3000;await h.step();await g.step();}
   assert.equal(h.snapshot().canRepeat,true);
   assert.equal(h.snapshot().closeAfterResults,false);
  }
  await run(1,config.level);
- clock.t=h.repeat(config.level);await h.step();await g.step();
+ assert.equal(h.snapshot().runners[2].result.outcome,'out');
+ assert.equal(h.snapshot().somebodyLeft,false);
+ assert.equal(h.snapshot().courseLimit,8);
+ await assert.rejects(h.repeat(9),/race_not_ready/);
+ const second=await h.repeat(config.level);
+ assert.equal(h.snapshot().round,1);
+ assert.equal(h.snapshot().startPending,true);
+ hs.failAfterNextSend(4); // Relay accepted the packet, but response was lost.
+ await h.step();
+ assert.equal(h.snapshot().round,1);
+ assert.equal(h.snapshot().startPending,true);
+ clock.t=second;await h.step();await g.step();
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='start'&&decode(m.data).round===2).length,1);
  await run(2,config.level);
- clock.t=h.repeat(14);await h.step();await g.step();
- g.stop();g=createController(gs,{now});g.resume();
- await run(3,14);
+ clock.t=await h.repeat(8);await h.step();await g.step();
+ g.stop();g=createController(gs,{now,courseLimit:()=>8});g.resume();
+ await run(3,8);
  assert.equal(net.calls.filter(x=>x==='create').length,1);assert.equal(net.calls.filter(x=>x==='join').length,1);
  assert.equal(g.depart(),true);
- for(let i=0;i<2;i++){clock.t+=3000;await g.step();await h.step();}
+ clock.t+=3000;await g.step();
+ // A stale host result screen still offers repeat: the fresh poll must
+ // observe the real departure before scheduling another round.
+ assert.equal(h.snapshot().canRepeat,true);
+ await assert.rejects(h.repeat(8),/race_not_ready/);
  assert.equal(g.snapshot().departureSent,true);
  assert.equal(h.snapshot().canRepeat,false);
  assert.equal(h.snapshot().closeAfterResults,true);
  await h.finish();assert.ok(net.calls.includes('finish'));
+});
+test('a legacy or unannounced seat does not unlock higher courses for the room',async()=>{
+ const net=fakeRelay(),now=()=>1780000000000;
+ const host=createController(net.client(),{now,courseLimit:()=>8}),old=net.client();
+ await host.create(2,{...config,level:2});
+ const i=host.invitation();await old.join(i.gameId,i.joinKey,null);
+ old.queue(encode({type:'multi'}),null);await old.sendPending();
+ old.queue(encode({type:'ready'}),null);await old.sendPending();
+ await host.step();
+ assert.equal(host.snapshot().courseLimit,0);
+ assert.equal(host.snapshot().courseLocked,true);
+ assert.equal(host.snapshot().canStart,false);
+ assert.throws(()=>host.start(),/race_not_ready/);
+ assert.equal(decode('h1:["u",15]'),null);
 });

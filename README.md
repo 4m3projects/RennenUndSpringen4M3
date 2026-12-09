@@ -4,7 +4,7 @@
 
 Steuerung: Pfeiltasten oder WASD, auf Touchgeräten Daumenstick oder Pfeiltasten auf dem Bildschirm. Beim Rennstart blendet die Rennansicht die Startmenüs aus; zum Ziel erscheinen Ergebnis und Mehrkammernhaus. Ton ist über das Lautsprechersymbol oder die Einstellungen zuschaltbar und funktioniert offline. Kletter an Kisten hoch, nimm Tunnelabkürzungen und versteck dich vor kreisenden Adlern. Bis zu acht Personen laufen am selben Gerät nacheinander. Im lokalen Modus bleibt der Spielfortschritt im verwendeten Browser; ein Spielserver ist dafür nicht nötig.
 
-Die gewählte Touch-Steuerung bleibt auch im Querformat erhalten und lässt sich im Rennen umschalten. Im lokalen Mehrspielerbetrieb zeigt der Fortschrittsbalken den aktuellen Lauf. Für Gleichstände zählt die angezeigte Zeit auf Hundertstelsekunden; alle gemeinsam Schnellsten werden genannt, auch wenn andere ausgeschieden sind.
+Die gewählte Touch-Steuerung bleibt auch im Querformat erhalten und lässt sich im Rennen umschalten. Im lokalen Mehrspielerbetrieb zeigt der Fortschrittsbalken den aktuellen Lauf. Für Gleichstände zählt die angezeigte Zeit auf Hundertstelsekunden; alle gemeinsam Schnellsten werden genannt, auch wenn andere den Lauf vorzeitig beenden. Im Spiel stirbt kein Hamster: Adler und Katze setzen ihn am Start ab, und nach einem Sturz ins Wasser klettert er ans Ufer und schüttelt sich trocken. Das kostet Strecke oder Zeit, nicht den Lauf.
 
 ## Entwicklung und Veröffentlichung
 

@@ -9,7 +9,7 @@
  else root.HamsterRoomProfiles=api;
 })(globalThis,()=>{
  'use strict';
- const VERSION=2, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
+ const VERSION=2, RULES_VERSION=3, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
  const LENGTHS=['short','regular','long','veryLong'], DIFFICULTIES=['easy','normal','hard','extreme'];
  const figureId=/^[a-z0-9-]{1,60}$/;
  const seatOk=(seat,count=8)=>Number.isInteger(seat)&&seat>=1&&seat<=count;
@@ -29,7 +29,7 @@
   const cipher=profiles.create(SCOPE,PREFIX);
   // Only game/lobby rules go in the invitation. Selected names and pictures
   // are sent later as ciphertext; the URL contains the separate room key.
-  const rules=value=>Array.isArray(value)&&value.length===5&&value[0]===VERSION&&
+  const rules=value=>Array.isArray(value)&&value.length===5&&value[0]===RULES_VERSION&&
    Number.isInteger(value[1])&&value[1]>=0&&value[1]<levelCount&&LENGTHS.includes(value[2])&&
    DIFFICULTIES.includes(value[3])&&countOk(value[4])?[...value]:null;
   const invite=invites.create({prefix:'hamster-online',rules});
@@ -60,7 +60,7 @@
   }
   function link(session,lobby,config,url){
    if(session?.playerId!==1||lobby?.version!==VERSION)throw Error('invalid_profile_host');
-   return invite.link(session,lobby.roomKey,[VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
+   return invite.link(session,lobby.roomKey,[RULES_VERSION,config?.level,config?.length,config?.difficulty,lobby.seatCount],url);
   }
   const eligible=(s,l)=>invites.gameIdOk(s?.gameId)&&l?.version===VERSION&&
    countOk(l.seatCount)&&seatOk(s.playerId,l.seatCount)&&cipher.roomKeyOk(l.roomKey);

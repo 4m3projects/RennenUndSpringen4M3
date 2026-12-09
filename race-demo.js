@@ -5,13 +5,15 @@ const RaceDemo = (() => {
  const captions={
   run:['Hoch auf die Kiste, an der Kante sicher runter.','Climb onto the crate and hop down safely at the far edge.'],
   tunnel:['Am Eingang abtauchen und weiter vorne wieder auftauchen.','Ducking into the entrance brings you out farther along the track.'],
-  bird:['Der Schatten kommt näher. Ohne Versteck kann der Adler den Hamster greifen.','The shadow approaches. Without shelter, the eagle can catch the hamster.'],
-  returningBird:['Auch auf dem Rückflug kann der Adler einen Hamster im Freien greifen.','The eagle can catch an exposed hamster even on its return pass.'],
+  bird:['Der Schatten kommt näher. Ohne Versteck bringt der Adler den Hamster zurück zum Start.','The shadow approaches. Without shelter, the eagle can take the hamster back to the start.'],
+  returningBird:['Auch auf dem Rückflug kann dich der Adler zum Start zurückbringen.','The eagle can take an exposed hamster back to the start even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
   flax:['Oben knabbert der Hamster die Samen direkt vom Flachshalm.','On the surface the hamster nibbles seeds straight off the flax stalk.'],
   sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
   cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
+  catReturn:['Die Katze setzt den Hamster sicher am Start ab.','The cat puts the hamster safely down at the start.'],
+  waterRecovery:['Platsch! Der Hamster klettert zurück und schüttelt sich trocken. Das kostet zehn Sekunden.','Splash! The hamster climbs out and shakes dry. That costs ten seconds.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
  function make(key,fur,{racer,advance,birdFlight}){
@@ -30,7 +32,7 @@ const RaceDemo = (() => {
   }
   if(key==='bird'||key==='returningBird'){
    const returning=key==='returningBird';
-   level=returning?8:2;seconds=3.45;
+   level=returning?8:2;seconds=6.5;
    const zone=[190,365,returning?'return':undefined];
    track.birds=[zone];track.hides=[179,352];p.x=265;
    // Begin a little before the shadow reaches the hamster, in the chosen direction.
@@ -48,10 +50,18 @@ const RaceDemo = (() => {
    level=4;seconds=4.2;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
    input=i=>({right:i>=52});
   }
+  if(key==='waterRecovery'){
+   level=4;seconds=10.6;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
+   input=i=>({right:i<8});
+  }
   if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=3.2;}
   if(key==='sand'){level=7;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
   if(key==='cat'){level=12;seconds=3.3;track.cats=[[195,362,232]];track.hides=[232];
    input=()=>({right:!(p.cat>=0&&Math.abs(p.x-232)<13),down:p.cat>=0&&Math.abs(p.x-232)<13});
+  }
+  if(key==='catReturn'){
+   level=12;seconds=5.1;track.cats=[[195,362,232]];track.hides=[232];p.x=230;
+   input=()=>({});
   }
   if(key==='goal'){track.finish=310;}
   for(let i=0;i<=Math.ceil(seconds*fps);i++){
