@@ -239,7 +239,9 @@ function restoreRacer(p){
  return copy;
 }
 function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught:false,hidden:false,x:0,y:0,tunnel:-1,climb:-1,ledge:-1,drop:-1,slow:0,safe:false,finished:null,moving:false,elapsed:0,motion:0,face:1,dropX:0,land:0,step:0,wheel:-1,wheelCharge:0,wheelAxis:0,wheelTap:-1,bridge:-1,eagle:-1,eagleFrom:0,eagleAim:0,eagleDir:1,eagleTime:0,eagleUntil:0,effect:null,effectTime:0,failedAt:0,failure:null};}
-const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=3.45;
+const PREDATOR_READ_TIME=5;
+const predatorSetDownAt=kind=>kind==='eagle'?2.10:1.90;
+const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=predatorSetDownAt('cat')+PREDATOR_READ_TIME;
 const CAT_HIDE_REACH=18;
 const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_RING_DROP=2.40,WATER_GRIP=3.10,WATER_CLIMB_END=4.82;
 const WATER_SOUND_CUES=Object.freeze([
@@ -248,9 +250,7 @@ const WATER_SOUND_CUES=Object.freeze([
  [WATER_CLIMB_END+.12,'waterShake'],[WATER_CLIMB_END+1.16,'waterShake'],
  [WATER_CLIMB_END+2.35,'waterShakeSoft'],[WATER_CLIMB_END+3.68,'waterShakeSoft']
 ]);
-const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=3.65;
-// The set-down and the breather share the existing penalty, in every mode.
-const predatorSetDownAt=kind=>(kind==='eagle'?EAGLE_EXIT_TIME:CAT_EXIT_TIME)-1.55;
+const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=predatorSetDownAt('eagle')+PREDATOR_READ_TIME;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
  return:{period:5.7,start:0,overhang:97,altitude:.53},
@@ -639,7 +639,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,PREDATOR_READ_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1640,7 +1640,7 @@ function guideSeenKey(course){
 const guideSound=RaceSound.create();
 let disposeExample=()=>{};
 function addGuideExample(parent,key){
- const clip=RaceDemo.make(key,skinFor(players[duel?.turn??0]?.fur??$('hamster').value),{racer,advance,birdFlight});
+ const clip=RaceDemo.make(key,skinFor(players[duel?.turn??0]?.fur??$('hamster').value),{racer,advance,birdFlight,EAGLE_EXIT_TIME,CAT_EXIT_TIME});
  if(!clip)return;
  const camera=view,caption=RaceDemo.captions[key][lang==='en'?1:0];
  const figure=el('figure',null,'andy-example'),canvas=el('canvas'),foot=el('figcaption');

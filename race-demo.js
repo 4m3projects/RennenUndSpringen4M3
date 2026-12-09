@@ -16,7 +16,7 @@ const RaceDemo = (() => {
   waterRecovery:['Platsch! Der Rettungsring hilft. Am Ufer schüttelt sich der Hamster trocken. Das kostet zehn Sekunden.','Splash! The life ring helps. On the bank, the hamster shakes dry. That costs ten seconds.'],
   goal:['Über die Ziellinie laufen.','Run across the finish line.']
  };
- function make(key,fur,{racer,advance,birdFlight}){
+ function make(key,fur,{racer,advance,birdFlight,EAGLE_EXIT_TIME,CAT_EXIT_TIME}){
   if(!Object.hasOwn(captions,key))return null;
   const track={finish:520,speed:122,ledges:[],tunnels:[],birds:[],hides:[],wheels:[],bridges:[]};
   const p=racer(fur), frames=[];
@@ -32,7 +32,7 @@ const RaceDemo = (() => {
   }
   if(key==='bird'||key==='returningBird'){
    const returning=key==='returningBird';
-   level=returning?8:2;seconds=6.5;
+   level=returning?8:2;seconds=EAGLE_EXIT_TIME+2.85;
    const zone=[190,365,returning?'return':undefined];
    track.birds=[zone];track.hides=[179,352];p.x=265;
    // Begin a little before the shadow reaches the hamster, in the chosen direction.
@@ -60,7 +60,7 @@ const RaceDemo = (() => {
    input=()=>({right:!(p.cat>=0&&Math.abs(p.x-232)<13),down:p.cat>=0&&Math.abs(p.x-232)<13});
   }
   if(key==='catReturn'){
-   level=12;seconds=5.1;track.cats=[[195,362,232]];track.hides=[232];p.x=230;
+   level=12;seconds=CAT_EXIT_TIME+1.65;track.cats=[[195,362,232]];track.hides=[232];p.x=230;
    input=()=>({});
   }
   if(key==='goal'){track.finish=310;}

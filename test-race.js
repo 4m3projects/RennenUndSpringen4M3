@@ -45,7 +45,9 @@ test('eagle patrol dives and sets the hamster back down at the start without end
  assert.ok(!p.caught);tick(p,130);assert.equal(p.x,0);assert.equal(p.y,0);
  assert.equal(p.effect,'eagle','the hamster catches its breath after the eagle sets it down');
  tick(p,45,{right:true});assert.equal(p.x,0,'held input cannot skip the breather');
- tick(p,125);assert.equal(p.x,0);assert.equal(p.effect,null);
+ const remaining=require('./race.js').EAGLE_EXIT_TIME-p.effectTime;advance(p,remaining-.02,{right:true});
+ assert.equal(p.x,0);assert.equal(p.effect,'eagle');
+ advance(p,.021,{right:true});assert.equal(p.x,0);assert.equal(p.effect,null);
  assert.deepEqual(p.rewards,['drop:0']);assert.equal(p.sandBathed,true);
  tick(p,20,{right:true});assert.ok(p.x>0&&!p.caught);
 });
@@ -409,7 +411,7 @@ test('later patrols turn around and the returning eagle can catch or be avoided 
  assert.ok(hidden.hidden&&!hidden.caught);
  tick(exposed,Math.ceil((DIVE_TIME+.25)*100));
  assert.equal(exposed.effect,'eagle');assert.ok(exposed.x<x&&exposed.y>0);
- tick(exposed,400);assert.equal(exposed.x,0);assert.ok(!exposed.caught&&exposed.effect===null);
+ advance(exposed,require('./race.js').EAGLE_EXIT_TIME+.01,{});assert.equal(exposed.x,0);assert.ok(!exposed.caught&&exposed.effect===null);
  setCourse(0);
 });
 
@@ -454,7 +456,7 @@ test('a late patrol can take a hamster directly off a crate without snapping it 
  const resumed=restoreRacer(p);
  advance(resumed,.5,{},t);
  assert.ok(resumed.y>height);assert.equal(validResume({...save,players:[resumed]}).players[0],resumed);
- advance(resumed,4,{},t);
+ advance(resumed,require('./race.js').EAGLE_EXIT_TIME+.01,{},t);
  assert.equal(resumed.x,0);assert.ok(!resumed.caught&&resumed.effect===null);
 });
 test('running directly through a hunting shadow is not enough to escape a dive',()=>{
@@ -633,6 +635,25 @@ test('the sand hollow animates once, and restores energy without adding weight',
  const h={care:{Flocke:{energy:70,weight:-2}}},opts={courseLength:'short',ratio:1,gain:0};
  const bath=care.pet(care.raceResult(h,'Flocke',{...opts,tookSandBath:true}),'Flocke'),normal=care.pet(care.raceResult(h,'Flocke',opts),'Flocke');
  assert.equal(bath.weight,normal.weight);assert.equal(bath.energy-normal.energy,7);
+});
+
+test('both predators give the player five full seconds to read at the start',()=>{
+ const api=require('./race.js');
+ for(const [kind,duration,level] of [['eagle',api.EAGLE_EXIT_TIME,2],['cat',api.CAT_EXIT_TIME,12]]){
+  const at=api.predatorSetDownAt(kind),p=racer('Flocke'),track=api.courseTrack(level);
+  assert.ok(Math.abs(duration-at-5)<1e-8);
+  Object.assign(p,{effect:kind,failedAt:500,effectTime:at-.02,x:8,elapsed:20});
+  advance(p,.02,{right:true},track);
+  assert.equal(p.x,0);assert.equal(p.y,0);
+  const started=p.elapsed;
+  advance(p,4.99,{right:true},track);
+  assert.equal(p.x,0);assert.equal(p.effect,kind);
+  assert.ok(p.elapsed-started>4.98,'the race clock keeps going');
+  advance(p,.011,{right:true},track);
+  assert.equal(p.effect,null);assert.equal(p.x,0);
+  advance(p,.05,{right:true},track);
+  assert.ok(p.x>0&&!p.caught);
+ }
 });
 
 test('cat stalks and pounces on an exposed runner, but tunnel and shelter keep it safe',()=>{
