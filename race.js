@@ -696,6 +696,11 @@ const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
 if(document.currentScript?.src)offlineDownloadUrl.search=new URL(document.currentScript.src).search;
 const words={
+ cameraShort:['↺ Kamera','↺ Camera'],
+ cameraGroup:['3D-Kamera','3D camera'],
+ cameraPad:['Kamera drehen und neigen','Rotate and tilt camera'],
+ cameraReset:['3D-Kamera zurücksetzen','Reset 3D camera'],
+ cameraHelp:['Zieh den Kamera-Stick zum Drehen oder Neigen. Tastatur: Pfeile am Kamera-Stick oder I, J, K, L. „Kamera“ setzt die Ansicht zurück. Die Laufsteuerung bleibt getrennt.','Drag the camera stick to orbit or tilt. Keyboard: use arrows while focused on the camera stick, or I, J, K, L. “Camera” restores the original angle. Running controls are separate.'],
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
@@ -1219,7 +1224,9 @@ function translate(){
  });
  updateReplayMenu(false);
  for(const b of document.querySelectorAll('[data-drive]')){b.lastElementChild.textContent=t(b.dataset.drive);b.setAttribute('aria-label',`${players[Number(b.dataset.player)]?.name}: ${t(b.dataset.drive)}`);}
- viewButtons();syncDifficultyFloor();setupProgress();refresh();
+ viewButtons();
+ $('camera-control').setAttribute('aria-label',t('cameraGroup'));setButtonHint($('camera-pad'),t('cameraPad'));setButtonHint($('camera-reset'),t('cameraReset'));
+ syncDifficultyFloor();setupProgress();refresh();
 }
 const setupViews=$('views').cloneNode(true);
 setupViews.id='setup-views';
@@ -1230,6 +1237,7 @@ function viewButtons(){
   for(const button of group.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
  }
  $('game').dataset.view=view;$('game').dataset.lanes=duel||mode==='cpu'?1:players.length;
+ syncCameraControl();
 }
 function hasSingleControl(){return !!duel||players.length<=1||players.filter(p=>!p.cpu).length===1;}
 function focusRace(){return !$('game').hidden&&players.length>0;}
@@ -1241,6 +1249,7 @@ function setButtonHint(button,hint){
 }
 function syncTouch(){
  const focused=focusRace(),game=$('game'),done=players.length>0&&players.every(terminal);
+ syncCameraControl();
  if(game.hasAttribute('data-race-focus')!==focused)game.toggleAttribute('data-race-focus',focused);
  setButtonHint($('focus-toggle'),t('raceNativeFullscreen'));
  const restore=$('focus-toggle'),hideRestore=!focused||!!document.fullscreenElement||!nativeRaceFullscreenAvailable();
@@ -1286,6 +1295,65 @@ function moveStick(e){
  if(next){pad.dataset.direction=next;press(stickRunner,next,'thumbstick');}
  else delete pad.dataset.direction;
 }
+// The left stick changes only the display. Pointer IDs and keys are entirely
+// separate from movement, so two thumbs can act at the same time.
+const cameraControl=$('camera-control'),cameraPad=$('camera-pad');
+let cameraPointer=null,cameraX=0,cameraY=0,cameraOrbit=null;
+const cameraKeys=new Set();
+const cameraVectors={KeyJ:[-1,0],KeyL:[1,0],KeyI:[0,-1],KeyK:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+function cameraAvailable(){return view==='3d'&&focusRace()&&!paused&&!players.every(terminal)&&!$('dialog').open&&!needsHandoff();}
+function releaseCameraPointer(){
+ const id=cameraPointer;cameraPointer=null;cameraX=0;cameraY=0;
+ if(id!==null&&cameraPad.hasPointerCapture?.(id))cameraPad.releasePointerCapture(id);
+ cameraPad.style.removeProperty('--orbit-x');cameraPad.style.removeProperty('--orbit-y');
+ cameraPad.removeAttribute('data-held');
+}
+function releaseCameraInput(){releaseCameraPointer();cameraKeys.clear();}
+function syncCameraControl(){
+ const show=cameraAvailable();
+ if(!show&&(cameraPointer!==null||cameraKeys.size))releaseCameraInput();
+ cameraControl.hidden=!show;
+}
+function cameraMove(e){
+ if(e.pointerId!==cameraPointer)return;
+ const r=cameraPad.getBoundingClientRect(),radius=r.width*.5||1;
+ const x=(e.clientX-r.left-radius)/radius,y=(e.clientY-r.top-r.height*.5)/radius,norm=Math.min(1,Math.hypot(x,y));
+ const mag=Math.hypot(x,y)||1,amount=norm<.16?0:(norm-.16)/.84;
+ cameraX=x/mag*amount;cameraY=y/mag*amount;
+ cameraPad.style.setProperty('--orbit-x',(cameraX*radius*.36)+'px');
+ cameraPad.style.setProperty('--orbit-y',(cameraY*radius*.36)+'px');
+}
+cameraPad.onpointerdown=e=>{
+ if(!cameraAvailable()||cameraPointer!==null||e.button!==0)return;
+ e.preventDefault();cameraPointer=e.pointerId;
+ cameraPad.setAttribute('data-held','');cameraPad.setPointerCapture(e.pointerId);cameraMove(e);
+};
+cameraPad.onpointermove=cameraMove;
+for(const type of ['pointerup','pointercancel','lostpointercapture'])cameraPad.addEventListener(type,e=>{if(e.pointerId===cameraPointer)releaseCameraPointer()});
+function resetOrbit(){releaseCameraInput();cameraOrbit=null;lastReplayDraw=-1;}
+$('camera-reset').onclick=resetOrbit;
+cameraPad.addEventListener('keydown',e=>{
+ if(e.code==='Home'){e.preventDefault();resetOrbit();return;}
+ if(!e.code.startsWith('Arrow')||!cameraVectors[e.code]||!cameraAvailable())return;
+ e.preventDefault();e.stopPropagation();cameraKeys.add(e.code);
+});
+cameraPad.addEventListener('blur',()=>{for(const key of cameraKeys)if(key.startsWith('Arrow'))cameraKeys.delete(key);});
+document.addEventListener('keydown',e=>{
+ if(!['KeyI','KeyJ','KeyK','KeyL'].includes(e.code)||e.altKey||e.ctrlKey||e.metaKey||!cameraAvailable()||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+ e.preventDefault();cameraKeys.add(e.code);
+});
+document.addEventListener('keyup',e=>cameraKeys.delete(e.code));
+function tickCamera(dt){
+ // Heading wraps for a complete orbit. Limit pitch to keep the race visible,
+ // including on small screens; never change course coordinates or positions.
+ if(!cameraAvailable())return;
+ let x=cameraX,y=cameraY;
+ for(const key of cameraKeys){const d=cameraVectors[key];x+=d[0];y+=d[1];}
+ if(!x&&!y)return;
+ const a=cameraOrbit??{yaw:.57,pitch:.42},tau=2*Math.PI;
+ cameraOrbit={yaw:((a.yaw+clamp(x,-1,1)*2.1*dt)%tau+tau)%tau,pitch:clamp(a.pitch-clamp(y,-1,1)*.92*dt,.20,.95)};
+ lastReplayDraw=-1;
+}
 const thumbstick=$('thumbstick');
 thumbstick.onpointerdown=e=>{
  if(stickPointer!==null||e.button!==0||!useStick()||!canControl())return;
@@ -1302,7 +1370,7 @@ const landscapeTouch=matchMedia('(orientation:landscape)');
 let wasLandscape=landscapeTouch.matches;
 function checkThumbstickOrientation(){
  if(wasLandscape===landscapeTouch.matches)return;
- wasLandscape=landscapeTouch.matches;resetStick();syncTouch();
+ wasLandscape=landscapeTouch.matches;resetStick();releaseCameraInput();syncTouch();
 }
 landscapeTouch.addEventListener('change',checkThumbstickOrientation);
 wideRace.addEventListener('change',()=>{resetStick();syncTouch()});
@@ -1323,7 +1391,7 @@ function attemptRaceFullscreen(){
 }
 $('focus-toggle').onclick=attemptRaceFullscreen;
 $('race-exit').onclick=e=>openDialog('end',e);
-function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
+function clearInputs(){resetStick();releaseCameraInput();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
 function save(){if(mode==='online'){if(players[0])online?.save(players[0],elapsed);return;}if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(TRACK.variedCourses?{variedCourses:true}:{}),...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
@@ -1596,6 +1664,7 @@ function inputFor(i){
 function frame(now){
  if(stickPointer!==null)checkThumbstickOrientation();
  const dt=last?Math.min(.035,(now-last)/1000):0;last=now;
+ tickCamera(dt);
  if(mode==='online'&&players[0]){
   const p=players[0],startAt=online.clock(),nowMs=Date.now();
   const prior=countdown;
@@ -2003,7 +2072,7 @@ function renderDialog(k){
    }
   }
  }
- if(k==='help'){p(t('stickHelp'));
+ if(k==='help'){p(t('stickHelp'));p(t('cameraHelp'));
   button('askAndy',()=>openGuide(players.length?level:Number($('course').value)));
   p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('pointsGuide'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
@@ -2076,7 +2145,7 @@ function render(){
   updateBoardPlayers(players.every(terminal),needsHandoff());
   if(selected&&!$('duel-spectator').hidden){
    const who=players[replayIndex];
-   drawReplay(view,TRACK,level,[selected],selected.elapsed);
+   drawReplay(view,TRACK,level,[selected],selected.elapsed,[],cameraOrbit);
    $('replay-status').textContent=(selected.ghostOut?t(failureKey(who)):t('place')+' '+places.get(replayIndex))+' · '+percentReached(selected.x);
   }
   cachedGhosts.forEach((g,i)=>{
@@ -2091,7 +2160,7 @@ function render(){
  }
  if(mode==='online'){
   const one=players[0],ghosts=online.ghosts(TRACK,elapsed,one.x);
-  drawRace(view,TRACK,level,[{...one,fur:one.onlineLook||one.fur}],elapsed,ghosts);
+  drawRace(view,TRACK,level,[{...one,fur:one.onlineLook||one.fur}],elapsed,ghosts,cameraOrbit);
   const picker=$('replay-select'), prior=picker.value;
   const opts=ghosts.map(g=>String(g.bib)).sort().join(',');
   if(opts!==picker.dataset.onlineSeats){
@@ -2101,7 +2170,7 @@ function render(){
   }
   const remote=ghosts.find(g=>String(g.bib)===picker.value)||ghosts[0],show=!landscapeCompare.matches&&remote&&!terminal(one);
   $('duel-spectator').hidden=!show;
-  if(show){drawReplay(view,TRACK,level,[remote],elapsed);$('replay-status').textContent=remote.name+' · '+percentReached(remote.x);}
+  if(show){drawReplay(view,TRACK,level,[remote],elapsed,[],cameraOrbit);$('replay-status').textContent=remote.name+' · '+percentReached(remote.x);}
   picker.hidden=ghosts.length<=1;
   return;
  }
@@ -2111,8 +2180,8 @@ function render(){
   const opponent=out?{...cpu,x:cpu.effect?cpu.failedAt:cpu.x,y:cpu.failedY??0,
    moving:false,hidden:false,tunnel:-1,climb:-1,drop:-1,ledge:-1,wheel:-1,bridge:-1,effect:null,ghostOut:true,bib:1}:
    {...cpu,bib:1};
-  drawRace(view,TRACK,level,[players[0]],elapsed,[opponent]);
- }else drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[]);
+  drawRace(view,TRACK,level,[players[0]],elapsed,[opponent],cameraOrbit);
+ }else drawRace(view,TRACK,level,duel?[players[duel.turn]]:players,elapsed,duel&&landscapeCompare.matches?cachedGhosts.filter(Boolean):[],cameraOrbit);
 }
 const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  get:$,element:el,lang:()=>lang,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),

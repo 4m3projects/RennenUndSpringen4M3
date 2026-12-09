@@ -615,3 +615,39 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #setup .setup-view-row{margin-bottom:4px}
  #setup .hamster-option canvas{height:34px;width:min(100%,68px)}
 }
+
+/* Independent left-hand orbit pad; the running stick stays on the right. */
+.camera-control{
+ --orbit-pad:clamp(58px,19vw,84px);
+ --orbit-inset:max(8px,env(safe-area-inset-left));
+ position:absolute;z-index:2;inset:auto auto max(7px,env(safe-area-inset-bottom)) var(--orbit-inset);
+ display:grid;justify-items:center;gap:2px;touch-action:none
+}
+.camera-control[hidden]{display:none}
+#race-board .camera-pad,#race-board .camera-reset{
+ color:#fff;background:#153449c9;border:1px solid #d5f3f5b0;
+ box-shadow:0 2px 6px #1025338c;padding:0;touch-action:none;user-select:none
+}
+#race-board .camera-pad{
+ position:relative;display:grid;place-items:center;
+ width:var(--orbit-pad);height:var(--orbit-pad);min-width:44px;min-height:44px;border-radius:50%;cursor:grab
+}
+#race-board .camera-pad[data-held]{cursor:grabbing;background:#194856}
+.camera-pad svg{width:80%;height:80%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.camera-pad i{
+ position:absolute;top:50%;left:50%;width:17%;aspect-ratio:1;border-radius:50%;
+ border:1px solid #f4ffff;background:#92d8e6;pointer-events:none;
+ transform:translate(calc(-50% + var(--orbit-x,0px)),calc(-50% + var(--orbit-y,0px)))
+}
+#race-board .camera-reset{min-height:44px;min-width:44px;padding-inline:5px;border-radius:11px;font-size:.73rem;line-height:1.04}
+#race-board :is(.camera-pad,.camera-reset):focus-visible{outline:2px solid #fff4bf;outline-offset:2px}
+#game[data-view="3d"] #race-board:has(.camera-control:not([hidden])) .race-compare{
+ left:max(90px,calc(env(safe-area-inset-left) + 86px));right:auto;
+ max-width:calc(100% - max(190px,calc(env(safe-area-inset-left) + env(safe-area-inset-right) + 182px)))
+}
+@media (orientation:landscape) and (max-height:430px){
+ .camera-control{--orbit-pad:clamp(47px,20dvh,69px)}
+}
+@media (pointer:fine) and (min-width:760px){
+ .camera-control{grid-auto-flow:column;align-items:end}
+}
