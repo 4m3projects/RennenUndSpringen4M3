@@ -316,7 +316,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
   if(shx<-155||shx>w+155)continue;
   const height=high*(1-q*q)+q*q*(isTop?30:37);
   let [x,y]=sc(at,z,height);
-  if(h>w&&!isTop){
+  if(h>w&&!isTop&&!iso){
    const cruiseY=sc(at,z,high)[1],sky=h*(.41-.16*altitude);
    y-=Math.max(0,cruiseY-sky)*(1-q*q);
   }
@@ -330,7 +330,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    x+=(cx-x)*lock;y+=(cy-y)*lock;
   }
   const released=carrying?clamp((engaged.p.effectTime-predatorSetDownAt('eagle'))/.64,0,1):0;
-  if(released){
+  if(released&&!iso){
    // Lift away after the hamster is standing on the starting line.
    const glide=reduced.matches?0:released*(2-released);
    x-=glide*(h>w?32:75)*scale;y-=glide*(h>w?113:77)*scale;
@@ -340,15 +340,18 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
   const hunting=!escaping&&(engaged||birdThreat(fly,a,b));
   if(hunting){
    ctx.globalAlpha=carrying?.28*(1-released):(engaged?.60+.20*q:.57);
-   oval(shx,shy+2,(EAGLE_SHADOW+5*q)*scale,(4.6+1.9*q)*scale,'#5c3221');
+   if(iso)RaceDepth.blob(ctx,sc,at,z,.9,EAGLE_SHADOW+5*q,12+5*q,.66,'92,50,33');
+   else oval(shx,shy+2,(EAGLE_SHADOW+5*q)*scale,(4.6+1.9*q)*scale,'#5c3221');
   }
   ctx.restore();
-  air.push({x,y,scale:size,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
+  const lift=reduced.matches?0:released*(2-released);
+  const worldAt=at-lift*73,worldY=carrying?(engaged.p.y+67+lift*95):engaged?height+(engaged.p.y+67-height)*q**4:height;
+  air.push({x,y,scale:size,at:worldAt,z,height:worldY,time:elapsed+k*.47,direction,bank:engaged?0:flight.turn??0,
    dive:q,carrying:carrying&&!released,view,reduced:reduced.matches,warning:engaged&&!carrying?[shx,shy]:null,alpha:escaping?1-leave**3:carrying?1-released:engaged?1:1-.23*altitude});
  }
  return air;
 }
-function catArtwork(track,group,project,lane,scale,view,w,elapsed){
+function catArtwork(track,group,project,lane,scale,view,w,elapsed,perspective=null){
  const top=view==='top',projected=top||view==='3d';
  for(const [k] of (track.cats||[]).entries()){
   for(const {p,i} of group){
@@ -369,25 +372,30 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
     const [hx,hy]=project(p.x,z,0);
     face=p.effectTime<.18?-(p.catSide??1):-1;
     const turn=Math.min(1,p.effectTime/.30);
+    at=p.x-face*(16+turn*26)-release*(reduced.matches?0:15);
     x=hx-face*(16*scale+turn*26*s)-release*(reduced.matches?0:15);
     y=hy;style=release?'stalk':'carry';fade*=1-release;
    }
    if(x<-140||x>w+140)continue;
    ctx.save();ctx.globalAlpha*=fade;
-   HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
+   if(perspective)RaceDepth.cat(ctx,perspective,at,z,lift,face,style,elapsed,reduced.matches);
+   else HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
    ctx.restore();
    if(taking&&p.effectTime<predatorSetDownAt('cat')){
     const s=Math.max(.69,scale*1.05),[hx,hy]=project(p.x,z,0);
-    HamsterArt.draw(ctx,{x:hx,y:hy-(top?0:23*s),groundY:hy,scale:s*.62,p:{...p,face:-face,land:0},view,reduced:reduced.matches,reaction:'carry'});
+    if(perspective)RaceDepth.hamster(ctx,perspective,{...p,face:-face,y:8,land:0},z,{
+     reduced:reduced.matches,small:true,phase:'carry',amount:p.effectTime
+    });
+    else HamsterArt.draw(ctx,{x:hx,y:hy-(top?0:23*s),groundY:hy,scale:s*.62,p:{...p,face:-face,land:0},view,reduced:reduced.matches,reaction:'carry'});
    }
   }
  }
 }
-function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
+function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraOrbit=null){
  const isTop=view==='top', iso=view==='3d', ground=h*(isTop?.67:.72);
  const anchor=({p})=>p.x;
  const left=Math.min(...group.map(anchor)),right=Math.max(...group.map(anchor));
- const perspective=iso?RaceDepth.camera(w,h,(left+right)*.5,group[0].i*44):null;
+ const perspective=iso?RaceDepth.camera(w,h,(left+right)*.5,group[0].i*44,cameraOrbit):null;
  const scale=perspective?.scale??clamp(w/670,.50,1.3);
  const window=w/scale;
  const cam=clamp((left+right)/2-window*.36,-82,TRACK.finish-window*.72);
@@ -435,22 +443,26 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const [fx,fy]=sc(flutter.x,flutter.z,flutter.height);
    if(fx<-25||fx>w+25)continue;
    const zoom=clamp(scale,.62,1.30)*(TRACK.night?.8:1);
-   RaceFalterArt.draw(ctx,fx,fy,zoom,flutter);
+   if(iso)RaceDepth.butterfly(ctx,perspective,flutter.x,flutter.z,flutter.height,elapsed,i,reduced.matches,TRACK.night);
+   else RaceFalterArt.draw(ctx,fx,fy,zoom,flutter);
   }
  }
  for(const [a,b] of TRACK.tunnels){
   if(b<x0||a>x1)continue;
   for(let i=0;i<(players.length>1&&(isTop||iso)?2:1);i++){
-   const z=lane(i);ctx.beginPath();for(let j=0;j<=32;j++){const f=j/32,[x,y]=sc(a+(b-a)*f,z,isTop?0:-46*Math.pow(Math.sin(Math.PI*f),.55));j?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+   const z=lane(i);
+   if(iso)RaceDepth.tunnel(ctx,perspective,a,b,z);
+   else{ctx.beginPath();for(let j=0;j<=32;j++){const f=j/32,[x,y]=sc(a+(b-a)*f,z,isTop?0:-46*Math.pow(Math.sin(Math.PI*f),.55));j?ctx.lineTo(x,y):ctx.moveTo(x,y);}
    ctx.lineCap='round';ctx.strokeStyle=isTop?'#8f623b99':'#513222';ctx.lineWidth=(iso?31:35)*scale;if(isTop)ctx.setLineDash([6,5]);ctx.stroke();ctx.setLineDash([]);
-   for(const at of [a,b]){const [x,y]=sc(at,z,0);oval(x,y-1,15*scale,8*scale,'#54392c');oval(x,y+1,11*scale,5*scale,'#2d2925');}
+   for(const at of [a,b]){const [x,y]=sc(at,z,0);oval(x,y-1,15*scale,8*scale,'#54392c');oval(x,y+1,11*scale,5*scale,'#2d2925');}}
    const [sx,sy]=sc(a-3,z,isTop?24:26);oval(sx,sy+1,9*scale,9*scale,'#694633');font(Math.max(10,14*scale));ctx.fillStyle='#ffe2a8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↓',sx,sy+1);ctx.textAlign='left';ctx.textBaseline='alphabetic';
   }
  }
  for(const a of TRACK.hides||[]){
   for(let i=0;i<(players.length>1&&(isTop||iso)?2:1);i++){
+   if(iso)RaceDepth.tunnel(ctx,perspective,a,a,lane(i),true);
    const [x,y]=sc(a,lane(i),0);
-   oval(x,y-5*scale,21*scale,11*scale,'#517b3a');oval(x,y-4*scale,12*scale,6*scale,'#284831');
+   if(!iso){oval(x,y-5*scale,21*scale,11*scale,'#517b3a');oval(x,y-4*scale,12*scale,6*scale,'#284831');}
    font(13*scale);ctx.fillStyle='#214830';ctx.fillText('↓',x-4,y-15*scale);
   }
  }
@@ -466,11 +478,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   for(const {p,i} of plants){
    const z=isTop||iso?lane(i):0,[x,y]=sc(TRACK.flax+20,z,0),phase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
    const [hx,hy]=sc(p.x,z,0),racer=phase==null?null:{x:hx,y:hy,scale:hamsterScale(p,i,scale,iso)};
-   RaceFlaxArt.draw(ctx,{x,y,scale,view,phase,reduced:reduced.matches,eaten:!!p.flaxEaten,racer});
+   if(iso)RaceDepth.flax(ctx,perspective,TRACK.flax+20,z,phase,!!p.flaxEaten,reduced.matches);
+   else RaceFlaxArt.draw(ctx,{x,y,scale,view,phase,reduced:reduced.matches,eaten:!!p.flaxEaten,racer});
   }
  }
  if(TRACK.sand>=x0&&TRACK.sand<=x1){
-  for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
+  for(const {i} of group){if(iso)RaceDepth.sand(ctx,perspective,TRACK.sand,lane(i));else sandArtwork(sc,TRACK.sand,isTop?lane(i):0,scale,isTop,isTop);}
  }
  const [startX,startY]=sc(0,isTop||iso?63:0,0);
  if(startX>-25&&startX<w+25){
@@ -493,7 +506,10 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const s=hamsterScale(p,0,perspective?.scaleAt(p.x,z)??scale,iso)*.89;
   ctx.save();ctx.globalAlpha=p.ghostOut?.30:p.cpu?.83:.49;
   if(!p.hidden){
-   if(iso&&p.tunnel<0&&!p.ghostRolling)RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true});
+   if(iso){
+    const t=p.effectTime??0,phase=p.effect==='water'?(t<WATER_GRIP?'paddle':t<WATER_CLIMB_END?'climbOut':'dry'):p.effect==='eagle'&&t<predatorSetDownAt('eagle')?'carry':p.tunnel>=0?'tunnel':p.ghostRolling?'sand':null;
+    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,small:true,phase,amount:phase==='sand'?(p.elapsed/SAND_PAUSE)%1:t,rolls:SAND_ROLLS});
+   }
    else HamsterArt.draw(ctx,{x,y,groundY:sc(p.x,z,0)[1],scale:s,p,view,reduced:reduced.matches});
   }
   ctx.restore();
@@ -519,6 +535,19 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   let ring=null;
   if(water){
    const [wx,wy]=sc(p.x,z,0);
+   if(iso){
+    if(t<WATER_GRIP+.24){
+     RaceDepth.ripple(ctx,perspective,p.x,z,t);
+     RaceDepth.particles(ctx,perspective,p.x,z,-2,t,{reduced:reduced.matches});
+    }
+    if(t>=WATER_RING_DROP&&t<WATER_CLIMB_END){
+     const drop=clamp((t-WATER_RING_DROP)/(WATER_GRIP-WATER_RING_DROP),0,1),grip=drop*drop;
+     const bank=climbingOut?clamp((t-WATER_GRIP)/(WATER_CLIMB_END-WATER_GRIP),0,1):0;
+     ring={world:true,x:p.x-(1-grip)*17,y:climbingOut?Math.max(-2.2,p.y+23):2+(1-grip)*Math.min(112,h*.45/scale),r:19,z,alpha:1-clamp((bank-.77)/.23,0,1)};
+     RaceDepth.ring(ctx,perspective,ring.x,ring.z,ring.y,ring.r,ring.alpha);
+    }
+    if(drying)RaceDepth.particles(ctx,perspective,p.x,z,p.y+20,t-WATER_CLIMB_END,{mode:'dry',reduced:reduced.matches});
+   }else{
    if(t<WATER_GRIP+.24){
     const q=(t*2.9)%1;
     ctx.save();ctx.globalAlpha=(1-q)*.8;ctx.beginPath();
@@ -535,32 +564,38 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
     rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha);
    }
    if(drying)spray(x,y-20*spriteSize,spriteSize,t-WATER_CLIMB_END,true);
+   }
    const phrase=t<1.17?'help':t<WATER_RING_DROP?'paddle':drying&&t<WATER_CLIMB_END+2.35?'safe':null;
    if(phrase)rescues.push({x,y:y-52*spriteSize,phrase,fall:p.waterFalls});
   }
   if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<predatorSetDownAt('cat'))){
-   if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
+   if(underground){if(iso)RaceDepth.blob(ctx,sc,p.x,z,p.y+.6,24,17,.47,'255,208,99');else oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');}
    if(iso&&!underground&&!water)RaceDepth.blob(ctx,sc,p.x+4,z,surface+.8,34,19,carried?.12:.33);
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
-   if(drying&&!reduced.matches){
+   if(!iso&&drying&&!reduced.matches){
     const pulse=.35+.65*Math.pow(Math.sin((t-WATER_CLIMB_END)*4.5),4);
     const wiggle=Math.sin(t*35)*pulse;
     ctx.translate(x,y);ctx.rotate(wiggle*.18);ctx.translate(-x+wiggle*6*spriteSize,-y);
    }
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
-   if(iso&&!underground&&!water&&!carried&&flaxPhase==null&&sandPhase==null)
-    RaceDepth.hamster(ctx,perspective,p,z,{reduced:reduced.matches,crush,small:p.wheel>=0});
+   if(iso){
+    const phase=carried?'carry':swimming?'paddle':climbingOut?'climbOut':drying?'dry':underground?'tunnel':sandPhase!=null||p.ghostRolling?'sand':flaxPhase!=null?'flax':null;
+    RaceDepth.hamster(ctx,perspective,climbingOut||swimming&&t>1?{...p,face:-1}:p,z,{
+     reduced:reduced.matches,crush,small:p.wheel>=0,phase,amount:sandPhase??flaxPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:drying?t-WATER_CLIMB_END:t),rolls:SAND_ROLLS
+    });
+   }
    else HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
     scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:crush==null?0:.84+(!reduced.matches?.16*Math.sin(crush*Math.PI):0)});ctx.restore();
   }
   if(crush!=null&&!underground&&!p.hidden)sweethearts.push({x,y,s:spriteSize,progress:crush});
-  if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
+  if(ring){if(ring.world)RaceDepth.ring(ctx,perspective,ring.x,ring.z,ring.y,ring.r,ring.alpha,true);else rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);}
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
    rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
   if(sandPhase!=null||p.ghostRolling){
    const phase=sandPhase??(p.elapsed/SAND_PAUSE)%1;
-   RaceSandEffect.paint(ctx,{x,y:floorY,scale:spriteSize,progress:phase,reduced:reduced.matches,view});
+   if(iso)RaceDepth.particles(ctx,perspective,p.x,z,surface+4,phase*SAND_PAUSE,{mode:'sand',reduced:reduced.matches});
+   else RaceSandEffect.paint(ctx,{x,y:floorY,scale:spriteSize,progress:phase,reduced:reduced.matches,view});
    if(sandPhase!=null&&phase<1/SAND_ROLLS)
     rescues.push({x,y:y-52*spriteSize,phrase:'sand',fall:p.sandQuote});
   }
@@ -570,9 +605,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   }
 
  }
- catArtwork(TRACK,group,sc,lane,scale,view,w,elapsed);
+ catArtwork(TRACK,group,sc,lane,scale,view,w,elapsed,perspective);
  for(const bird of birds){
-  ctx.save();ctx.globalAlpha=bird.alpha;(TRACK.night?RaceOwlArt.draw:HamsterArt.drawBird)(ctx,bird);ctx.restore();
+  ctx.save();ctx.globalAlpha=bird.alpha;
+  if(iso)RaceDepth.bird(ctx,perspective,{...bird,owl:TRACK.night});
+  else (TRACK.night?RaceOwlArt.draw:HamsterArt.drawBird)(ctx,bird);
+  ctx.restore();
   if(bird.warning){
    const [wx,wy]=bird.warning,markY=wy-Math.max(13,62*scale),r=Math.max(7,9*scale);
    oval(wx,markY,r,r,'#6d3925');
@@ -585,7 +623,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  for(const {x,y,phrase,fall} of rescues)bubble(w,h,x,y,rescueText(phrase,fall));
 
 }
-return function render(view,track,level,players,elapsed,echoes=[]){
+return function render(view,track,level,players,elapsed,echoes=[],cameraOrbit=null){
  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
  const ds=Math.min(2,window.devicePixelRatio||1),w=b.width,h=b.height;
  if(canvas.width!==Math.round(w*ds)||canvas.height!==Math.round(h*ds)){canvas.width=Math.round(w*ds);canvas.height=Math.round(h*ds);}
@@ -594,7 +632,7 @@ return function render(view,track,level,players,elapsed,echoes=[]){
  if(group.length===2&&view==='side'){
   for(const [i,p] of group.entries()){const yy=i*h/2;ctx.save();ctx.beginPath();ctx.rect(0,yy,w,h/2);ctx.clip();ctx.translate(0,yy);paintScene(w,h/2,[p],view,track,level,players,elapsed);ctx.restore();}rect(0,h/2-1,w,2,'#fff');
  }else if(group.length===2&&Math.abs(players[0].x-players[1].x)>w/clamp(w/670,.5,1.3)*.65){
-  for(const [i,p] of group.entries()){const xx=i*w/2;ctx.save();ctx.beginPath();ctx.rect(xx,0,w/2,h);ctx.clip();ctx.translate(xx,0);paintScene(w/2,h,[p],view,track,level,players,elapsed);ctx.restore();}rect(w/2-1,0,2,h,'#fff');
- }else paintScene(w,h,group,view,track,level,players,elapsed,echoes);
+  for(const [i,p] of group.entries()){const xx=i*w/2;ctx.save();ctx.beginPath();ctx.rect(xx,0,w/2,h);ctx.clip();ctx.translate(xx,0);paintScene(w/2,h,[p],view,track,level,players,elapsed,[],cameraOrbit);ctx.restore();}rect(w/2-1,0,2,h,'#fff');
+ }else paintScene(w,h,group,view,track,level,players,elapsed,echoes,cameraOrbit);
 }
 }};
