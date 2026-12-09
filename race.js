@@ -748,6 +748,7 @@ const words={
  lengthHelp:['Kurz ist die ursprüngliche Strecke. Die längeren Varianten hängen neue Abschnitte an. Jede Länge hat eigene Ziel- und Bestzeiten.','Short is the original course. Longer variants add more sections. Each length has its own target and personal best times.'],
  stick:['Daumenstick','Thumbstick'],buttons:['Pfeiltasten','Arrow buttons'],touchControls:['Touch-Steuerung','Touch controls'],
  raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
+ onlineTracks:['Online sind alle Strecken wählbar. Dein lokaler Fortschritt bleibt unverändert.','All courses are available online. Your local progress stays unchanged.'],
  raceNativeFullscreen:['Browser-Vollbild wieder öffnen','Restore browser fullscreen'],
  stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
  sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
@@ -1040,13 +1041,14 @@ function updateRoster(){
 function setupProgress(){
  updatePersonChoices();updateRoster();
  const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
+ const limit=$('mode').value==='online'?TRACKS.length-1:personal.unlocked;
  const existing=Number($('course').value);$('course').replaceChildren();
  for(let i=0;i<TRACKS.length;i++){
-  const o=el('option',courseLabel(i)+(i>personal.unlocked?' 🔒':''));
-  o.value=i;o.disabled=i>personal.unlocked;$('course').append(o);
+  const o=el('option',courseLabel(i)+(i>limit?' 🔒':''));
+  o.value=i;o.disabled=i>limit;$('course').append(o);
  }
- $('course').value=existing<=personal.unlocked?existing:0;
- $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
+ $('course').value=existing<=limit?existing:0;
+ $('progress-note').textContent=$('mode').value==='online'?t('onlineTracks'):one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
  $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=true;$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
@@ -1339,7 +1341,7 @@ function refresh(){
   $('overlay').classList.toggle('start-count',!done&&countdown>0);
   $('count-go').hidden=goTimer<=0;
   if(!done){
-   const label=countdown>0?t('startIn')+' '+Math.ceil(countdown):'';
+   const label=countdown>0?(online.round()>1?courseLabel(level)+' · ':'')+t('startIn')+' '+Math.ceil(countdown):'';
    if($('overlay-text').textContent!==label)$('overlay-text').textContent=label;
    $('finish-detail').textContent='';
   }
@@ -1361,6 +1363,7 @@ function refresh(){
  const rules=duel?[level,difficulty,courseLength]:null,{leaders}=done?raceStandings(players,rules):{leaders:[]},winner=leaders[0];
  $('finish-care').hidden=!done;
  $('overlay').hidden=!done&&!handoff&&!paused&&countdown<=0;$('continue').hidden=done||handoff||!paused;$('again').hidden=!done;$('finish-exit').hidden=!done;$('next-course').hidden=true;
+ $('again').textContent=t('again');$('next-course').textContent=t('nextCourse');
  $('finish-exit').textContent=t('end');
  $('overlay').classList.toggle('start-count',!done&&!paused&&countdown>0);
  const startText=(duel?players[duel.turn].name+' · ':'')+t('startIn')+' '+Math.ceil(countdown);
@@ -1549,7 +1552,7 @@ for(const id of ['name1','name2'])$(id).oninput=()=>manualName($(id));
 $('setup-form').onsubmit=e=>{e.preventDefault();start()};$('resume').onclick=()=>{const x=validResume(read('current',null));if(x)start(x);else $('resume').hidden=true};
 $('pause').onclick=togglePause;$('continue').onclick=togglePause;
 function raceAgain(course){start({mode,level:course,difficulty:$('difficulty').value,courseLength,players:players.map(p=>({...racer(p.name,p.cpu,p.fur),owner:p.owner,figure:p.figure})),elapsed:0},true);}
-$('again').onclick=()=>raceAgain(level);
+$('again').onclick=()=>mode==='online'?online.repeat():raceAgain(level);
 $('finish-exit').onclick=()=>mode==='online'?online.exit():leaveRace();
 function resetGame(){
  const prefix='rennen4m3:',keep=new Set(['lang','theme','sound','touch-control','view']);
@@ -1579,6 +1582,7 @@ function leaveRace(){
  setupProgress();$('setup-form').querySelector('button').focus();
 }
 $('next-course').onclick=()=>{
+ if(mode==='online'){online.chooseCourse();return;}
  if(!$('next-course').hidden&&level+1<TRACKS.length&&players.some((p,i)=>!p.cpu&&profileData(runnerProfile(p,i)).unlocked>level)){
   $('course').value=level+1;raceAgain(level+1);
  }
@@ -2011,7 +2015,7 @@ function render(){
 const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  get:$,element:el,lang:()=>lang,trackCount:TRACKS.length,config:()=>({level:Number($('course').value)||0,length:lengthFor($('course-length').value),difficulty:difficultyFor($('difficulty').value)}),
  defaultCount:setupCount,selected:()=>{const f=$('name1'),profile=currentPerson(f);return {name:f.value.trim()||profile?.name||'',figure:profile?.figure||''};},
- describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
+ courseLabel,describe:c=>courseLabel(c.level)+' · '+t(c.length)+' · '+t(c.difficulty),
  catalog:figureFiles,figureFile:file=>typeof file==='string'&&/^[a-z0-9][a-z0-9-]*\.(svg|png|webp|jpg|jpeg)$/.test(file),badge:profileBadge,
  dialog:()=>{if($('dialog').open){renderDialog('online');$('close').focus();}else openDialog('online');},
  dialogOpen:()=>$('dialog').open,closeDialog:()=>{if($('dialog').open)$('dialog').close();},
@@ -2023,7 +2027,7 @@ const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
   if(room.localResult){
    p.x=room.localResult.x??0;p.finished=room.localResult.outcome==='finished'?room.localResult.elapsedMs/1000:null;p.caught=p.finished===null;p.failedAt=p.x;
   }
-  clearInputs();players=[p];elapsed=Number.isFinite(snapshot?.elapsed)?clamp(snapshot.elapsed,0,1200):p.elapsed;savedAt=elapsed;
+  clearInputs();$('again').disabled=$('next-course').disabled=false;players=[p];elapsed=Number.isFinite(snapshot?.elapsed)?clamp(snapshot.elapsed,0,1200):p.elapsed;savedAt=elapsed;
   countdown=Math.max(0,(room.startAt-Date.now())/1000);paused=false;goTimer=0;chimeNumber=0;
   pointNoticeUntil=[0,0];$('race-confetti').replaceChildren();$('point-note').hidden=true;
   $('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;

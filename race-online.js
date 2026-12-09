@@ -51,26 +51,36 @@
   let a;
   try { a = JSON.parse(raw.slice(WIRE.length)); } catch (_) { return null; }
   if (!Array.isArray(a)) return null;
+  let round=1;
+  if(a[0]==='r'){
+   if(!int(a[1],2,Number.MAX_SAFE_INTEGER)||!Array.isArray(a[2])||a.length!==3||!['s','p','z','f','l'].includes(a[2][0]))return null;
+   round=a[1];a=a[2];
+  }
+  const scoped=event=>round===1?event:{...event,round};
+  if(a.length===1&&a[0]==='m')return {type:'multi'};
+  if(a.length===1&&a[0]==='l')return scoped({type:'depart'});
   if (a[0] === 'w' && a.length === 1) return {type:'ready'};
   if (a[0] === 's' && a.length === 6 && time(a[1]) && int(a[2], 2, 8) &&
       int(a[4],0,LENGTHS.length-1) && int(a[5],0,DIFFICULTIES.length-1)) {
    const config = {level:a[3], length:LENGTHS[a[4]], difficulty:DIFFICULTIES[a[5]]};
-   if (validConfig(config)) return {type:'start', startAt:a[1], seats:a[2], config};
+   if (validConfig(config)) return scoped({type:'start', startAt:a[1], seats:a[2], config});
   }
   if (a[0] === 'p' && a.length === 5 && int(a[4],0,POSES.length-1)) {
    const sample = {elapsedMs:a[1], x:a[2], y:a[3], pose:POSES[a[4]]};
-   if (validSample(sample)) return {type:'progress', ...sample};
+   if (validSample(sample)) return scoped({type:'progress', ...sample});
   }
-  if (a[0] === 'z' && a.length === 1) return {type:'received'};
+  if (a[0] === 'z' && a.length === 1) return scoped({type:'received'});
   if (a[0] === 'f' && (a.length === 3 || a.length === 5 && int(a[3],0,10000) && int(a[4],0,255)) && int(a[2],0,RESULTS.length-1)) {
    const r = {elapsedMs:a[1], outcome:RESULTS[a[2]], ...(a.length===5?{x:a[3],points:a[4]}:{})};
-   if (validResult(r)) return {type:'result', ...r};
+   if (validResult(r)) return scoped({type:'result', ...r});
   }
   return null;
  }
  function encode(event) {
   let a;
   switch (event?.type) {
+   case 'multi': a=['m'];break;
+   case 'depart': a=['l'];break;
    case 'ready': a = ['w']; break;
    case 'start':
     if (validConfig(event.config)) a=['s',event.startAt,event.seats,event.config.level,
@@ -85,7 +95,7 @@
     break;
   }
   if (!a) throw Error('race_invalid_message');
-  const raw = WIRE + JSON.stringify(a);
+  const raw = WIRE + JSON.stringify(event.round>1?['r',event.round,a]:a);
   if (!decode(raw)) throw Error('race_invalid_message');
   return raw;
  }
@@ -96,7 +106,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
+   round:1, multi:[], multiQueued:false, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -112,6 +122,10 @@
   }
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.readyQueued=s.readyQueued===true;
+  d.round=int(s.round,1,Number.MAX_SAFE_INTEGER)?s.round:1;
+  const guestList=a=>Array.isArray(a)?[...new Set(a.filter(n=>seat(n)&&n<=d.seats&&n>1))]:[];
+  d.multi=guestList(s.multi);d.departed=guestList(s.departed);
+  d.multiQueued=s.multiQueued===true;d.departing=s.departing===true;d.departQueued=s.departQueued===true;
   d.receipts=Array.isArray(s.receipts)?[...new Set(s.receipts.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
   d.receiptQueued=s.receiptQueued===true;
   d.startAt=s.startAt||0;
@@ -138,7 +152,7 @@
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
   const session=()=>client.getSession();
   const prepareDirect=s=>{
-   if(direct&&state?.profileLobby)direct.prepare({gameId:s.gameId,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
+   if(direct&&state?.profileLobby)direct.prepare({gameId:state.round===1?s.gameId:s.gameId+':'+state.round,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
   };
   const assertIdle=()=>{if(busy)throw Error('race_busy');};
   const reset=()=>{
@@ -161,6 +175,12 @@
   const allResults=()=>!!state?.localResult && Object.values(state.runners).filter(r=>r.result).length===state.seats-1;
   const canFinish=s=>!!(s?.playerId===1 && allResults() && state.resultQueued &&
     state.receipts.length===state.seats-1 && !s.pending && !s.ackPending);
+  const supportsRounds=()=>!!state&&state.multi.length===state.seats-1&&!state.departed.length;
+  function nextRace(d,config,startAt,round){
+   return {...d,config:pickConfig(config),startAt,round,localResult:null,resultQueued:false,runners:Object.fromEntries(d.departed.map(i=>[i,{result:{outcome:'out',elapsedMs:0,x:0,points:0}}])),
+    receipts:[...d.departed],receiptQueued:false,ownProgress:null};
+  }
+  function resetMotion(){latest=null;progressAt=0;direct?.reset();}
   function rosterReady(s){
    if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt)return false;
    for(let i=2;i<=state.seats;i++){
@@ -201,7 +221,9 @@
    return {active, issue, retryAt, seat:s?.playerId??null, joined:s?.joined??0,
     readyGuests:state?.ready.length??0, seats:state?.seats??0, startAt:state?.startAt??0,
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
-    canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
+    canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), round:state?.round??1,
+    canRepeat:canFinish(s)&&supportsRounds(), closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
+    departing:!!state?.departing, departureSent:!!(s&&state.departQueued&&state.receiptQueued&&!s.pending&&!s.ackPending), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
     ...(s&&state?.profileLobby?{profiles:display}:{})};
@@ -220,17 +242,30 @@
    }
    const next=restore(state,s.playerId,roomProfiles), from=m.from, event=decode(m.data);
    if (event && seat(from) && from!==s.playerId) {
+    const round=event.round??1;
+    if(event.type==='multi'&&s.playerId===1&&!next.startAt&&from<=next.seats&&!next.multi.includes(from))next.multi.push(from);
+    if(event.type==='depart'&&from>1&&from<=next.seats&&round<=next.round&&!next.departed.includes(from)){
+     next.departed.push(from);
+     if(round<next.round&&!next.receipts.includes(from))next.receipts.push(from);
+     if(next.startAt&&!next.runners[from]?.result){
+      const r=next.runners[from]??{};
+      next.runners[from]={...r,result:{outcome:'out',elapsedMs:r.progress?.elapsedMs??0,x:r.progress?.x??0,points:0}};
+     }
+    }
     if (event.type==='ready' && s.playerId===1 && !next.startAt &&
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
-    if (event.type==='start' && from===1 && !next.startAt && s.ready &&
+    if (event.type==='start' && from===1 && s.ready &&
+        (round===1?!next.startAt:round===next.round+1&&allResults()&&!next.departing) &&
         event.seats===s.joined && event.seats>=s.playerId &&
-        (!next.profileLobby||(event.seats===next.seats&&sameConfig(event.config,next.config))) &&
+        (!next.profileLobby||(event.seats===next.seats&&(round>1||sameConfig(event.config,next.config)))) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
-     next.startAt=event.startAt;next.seats=event.seats;next.config=event.config;
+     const restarted=round>1;
+     Object.assign(next,nextRace(next,event.config,event.startAt,round),{seats:event.seats});
+     if(restarted)resetMotion();
     }
-    if(next.startAt&&event.type==='received'&&s.playerId===1&&from<=next.seats&&next.runners[from]?.result&&!next.receipts.includes(from))
+    if(next.startAt&&round===next.round&&event.type==='received'&&s.playerId===1&&from<=next.seats&&next.runners[from]?.result&&!next.receipts.includes(from))
      next.receipts.push(from);
-    if (next.startAt && from<=next.seats && ['progress','result'].includes(event.type) &&
+    if (next.startAt && round===next.round && from<=next.seats && ['progress','result'].includes(event.type) &&
         t>=next.startAt-30000 && event.elapsedMs<=t-next.startAt+30000) {
      const r=next.runners[from]??{};
      if (!r.result && event.elapsedMs>=(r.progress?.elapsedMs??0)) {
@@ -244,7 +279,8 @@
    client.accept(m.id,next);state=next;
   }
   function queue(event,next) {
-   client.queue(encode(event),next);state=next;
+   const scoped=['start','result','progress','received','depart'].includes(event.type);
+   client.queue(encode(scoped?{...event,round:next.round}:event),next);state=next;
   }
   async function step({hidden=false}={}) {
    const t=now();
@@ -272,10 +308,17 @@
      if(roomProfiles&&state.profileLobby&&!state.startAt&&!state.profileLobby.sent&&await roomProfiles.queueProfile(client))
       state=restore(session().gameState,s.playerId,roomProfiles);
      else if(s.playerId===1&&state.earlyLocked&&rosterReady(s))sendStart();
+     else if(s.playerId!==1&&!state.multiQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent)){
+      queue({type:'multi'},{...state,multiQueued:true});
+      await sendPending();
+      if(!state.readyQueued)queue({type:'ready'},{...state,readyQueued:true});
+     }
      else if(s.playerId!==1&&!state.readyQueued&&!state.startAt&&(!state.profileLobby||state.profileLobby.sent))
       queue({type:'ready'},{...state,readyQueued:true});
      else if(state.localResult&&!state.resultQueued)
       queue({type:'result',...state.localResult},{...state,resultQueued:true});
+     else if(s.playerId!==1&&allResults()&&state.departing&&!state.departQueued)
+      queue({type:'depart'},{...state,departQueued:true});
      else if(s.playerId!==1&&allResults()&&!state.receiptQueued)
       queue({type:'received'},{...state,receiptQueued:true});
      else if(!hidden&&latest&&t>=progressAt&&!state.localResult) {
@@ -354,6 +397,19 @@
      finally{busy=false;}
     })();
    },
+   repeat(level){
+    assertIdle();
+    if(!active||!canFinish(session())||!supportsRounds()||!int(level,0,LEVEL_COUNT-1)||
+       !int(state.round+1,2,Number.MAX_SAFE_INTEGER))throw Error('race_not_ready');
+    const config={...state.config,level},startAt=now()+START_DELAY;
+    queue({type:'start',startAt,seats:state.seats,config},nextRace(state,config,startAt,state.round+1));
+    resetMotion();return startAt;
+   },
+   depart(){
+    if(!active||session()?.playerId===1||!state.startAt||!state.localResult)return false;
+    const next={...state,departing:true};
+    client.saveGameState(next);state=next;return true;
+   },
    allowWatch({module,base}={}){
     const s=active?session():null;
     if(s?.playerId!==1||!s.watchKey||!module)throw Error('race_host_only');
@@ -366,7 +422,7 @@
     const s=active?session():null;
     if(!state?.watchSecret||s?.playerId!==1||!s.watchKey||s.pending||!state.startAt)return null;
     return {gameId:s.gameId,token:s.token,secret:state.watchSecret,through:Math.max(s.receivedThrough,state.watchThrough),
-     data:{v:1,runners:Array.from({length:state.seats},(_,i)=>{
+     data:{v:1,round:state.round,level:state.config.level,runners:Array.from({length:state.seats},(_,i)=>{
       const r=i===0?{result:state.localResult,progress:state.ownProgress}:state.runners[i+1];
       const result=r?.result,progress=r?.progress;
       return [result?.x??progress?.x??0,result?.outcome??null,result?.elapsedMs??null,result?.points??null];

@@ -19,7 +19,7 @@ const HamsterOnlineUI=(()=>{
   startFailed:['Der Start wurde nicht bestätigt. Versuch es noch einmal.','The start was not confirmed. Try again.'],
   earlyWaiting:['Plätze geschlossen. Warte auf die teilnehmenden Geräte …','Seats closed. Waiting for the participating devices…'],
   allowWatch:['Zuschauen erlauben','Allow spectators'],watchCreate:['Zuschauerlink erzeugen','Create spectator link'],
-  watchTitle:['Zuschauerlink','Spectator link'],watchCopy:['Link kopieren','Copy link'],watchNote:['Wer den Link erhält, kann das Rennen leicht verzögert verfolgen, aber nicht mitspielen. Namen und Profilbilder werden nicht gezeigt. Der Link bleibt bis zum Ende, Abbruch oder Ablauf des Rennens gültig.','People with the link can watch the race with a slight delay, but cannot take part. Names and profile pictures are not shown. The link stays valid until the race ends, is cancelled, or expires.'],
+  watchTitle:['Zuschauerlink','Spectator link'],watchCopy:['Link kopieren','Copy link'],watchNote:['Wer den Link erhält, kann das Rennen leicht verzögert verfolgen, aber nicht mitspielen. Namen und Profilbilder werden nicht gezeigt. Der Link bleibt bis zum Schließen oder Ablauf des Raums gültig.','People with the link can watch the race with a slight delay, but cannot take part. Names and profile pictures are not shown. The link stays valid until the room closes or expires.'],
   watchShare:['Teile den Zuschauerlink nur mit Personen, die zuschauen dürfen.','Only share the spectator link with people you want to let watch.'],
   watchFailed:['Der Zuschauerlink ist gerade nicht verfügbar.','The spectator link is currently unavailable.'],
   qr:['QR-Code','QR code'],qrFailed:['QR-Code konnte nicht angezeigt werden. Kopiere stattdessen den Link.','The QR code could not be displayed. Copy the link instead.'],
@@ -42,6 +42,9 @@ const HamsterOnlineUI=(()=>{
   newTab:['Neues Rennen in einem neuen Tab','New race in a new tab'],
   joinTab:['Einladung in einem neuen Tab öffnen','Open the invitation in a new tab'],
   guestSaved:['Du bist dort Mitspieler. In einem neuen Tab kannst du ein anderes Rennen öffnen, ohne das laufende zu beenden.','You are a guest in that race. You can open another race in a new tab without ending it.'],
+  again:['Dieselbe Strecke noch mal','Race this course again'],chooseCourse:['Andere Strecke','Change course'],
+  courseTitle:['Strecke für die nächste Runde','Course for the next round'],
+  round:['Runde','Round'],againWait:['Der Spielleiter kann jetzt eine weitere Runde starten.','The host can now start another round.'],
   done:['Ergebnis','Results'],out:['Ausgeschieden','Out'],points:['Punkte','points'],
   adjusted:['Wertungszeit','Adjusted time'],raw:['Laufzeit','Run time'],updating:['Zwischenstand','Latest positions'],
   receipt:['Ergebnis wird an alle übermittelt …','Delivering results to everyone …'],
@@ -56,6 +59,7 @@ const HamsterOnlineUI=(()=>{
   const $=h.get,el=h.element,S=(k)=>text[k][h.lang()==='en'?1:0];
   const relay=Game4M3Relay.createClient({storageKey:Game4M3Relay.sessionKey('hamsterrennen-v2')});
   let controller=null,view=null,busy=false,pending=false,openKind='',dialogRefs=null,quitAfter=false,finishRetry=0,ended=false,startQueued=false,leftRaceView=false;
+  let repeatQueued=null,exitQueued=false;
   let invited=null, invalid=false, overlayKey='', boardKey='', roomId=null,watchLink='',watchLast='',watchAt=0,watchPending=false,watchScope=0;
   const OFF='hamster-online=';
   if(location.hash.startsWith('#'+OFF)){
@@ -69,7 +73,7 @@ const HamsterOnlineUI=(()=>{
   const available=()=>!!saved();
   const ends=()=>view?.allResults||ended;
   const person=seat=>{const p=view?.profiles?.[seat];return {name:p?.name||S('player')+' '+seat,figure:p?.figure||''};};
-  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','55');u.searchParams.set('lang',h.lang());return u.href;};
+  const page=()=>{const u=new URL(PAGE);u.searchParams.set('v','56');u.searchParams.set('lang',h.lang());return u.href;};
   const notice=()=>{const a=el('a',S('privacy'));a.href=Game4M3Invite.privacyUrl(h.lang());a.target='_blank';a.rel='noopener noreferrer';return a;};
   const btn=(label,fn,primary=false)=>{const b=el('button',S(label),primary?'primary':null);b.type='button';b.onclick=fn;return b;};
   const describe=c=>c?h.describe(c):'';
@@ -121,9 +125,17 @@ const HamsterOnlineUI=(()=>{
     m.append(el('p',S('watchShare')),label,btn('watchCopy',async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent=S('copied');}catch{input.focus();input.select();}},true),box,status,btn('back',()=>open('room')));
     renderWatchQr(input.value,box);return;
    }
+   if(kind==='course'){
+    title.textContent=S('courseTitle');
+    const label=el('label',S('chooseCourse')),select=el('select');select.id='online-next-level';
+    for(let i=0;i<h.trackCount;i++){const o=el('option',h.courseLabel(i));o.value=String(i);select.append(o);}
+    select.value=String(view?.config?.level??0);label.append(select);
+    m.append(label,btn('start',()=>queueRepeat(Number(select.value)),true));
+    return;
+   }
    if(kind==='close'){
     m.append(el('p',S(view?.seat===1?'abortAsk':'leaveAsk')));
-    m.append(btn('confirm',async e=>{e.currentTarget.disabled=true;await exitOnline();if(e.currentTarget.isConnected)e.currentTarget.disabled=false;},true));
+    m.append(btn('confirm',async e=>{const b=e.currentTarget;b.disabled=true;await exitOnline();if(b.isConnected)b.disabled=false;},true));
     return;
    }
    if(kind==='room'){
@@ -277,8 +289,11 @@ const HamsterOnlineUI=(()=>{
     else if(view){ended=true;if(!leftRaceView){if(h.active())h.exit();open('gone');}}
     updateEntry();return;
    }
+   const changedRound=!!view?.startAt&&next.startAt!==view.startAt;
    view=next;roomId=saved()?.gameId??roomId;
-   if(view.startAt&&!h.active()&&!leftRaceView){
+   if(view.startAt&&(!h.active()||changedRound)&&!leftRaceView){
+    if(changedRound){overlayKey='';boardKey='';quitAfter=false;}
+
     if(h.dialogOpen())h.closeDialog();
     h.start(view,person(view.seat),colors[(view.seat-1)%colors.length],loadRun(view.startAt));
    }
@@ -296,6 +311,16 @@ const HamsterOnlineUI=(()=>{
    finally{pending=false;paintLobby();}
    if(failed&&dialogRefs?.status)dialogRefs.status.textContent=S('startFailed');
   }
+  function queueRepeat(level){
+   if(!view?.canRepeat||pending||exitQueued||repeatQueued!==null)return;
+   repeatQueued=level;startRepeat();
+  }
+  function startRepeat(){
+   if(repeatQueued===null||busy||pending||ended||!controller)return;
+   const level=repeatQueued;repeatQueued=null;
+   if(!view?.canRepeat)return;
+   try{controller.repeat(level);adopt(controller.snapshot());}catch{}
+  }
   async function tick(){
    if(!controller||busy||pending||ended)return;
    busy=true;
@@ -304,24 +329,31 @@ const HamsterOnlineUI=(()=>{
     adopt(next);
     if(!next.active)return;
     const withdrawalSent=next.seat!==1&&quitAfter&&next.localResult&&!saved()?.pending&&saved()?.gameState?.resultQueued;
-    if(next.canFinish&&Date.now()>=finishRetry){try{await controller.finish();ended=true;forgetRun();}catch{finishRetry=Date.now()+6000;}}
+    if(next.closeAfterResults&&Date.now()>=finishRetry){try{await controller.finish();ended=true;forgetRun();}catch{finishRetry=Date.now()+6000;}}
     if(withdrawalSent)quitAfter=false;
-   }finally{busy=false;paintLobby();if(startQueued)await startRequested();}
+    if(next.departureSent&&leftRaceView){controller.leave();clear();}
+   }finally{
+    busy=false;paintLobby();
+    if(exitQueued){exitQueued=false;await exitOnline();}
+    else if(repeatQueued!==null)startRepeat();
+    else if(startQueued)await startRequested();
+   }
   }
   function resetWatch(){watchScope++;watchLink='';watchLast='';watchAt=0;watchPending=false;}
-  function clear(){try{controller?.stop();}catch{}view=null;controller=null;ended=false;quitAfter=false;startQueued=false;leftRaceView=false;roomId=null;resetWatch();forgetRun();updateEntry();}
+  function clear(){try{controller?.stop();}catch{}view=null;controller=null;ended=false;quitAfter=false;startQueued=false;leftRaceView=false;repeatQueued=null;exitQueued=false;roomId=null;resetWatch();forgetRun();updateEntry();}
   const localResultSaved=()=>!!(view?.localResult||saved()?.gameState?.localResult);
   async function exitOnline(){
    // Returning to the menu does not cancel a queued guest result, even if a
    // poll/send is in flight. The controller continues running in this tab.
-   if(view?.seat>1&&!ended&&view.startAt&&h.active()&&
-      (!view.allResults||!view.receiptSent)&&localResultSaved()){
+   if(view?.seat>1&&!ended&&view.startAt&&h.active()&&localResultSaved()){
+    controller.depart();
     leftRaceView=true;h.closeDialog();h.exit();updateEntry();return;
    }
    if(view?.seat>1&&!ended&&view.startAt&&h.active()&&!view.allResults){
-    quitAfter=true;h.withdraw();h.closeDialog();return;
+    quitAfter=true;h.withdraw();controller.depart();h.closeDialog();return;
    }
-   if(busy||pending)return;
+   if(busy){exitQueued=true;return;}
+   if(pending)return;
    if(!view||ended){if(available())relay.clear();h.closeDialog();h.exit();clear();return;}
    if(view.seat===1){
     pending=true;
@@ -369,13 +401,19 @@ const HamsterOnlineUI=(()=>{
     }));
    }
    if(!done)return;
-   $('overlay').hidden=false;$('again').hidden=true;$('next-course').hidden=true;$('finish-care').hidden=true;
+   $('overlay').hidden=false;$('finish-care').hidden=true;
+   const canRepeat=view.canRepeat&&!ended;
+   $('again').hidden=!canRepeat;$('next-course').hidden=!canRepeat;
+   if(canRepeat){
+    $('again').textContent=S('again');$('next-course').textContent=S('chooseCourse');
+    $('again').disabled=$('next-course').disabled=repeatQueued!==null||exitQueued||pending;
+   }
    const backgroundExit=!ended&&view.seat>1&&localResultSaved()&&(!all||!view.receiptSent);
    $('finish-exit').hidden=!backgroundExit&&!ended&&(view.seat===1?!all||!view.canFinish:!view.receiptSent);
-   $('overlay-text').textContent=all?S('done'):quitAfter?S('leavePending'):S('waitingResults');
+   $('overlay-text').textContent=all?S('done')+' · '+S('round')+' '+view.round:quitAfter?S('leavePending'):S('waitingResults');
    const ready=ended||(view.seat===1?view.canFinish:view.receiptSent);
-   $('finish-detail').textContent=backgroundExit?S('backgroundResult'):all&&!ready?S('receipt'):all&&ended?S('closed'):view.issue&&!ended?S('error'):'';
-   $('finish-exit').textContent=S('resetRoom');
+   $('finish-detail').textContent=backgroundExit?S('backgroundResult'):all&&!ready?S('receipt'):all&&ended?S('closed'):all&&view.seat>1&&!view.departing?S('againWait'):view.issue&&!ended?S('error'):'';
+   $('finish-exit').textContent=S(canRepeat?'abort':'resetRoom');
    $('duel-rank').hidden=!all;
    if(!all)return;
    const result=rs.map(r=>({...r,adjusted:r.result.outcome==='out'?Infinity:Math.round(Math.max(10,r.result.elapsedMs-(r.result.points||0)*500)/10)}))
@@ -403,7 +441,7 @@ const HamsterOnlineUI=(()=>{
   $('online-resume').onclick=()=>open(view?.phase==='lobby'&&!ended?'room':'resume');
   updateEntry();if(invited||invalid)queueMicrotask(()=>open('entry'));
   setInterval(()=>{tick().catch(()=>{});},280);
-  return {open,build:(m,title)=>openKind==='gone'?(title.textContent=S('title'),m.append(el('p',S('gone')),btn('resetRoom',()=>{clear();h.closeDialog();}))):build(openKind,m,title),updateEntry,save,roomOpen:()=>!!view?.active&&!ended&&!leftRaceView,clock:()=>view?.startAt??0,ghosts,paint,report,exit:exitOnline,hasResults:ends};
+  return {open,build:(m,title)=>openKind==='gone'?(title.textContent=S('title'),m.append(el('p',S('gone')),btn('resetRoom',()=>{clear();h.closeDialog();}))):build(openKind,m,title),updateEntry,save,roomOpen:()=>!!view?.active&&!ended&&!leftRaceView,clock:()=>view?.startAt??0,round:()=>view?.round??1,ghosts,paint,report,repeat:()=>queueRepeat(view?.config?.level),chooseCourse:()=>{if(view?.canRepeat)open('course');},exit:()=>{if(view?.canRepeat&&!ended)open('close');else exitOnline();},hasResults:ends};
  }
  return {create};
 })();
