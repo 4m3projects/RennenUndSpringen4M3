@@ -6,6 +6,7 @@ const ANDY_GUIDE={
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
  owl:['In der Nacht jagt hier die Eule. Achte auf ihren Schatten und tippe ↓ am grünen Versteck. Wenn sie dich erwischt, bringt sie dich im Spiel zurück zum Start.','At night, the owl hunts here. Watch its shadow and tap ↓ at a green shelter. If it catches you in the game, it takes you back to the start.'],
+ butterflies:['Auf der Schmetterlingswiese bleibt dein Hamster kurz stehen und schaut den Faltern nach. Willst du Zeit sparen? Tippe am Tunneleingang ↓ und lauf unter der Wiese durch.','In the butterfly meadow your hamster stops to admire the butterflies. Want to save time? Tap ↓ at the tunnel entrance to go under the meadow.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster rein, klettert ans Ufer und verliert beim Trockenschütteln Zeit.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft, your hamster falls in, climbs out at the bank and loses time shaking dry.'],
  flax:['Dein Hamster streckt sich nach dem Flachshalm, zieht ihn herunter und knabbert die Samen aus den Kapseln. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stretches up, pulls the flax stalk down, and nibbles seeds from the pods. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
@@ -16,7 +17,7 @@ const ANDY_GUIDE={
  goal:['Wenn du die Zielzeit schaffst, kannst du direkt zur nächsten Strecke. Mit „Los!“ startet die Uhr.','Meet the target time and you can go straight to the next course. The clock starts on “Go!”.']
 };
 const COURSE_GUIDES=[
- ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','waterRecovery','tunnel'],
- ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','flax','sand','returningBird','bridge'],
+ ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','waterRecovery','butterflies'],
+ ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','flax','sand','owl','bridge'],
  ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge','sand'],['cat','catReturn','tunnel','flax','wheel'],['cat','sand','wheel'],['cat','owl','flax','sand']
 ];

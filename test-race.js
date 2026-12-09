@@ -472,12 +472,14 @@ test('running directly through a hunting shadow is not enough to escape a dive',
  }
 });
 
-test('the night course keeps its owl patrols at every length and its own demonstration',()=>{
+test('both night courses keep their owl patrols at every length and share the owl demonstration',()=>{
  const api=require('./race.js'),demo=require('./race-demo.js');
  for(const length of Object.keys(api.LENGTHS)){
-  const track=api.courseTrack(14,length);
-  assert.equal(track.night,true);
-  assert.ok(track.birds.length>=2);
+  for(const level of [9,14]){
+   const track=api.courseTrack(level,length);
+   assert.equal(track.night,true);
+   assert.ok(track.birds.length>=2);
+  }
   assert.equal(api.courseTrack(8,length).night,undefined);
  }
  const clip=demo.make('owl','Flocke',api);
@@ -811,4 +813,32 @@ test('free care can always release an exhausted hamster without points',()=>{
  const canPurchase=care.weigh({tokens:2,care:{[fur]:{weight:-8,energy:0}},freeRationAt:{[fur]:now}},fur);
  assert.equal(care.feed(canPurchase,fur,'recovery',now),null,'weight food affordable');
  assert.equal(care.blocked(care.pet(care.feed(canPurchase,fur,'mix',now),fur)),false);
+});
+
+test('the meadow pauses once above ground and the tunnel bypasses it at every length',()=>{
+ const api=require('./race.js'),dt=.01;
+ for(const length of Object.keys(api.LENGTHS)){
+  const track=api.courseTrack(4,length),gate=track.butterflyMeadow;
+  const [entry,exit]=track.tunnels.find(([a,b])=>a<gate&&gate<b);
+  const p=api.racer('Flocke');p.x=gate-2;
+  for(let n=0;n<10&&!p.butterflySeen;n++)api.advance(p,dt,{right:true},track);
+  assert.equal(p.x,gate);
+  assert.ok(p.butterflyUntil>p.elapsed);
+  const saved={v:1,mode:'solo',level:4,courseLength:length,difficulty:'normal',elapsed:p.elapsed,players:[p]};
+  assert.ok(api.validResume(saved));
+  for(let n=0;n<180;n++)api.advance(p,dt,{right:true},track);
+  assert.equal(p.x,gate);
+  assert.ok(!p.moving);
+  for(let n=0;n<60;n++)api.advance(p,dt,{right:true},track);
+  assert.ok(p.x>gate);
+  assert.equal(p.butterflyUntil,undefined);
+  for(let n=0;n<90;n++)api.advance(p,dt,{left:true},track);
+  for(let n=0;n<120;n++)api.advance(p,dt,{right:true},track);
+  assert.equal(p.butterflyUntil,undefined);
+  const q=api.racer('Flocke');q.x=entry;
+  api.advance(q,dt,{down:true},track);
+  assert.ok(q.tunnel>=0);
+  for(let n=0;n<100;n++)api.advance(q,dt,{right:true},track);
+  assert.ok(q.x>=exit&&!q.butterflySeen);
+ }
 });

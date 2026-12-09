@@ -9,7 +9,7 @@
  else root.HamsterRoomProfiles=api;
 })(globalThis,()=>{
  'use strict';
- const VERSION=2, RULES_VERSION=5, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
+ const VERSION=2, RULES_VERSION=6, PREFIX='H4P1', SCOPE='Game4M3:Hamsterrennen:profile:1';
  const LENGTHS=['short','regular','long','veryLong'], DIFFICULTIES=['easy','normal','hard','extreme'];
  const figureId=/^[a-z0-9-]{1,60}$/;
  const seatOk=(seat,count=8)=>Number.isInteger(seat)&&seat>=1&&seat<=count;

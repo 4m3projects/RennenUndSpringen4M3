@@ -32,7 +32,7 @@ test('the standard invitation carries rules in the URL fragment and no profile o
  assert.match(address.hash,/^#hamster-online=/);
  assert.ok(!link.includes(token));
  const invite=mode.parseInvite(address.hash);
- assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[5,14,'veryLong','normal',8]});
+ assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[6,14,'veryLong','normal',8]});
  assert.deepEqual(mode.scanInvite(link,[url]),invite);
  assert.equal(mode.scanInvite(link.replace('hamsterrennen.html','not-this-game.html'),[url]),null);
  assert.deepEqual(mode.guest(invite,{name:'Isa',figure:'dog'}).own,{name:'Isa',figure:'dog'});
