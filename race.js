@@ -15,6 +15,22 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:3720,night:true,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175},
  {finish:1630,speed:188,ledges:[[242,319,53],[1150,1234,56]],tunnels:[[539,923]],butterflyMeadow:705}
 ];
+// More variety after the introductory tracks. Never move an existing obstacle
+// index; earlier saves and room rules retain the original edition.
+const COURSE_VARIANTS=Object.freeze({
+ 5:{butterflyMeadow:1370,extraTime:4.5}, // Adventure trail: flowers on the dry bank.
+ 7:{flax:648,tunnels:[[568,703]],extraTime:2}, // Water wheel: seeds between river and wheel.
+ 8:{butterflyMeadow:1185,wheels:[1000],extraTime:5.5}, // Woodland clearing.
+ 10:{butterflyMeadow:1873,wideMeadow:true,flax:1192,tunnels:[[1114,1225]],extraTime:4.5}, // Second full meadow, with a burrow underneath.
+ 12:{sand:1280,extraTime:3}, // Cat corner: a safe sand bath between hazards.
+ 13:{butterflyMeadow:1795,tunnels:[[1725,1844]],extraTime:3} // Herb garden: butterflies on the riverbank.
+});
+function addCourseVariety(track,level,varied){
+ const extra=varied&&COURSE_VARIANTS[level];
+ if(!extra)return track;
+ const {extraTime,wheels,tunnels,...details}=extra;
+ return {...track,...details,variedCourses:true,...(wheels?{wheels:[...(track.wheels||[]),...wheels]}:{}),...(tunnels?{tunnels:[...track.tunnels,...tunnels]}:{})};
+}
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
 const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
 const EXTENSIONS=[
@@ -47,15 +63,15 @@ function addPatrolCover(track){
  }
  return {...track,tunnels,hides:[...hides].sort((a,b)=>a-b)};
 }
-function courseTrack(level,courseLength='short'){
+function courseTrack(level,courseLength='short',varied=true){
  const base=TRACKS[level],count=LENGTHS[lengthFor(courseLength)];
  if(!base)return undefined;
- const key=level+':'+count;
+ const key=level+':'+count+':'+Number(varied&&!!COURSE_VARIANTS[level]);
  if(layoutCache.has(key))return layoutCache.get(key);
  // Add new patrols after the historical indices, including extension birds.
  // An older save in the middle of a dive still points to the original zone.
  const withExtraBirds=track=>base.extraBirds?{...track,birds:[...(track.birds||[]),...base.extraBirds]}:track;
- if(!count){const original=addPatrolCover(withExtraBirds(base));layoutCache.set(key,original);return original;}
+ if(!count){const original=addCourseVariety(addPatrolCover(withExtraBirds(base)),level,varied);layoutCache.set(key,original);return original;}
  const ext=EXTENSIONS[extraStyles[level]],variant={...base,finish:base.finish+count*ext.span};
  for(const k of ['ledges','tunnels','birds','hides','wheels','bridges'])variant[k]=[...(base[k]||[])];
  for(let i=0;i<count;i++){
@@ -68,7 +84,7 @@ function courseTrack(level,courseLength='short'){
   }
   for(const key of ['hides','wheels'])for(const x of ext[key]||[])variant[key].push(x+offset);
  }
- const prepared=addPatrolCover(withExtraBirds(variant));layoutCache.set(key,prepared);return prepared;
+ const prepared=addCourseVariety(addPatrolCover(withExtraBirds(variant)),level,varied);layoutCache.set(key,prepared);return prepared;
 }
 let TRACK=courseTrack(0);
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -129,13 +145,13 @@ function isSkin(fur){return Object.hasOwn(HAMSTERS,fur)||Object.hasOwn(legacyHam
 const ADDED_TARGETS=Object.freeze({
  easy:Object.freeze([8,11,16,16,18.5,22]), normal:Object.freeze([6.7,9,13,13,15.4,19]), hard:Object.freeze([5.7,7.6,11.3,12.4,13.7,16]), extreme:Object.freeze([5,6.8,10.2,10.8,11.1,14])
 });
-const targetTime=(level,difficulty,courseLength='short')=>{
+const targetTime=(level,difficulty,courseLength='short',varied=true)=>{
  const kind=difficultyFor(difficulty),sandTime=Number.isFinite(TRACKS[level]?.sand)?SAND_PAUSE-1.10:0;
- const value=TARGETS[kind][level]+ADDED_TARGETS[kind][extraStyles[level]]*LENGTHS[lengthFor(courseLength)]+sandTime;
+ const value=TARGETS[kind][level]+ADDED_TARGETS[kind][extraStyles[level]]*LENGTHS[lengthFor(courseLength)]+sandTime+(varied?(COURSE_VARIANTS[level]?.extraTime??0):0);
  return Math.round(value*10)/10;
 };
 const hundredths=seconds=>Math.round(seconds*100);
-const meetsTarget=(seconds,level,difficulty,courseLength)=>Number.isFinite(seconds)&&seconds>=0&&hundredths(seconds)<=hundredths(targetTime(level,difficulty,courseLength));
+const meetsTarget=(seconds,level,difficulty,courseLength,varied=true)=>Number.isFinite(seconds)&&seconds>=0&&hundredths(seconds)<=hundredths(targetTime(level,difficulty,courseLength,varied));
 const DIFFICULTY_ORDER=['easy','normal','hard','extreme'];
 function respectDifficultyFloor(chosen,floor){
  return DIFFICULTY_ORDER.includes(floor)&&DIFFICULTY_ORDER.indexOf(difficultyFor(chosen))<DIFFICULTY_ORDER.indexOf(floor)?floor:difficultyFor(chosen);
@@ -149,13 +165,13 @@ function migratePoints(scores){
  return legacy;
 }
 const recordKey=(difficulty,courseLength)=>lengthFor(courseLength)==='short'?difficultyFor(difficulty):lengthFor(courseLength)+':'+difficultyFor(difficulty);
-function applyFinish(previous,seconds,level,difficulty,courseLength){
+function applyFinish(previous,seconds,level,difficulty,courseLength,varied=true){
  const next={...previous,best:{...previous.best}};
  const key=recordKey(difficulty,courseLength),times=[...(next.best[key]||[])];
  const prior=times[level],time=hundredths(seconds)/100;
  if(prior==null||time<prior)times[level]=time;
  next.best[key]=times;
- if(meetsTarget(seconds,level,difficulty,courseLength))next.unlocked=CourseOrder.max(next.unlocked,CourseOrder.next(level)??level);
+ if(meetsTarget(seconds,level,difficulty,courseLength,varied))next.unlocked=CourseOrder.max(next.unlocked,CourseOrder.next(level)??level);
  return next;
 }
 
@@ -164,7 +180,7 @@ function startDrop(p,safe){
  p.drop=p.ledge;p.ledge=-1;p.dropX=p.x;p.safe=safe;p.face=1;p.motion=0;p.moving=true;
 }
 function validResume(a){
- const track=Number.isInteger(a?.level)?courseTrack(a.level,a.courseLength):null;
+ const track=Number.isInteger(a?.level)?courseTrack(a.level,a.courseLength,a.variedCourses===true):null;
  if(!track||a.v!==1||!['solo','duo','cpu'].includes(a.mode)||!Number.isFinite(a.elapsed)||a.elapsed<0||
     !Array.isArray(a.players))return null;
  const n=a.players.length;
@@ -220,10 +236,10 @@ function collectRacePoint(before,p){
  }
  return null;
 }
-function racePointGain(p,level,difficulty,length){
+function racePointGain(p,level,difficulty,length,varied=true){
  if(p.cpu)return 0;
  const completed=p.finished!==null&&!p.caught;
- return (p.rewards?.length||0)+(completed?2+(meetsTarget(p.finished,level,difficulty,length)?2:0):0);
+ return (p.rewards?.length||0)+(completed?2+(meetsTarget(p.finished,level,difficulty,length,varied)?2:0):0);
 }
 function restoreRacePoints(value,track){
  if(!Array.isArray(value))return [];
@@ -640,8 +656,8 @@ function prefersStick(preference,singleControl,coarse){
  return singleControl&&(preference==='stick'||preference==='auto'&&coarse);
 }
 const DUEL_POINT_SECONDS=.5;
-function duelResult(p,level,difficulty,length){
- const points=racePointGain(p,level,difficulty,length);
+function duelResult(p,level,difficulty,length,varied=true){
+ const points=racePointGain(p,level,difficulty,length,varied);
  const time=p.finished!==null&&!p.caught?hundredths(p.finished):Infinity;
  const adjusted=Number.isFinite(time)?Math.max(1,time-Math.round(100*DUEL_POINT_SECONDS*points)):Infinity;
  const distance=Number.isFinite(p.failedAt)&&p.effect?p.failedAt:p.x;
@@ -807,7 +823,7 @@ const words={
 
  flaxReaching:['Streckt sich nach den Flachssamen …','Reaching for the flax seeds …'],
  flaxPulling:['Zieht den Flachshalm herunter …','Pulling the flax stalk down …'],
- butterflyWatch:['Schmetterlingswiese · Schaut verliebt hinterher …','Butterfly meadow · Watching the butterflies …'],
+ butterflyWatch:['Schmetterlinge · Schaut verliebt hinterher …','Butterflies · Watching them flutter by …'],
  flaxNibbling:['Knabbert am Flachshalm …','Nibbling seeds from the flax stalk …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
  sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
@@ -1310,7 +1326,7 @@ $('race-exit').onclick=e=>openDialog('end',e);
 function clearInputs(){resetStick();for(const s of [...inputs,...taps])s.clear();document.querySelectorAll('[data-held]').forEach(b=>b.removeAttribute('data-held'));}
 function canControl(){return players.length>0&&!paused&&!needsHandoff()&&!players.every(terminal)&&!$('dialog').open;}
 function running(){return canControl()&&countdown<=0;}
-function save(){if(mode==='online'){if(players[0])online?.save(players[0],elapsed);return;}if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
+function save(){if(mode==='online'){if(players[0])online?.save(players[0],elapsed);return;}if(players.length&&!players.every(terminal))write('current',{v:1,players,mode,elapsed,level,difficulty,courseLength,...(TRACK.variedCourses?{variedCourses:true}:{}),...(countdown>0?{countdown}:{}),...(duel?{duel}:{})});}
 function start(resume,restart=false){
  if(mode!=='online'&&online?.roomOpen()){online.open('room');return;}
  if(!resume&&$('mode').value==='online'&&online){online.open('entry');return;}
@@ -1318,7 +1334,8 @@ function start(resume,restart=false){
  const requestedMode=resume?.mode||$('mode').value;
  const named=[], n=requestedMode==='duo'?setupCount():1;
  const previousTrack=TRACK;
- if(resume)TRACK=courseTrack(resume.level,resume.courseLength)||previousTrack;
+ const varied=resume?resume.variedCourses===true:true;
+ if(resume)TRACK=courseTrack(resume.level,resume.courseLength,varied)||previousTrack;
  if(!resume){
   const used=new Set;
   for(let i=0;i<n;i++){
@@ -1349,7 +1366,7 @@ function start(resume,restart=false){
  courseLength=lengthFor(resume?resume.courseLength:$('course-length').value);
  level=resume?.level??Number($('course').value);
  if(!TRACKS[level]||(!resume&&!CourseOrder.atMost(level,profileData(setupProfile(0)).unlocked)))level=0;
- TRACK=courseTrack(level,courseLength);
+ TRACK=courseTrack(level,courseLength,varied);
  players=candidate;elapsed=resume?.elapsed||0;duel=useDuel(resume,restart);
  replayIndex=0;lastReplayDraw=-1;racePlace=0;
  if(duel&&!duel.traces[duel.turn].frames.length)RaceGhost.sample(duel.traces[duel.turn],players[duel.turn],elapsed,true);
@@ -1404,9 +1421,9 @@ function refresh(){
  if(!players.length)return;
  syncTouch();
  $('clock').textContent=fmt(elapsed);
- const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength));
+ const target=t('target')+': '+fmtGoal(targetTime(level,difficulty,courseLength,TRACK.variedCourses===true));
  if($('race-target').textContent!==target)$('race-target').textContent=target;
- $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty,courseLength)));
+ $('race-target').classList.toggle('missed',hundredths(elapsed)>hundredths(targetTime(level,difficulty,courseLength,TRACK.variedCourses===true)));
  $('progress').value=players[duel?.turn??0].x/TRACK.finish;
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
@@ -1430,7 +1447,7 @@ function refresh(){
    $('finish-detail').textContent='';
   }
   updateBoardPlayers(done,false);
-  $('race-points').textContent=t('roundPoints')+': '+racePointGain(p,level,difficulty,courseLength);
+  $('race-points').textContent=t('roundPoints')+': '+racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true);
   online.paint(p,TRACK);
   return;
  }
@@ -1444,7 +1461,7 @@ function refresh(){
  }
  const done=players.every(terminal);
  if(done)$('replay-detail').hidden=true;
- const rules=duel?[level,difficulty,courseLength]:null,{leaders}=done?raceStandings(players,rules):{leaders:[]},winner=leaders[0];
+ const rules=duel?[level,difficulty,courseLength,TRACK.variedCourses===true]:null,{leaders}=done?raceStandings(players,rules):{leaders:[]},winner=leaders[0];
  $('finish-care').hidden=!done;
  $('overlay').hidden=!done&&!handoff&&!paused&&countdown<=0;$('continue').hidden=done||handoff||!paused;$('again').hidden=!done;$('finish-exit').hidden=!done;$('next-course').hidden=true;
  $('again').textContent=t('again');$('next-course').textContent=t('nextCourse');
@@ -1476,10 +1493,10 @@ function refresh(){
   const scores=new Map(read('scores',[]));
   for(const p of humans){
    const k=runnerProfile(p,players.indexOf(p)),finished=p.finished!==null&&!p.caught;
-   const gain=racePointGain(p,level,difficulty,courseLength);
+   const gain=racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true);
    if(gain)scores.set(k,(scores.get(k)||0)+gain);
    if(finished){
-    progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength));
+    progress.set(k,applyFinish(profileData(k),p.finished,level,difficulty,courseLength,TRACK.variedCourses===true));
    }
    const entry=houseEntry(k);
    const house=RaceCare.raceResult(entry,p.fur,{courseLength,ratio:clamp(p.x/TRACK.finish,0,1),gain,ateFlax:p.flaxEaten===true,tookSandBath:p.sandBathed===true});
@@ -1492,15 +1509,15 @@ function refresh(){
  if(done){
   $('next-course').hidden=!humans.some(p=>CourseOrder.atMost(CourseOrder.next(level),profileData(runnerProfile(p,players.indexOf(p))).unlocked));
   const result=humans.map(p=>{
-   const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
+   const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength,TRACK.variedCourses===true)?t('goalHit'):t('goalMiss');
    const extra=(p.flaxEaten?' · '+t('flaxAte'):'')+(p.sandBathed?' · '+t('sandSpent'):'');
    return humans.length===1?note+extra:p.name+': '+(p.finished!==null?fmt(p.finished)+' · ':'')+note+extra;
   });
   finishDetail.textContent=duel?t('pointsDiscount'):target+' · '+result.join(' / ');
   const p=runner,entry=houseEntry(runnerProfile(p,players.indexOf(p)));
-  const gain=racePointGain(p,level,difficulty,courseLength);
+  const gain=racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true);
   $('finish-tokens').textContent='+'+gain+' '+t('pointGain')+' · '+t('tokens')+': '+RaceCare.balance(entry);
- }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t(failureKey(p))+' · '+percentReached(duelResult(p,level,difficulty,courseLength).distance):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength)+' '+t('pointsShort');}else finishDetail.textContent='';
+ }else if(handoff){const p=players[duel.turn];finishDetail.textContent=p.name+' · '+(p.finished===null?t(failureKey(p))+' · '+percentReached(duelResult(p,level,difficulty,courseLength,TRACK.variedCourses===true).distance):fmt(p.finished))+' · +'+racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true)+' '+t('pointsShort');}else finishDetail.textContent='';
  if(done&&!resultFocused){
   resultFocused=true;($('next-course').hidden?$('again'):$('next-course')).focus({preventScroll:true});
  }
@@ -1509,7 +1526,7 @@ function refresh(){
 function percentReached(x){return Math.floor(clamp((x??0)/TRACK.finish,0,1)*100)+' %';}
 function showRank(){
  const list=$('duel-rank-list');
- const {ranked:sorted,results}=raceStandings(players,[level,difficulty,courseLength]);
+ const {ranked:sorted,results}=raceStandings(players,[level,difficulty,courseLength,TRACK.variedCourses===true]);
  let place=0,previous=-1;
  list.replaceChildren(...sorted.map((p,i)=>{
   const r=results.get(p);
@@ -1540,7 +1557,7 @@ function updateReplayMenu(reset=true){
  const ids=Array.from({length:duel.turn},(_,i)=>i);
  if(reset||!ids.includes(replayIndex))replayIndex=ids[ids.length-1];
  select.replaceChildren(...ids.map(i=>{
-  const p=players[i],r=duelResult(p,level,difficulty,courseLength);
+  const p=players[i],r=duelResult(p,level,difficulty,courseLength,TRACK.variedCourses===true);
   const o=el('option',p.name+(p.finished===null?' · '+t('out')+' '+percentReached(r.distance):' · '+fmt(p.finished)));o.value=i;return o;
  }));
  select.value=replayIndex;lastReplayDraw=-1;
@@ -1603,7 +1620,7 @@ function frame(now){
    if(elapsed>=1200&&!terminal(p)){p.caught=true;p.failedAt=p.x;}
    if(elapsed-savedAt>.6||terminal(p)){save();savedAt=elapsed;}
   }
-  if(countdown<=0)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength));
+  if(countdown<=0)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true));
   refresh();render();requestAnimationFrame(frame);return;
  }
  if(canControl()&&countdown>0){
@@ -2106,7 +2123,7 @@ const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  dialogOpen:()=>$('dialog').open,closeDialog:()=>{if($('dialog').open)$('dialog').close();},
  active:()=>mode==='online'&&players.length>0,format:fmt,
  start(room,person,look,snapshot){
-  mode='online';duel=null;level=room.config.level;difficulty=room.config.difficulty;courseLength=room.config.length;TRACK=courseTrack(level,courseLength);
+  mode='online';duel=null;level=room.config.level;difficulty=room.config.difficulty;courseLength=room.config.length;TRACK=courseTrack(level,courseLength,room.variedCourses===true);
   if(level===4&&!room.meadowEdition)TRACK={...TRACK,butterflyMeadow:1511};
   if(!room.birdEdition)TRACK={...TRACK,legacyBirds:true};
   const p=snapshot?.p&&Number.isFinite(snapshot.p.x)&&snapshot.p.x>=0&&snapshot.p.x<=TRACK.finish&&Number.isFinite(snapshot.p.elapsed)?restoreRacer(snapshot.p):racer(person.name,false,'Flocke');
@@ -2120,7 +2137,7 @@ const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
   $('setup').hidden=true;$('game').hidden=false;$('part-actions').hidden=false;
   buildRunners();translate();render();
  },
- withdraw(){const p=players[0];if(p&&!terminal(p)){p.caught=true;p.failedAt=p.x;save();}if(p)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength));},
+ withdraw(){const p=players[0];if(p&&!terminal(p)){p.caught=true;p.failedAt=p.x;save();}if(p)online.report(p,elapsed,TRACK,racePointGain(p,level,difficulty,courseLength,TRACK.variedCourses===true));},
  exit:()=>{if(mode==='online'&&players.length)leaveRace();},
 });
 $('andy-after-portrait').src=ANDY_PORTRAIT;
