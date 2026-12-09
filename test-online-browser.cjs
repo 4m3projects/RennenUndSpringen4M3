@@ -120,7 +120,7 @@ async function wait(pred,label,ms=35000){
  await h.goto(pageUrl);assert.equal(calls.length,0);
  await h.selectOption('#mode','online');
  if(hostOnly){
-  assert.ok(await h.locator('#course option[value="8"]').isDisabled(),'host may not choose a locked course');
+  assert.ok(await h.locator('#course option[value="8"]').evaluate(o=>o.disabled),'host may not choose a locked course');
   await h.selectOption('#course',String(firstCourse));
  }
  await h.locator('#setup-form button[type=submit]').click();
