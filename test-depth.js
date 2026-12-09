@@ -74,3 +74,15 @@ test('3D flax holds the stalk near the mouth while chewing and lets it spring ba
  assert.equal(flaxRig(.50,true).chew,0);
  assert.equal(flaxRig(1,false).grip,0);
 });
+
+test('sand rolls are distinct, with stance restored at each end and no motion in reduced mode',()=>{
+ const {sandPose}=require('./race-depth.js'),near=sandPose(.22),far=sandPose(.72);
+ assert.ok(near.dz>10&&far.dz<-10);
+ assert.ok(near.roll>0&&far.roll<0&&near.rise>10);
+ for(const p of [0,.5,1]){
+  const pose=sandPose(p);
+  assert.ok(Math.abs(Math.sin(pose.roll))<1e-8);
+  assert.ok(Math.abs(pose.dx)<1e-8&&Math.abs(pose.dz)<1e-8);
+ }
+ assert.deepEqual(sandPose(.36,2,true),{roll:0,dx:0,dz:0,rise:3,kick:0});
+});

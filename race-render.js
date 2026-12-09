@@ -536,6 +536,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   const underground=p.tunnel>=0;
   const spriteSize=hamsterScale(p,i,perspective?.scaleAt(p.x,z,p.y)??scale,iso),water=p.effect==='water'&&!p.caught;
   const sandPhase=obstaclePhase(p,'sandUntil',SAND_PAUSE);
+  const bathPhase=sandPhase??(p.ghostRolling?(p.elapsed/SAND_PAUSE)%1:null);
+  const bath=bathPhase===null?null:RaceDepth.sandPose(bathPhase,SAND_ROLLS,reduced.matches);
   const flaxPhase=obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK));
   const crush=obstaclePhase(p,'butterflyUntil',BUTTERFLY_PAUSE);
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
@@ -579,7 +581,9 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   }
   if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<predatorSetDownAt('cat'))){
    if(underground){if(iso)RaceDepth.blob(ctx,sc,p.x,z,p.y+.6,24,17,.47,'255,208,99');else oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');}
-   if(iso&&!underground&&!water)RaceDepth.blob(ctx,sc,p.x+4,z,surface+.8,34,19,carried?.12:.33);
+   if(iso&&!underground&&!water){
+    RaceDepth.blob(ctx,sc,p.x+4+(bath?.dx??0),z+(bath?.dz??0),surface+(bath?7.4:.8),34,19,carried?.12:.33);
+   }
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(!iso&&drying&&!reduced.matches){
     const pulse=.35+.65*Math.pow(Math.sin((t-WATER_CLIMB_END)*4.5),4);
@@ -595,7 +599,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
     });
    }
    else HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,look:crush==null?0:.84+(!reduced.matches?.16*Math.sin(crush*Math.PI):0)});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS,sandPose:bath,look:crush==null?0:.84+(!reduced.matches?.16*Math.sin(crush*Math.PI):0)});ctx.restore();
   }
   if(crush!=null&&!underground&&!p.hidden)sweethearts.push({x,y,s:spriteSize,progress:crush});
   if(ring){if(ring.world)RaceDepth.ring(ctx,perspective,ring.x,ring.z,ring.y,ring.r,ring.alpha,true);else rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);}
@@ -603,7 +607,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
    rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
   if(sandPhase!=null||p.ghostRolling){
    const phase=sandPhase??(p.elapsed/SAND_PAUSE)%1;
-   if(iso)RaceDepth.particles(ctx,perspective,p.x,z,surface+4,phase*SAND_PAUSE,{mode:'sand',reduced:reduced.matches});
+   if(iso)RaceDepth.sandSpray(ctx,perspective,p.x,z,surface+4,phase,SAND_ROLLS,reduced.matches);
    else RaceSandEffect.paint(ctx,{x,y:floorY,scale:spriteSize,progress:phase,reduced:reduced.matches,view});
    if(sandPhase!=null&&phase<1/SAND_ROLLS)
     rescues.push({x,y:y-52*spriteSize,phrase:'sand',fall:p.sandQuote});

@@ -83,12 +83,15 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #game[data-race-focus] .runner-card{padding:3px 6px}
 #game[data-race-focus] #duel-spectator{display:none}
 #race-keys{font-weight:620;white-space:nowrap;margin-inline:4px}
-.camera-keys-label{display:none}
+.runner-control .camera-turn{display:none}
 @media (pointer:fine){
- #game[data-view="3d"]:not([data-race-result]) .camera-keys-label{
-  display:block;grid-column:1 / -1;grid-row:auto;justify-self:end;
-  font-size:.77rem;line-height:1.28;font-weight:620
+ #game[data-view="3d"]:not([data-race-result]) .runner-control{max-width:610px}
+ #game[data-view="3d"]:not([data-race-result]) .runner-control .camera-turn{
+  display:block;min-width:0;color:var(--ink);border-color:var(--line)
  }
+ #game[data-view="3d"] .runner-control .camera-turn[data-camera-turn="left"]{margin-inline-start:5px}
+ #game[data-view="3d"] .runner-control .camera-turn[data-held]{background:var(--tile)}
+ #game[data-view="3d"] .runner-control .camera-turn span{font-size:clamp(.65rem,1.05vw,.73rem)}
 }
 #race-confetti{position:absolute;inset:0;pointer-events:none}
 @media(min-width:950px){
