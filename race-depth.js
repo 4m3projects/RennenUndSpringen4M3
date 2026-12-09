@@ -2,14 +2,15 @@
 const RaceDepth=(()=>{
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  const PI=Math.PI, turn=PI*2;
+ // Straight-on across the course, with a fixed, slightly elevated pitch.
+ // Keep both ends oblique so the track direction never reverses or disappears.
+ const yawLimit=.72;
+ const cameraYaw=value=>Number.isFinite(value)?clamp(value,-yawLimit,yawLimit):0;
  function camera(w,h,anchor,z,orbit=null){
   const focal=Math.min(w*1.35,h*1.20), scale=clamp(Math.min(w/525,h/196),.42,1.28),distance=focal/scale;
-  const yaw=Number.isFinite(orbit?.yaw)?orbit.yaw:.57;
-  const pitch=Number.isFinite(orbit?.pitch)?clamp(orbit.pitch,.20,.95):h>w*.92?.42:.43;
+  const yaw=cameraYaw(orbit?.yaw),pitch=h>w*.92?.49:.47;
   const cx=Math.cos(yaw),sx=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const pitch0=h>w*.92?.42:.43;
-  const orbitBlend=orbit?clamp(Math.abs(Math.sin((yaw-.57)/2))*5+Math.abs(pitch-pitch0)*2.1,0,1):0;
-  const x0=w*(.37+.13*orbitBlend),y0=h*(h>w*.92?.685:.71),near=distance*.16;
+  const x0=w*(.40+.035*yaw/yawLimit),y0=h*(h>w*.92?.685:.71),near=distance*.16;
   const depth=(x,d,y=0)=>distance+((x-anchor)*sx+(d-z)*cx)*cp-y*sp;
   const project=(x,d,y=0)=>{
    const q=focal/Math.max(near,depth(x,d,y)),df=(x-anchor)*sx+(d-z)*cx;
@@ -101,19 +102,22 @@ const RaceDepth=(()=>{
     }
    }
   }
-  // Three depth bands of solid low-poly trees; the distant band is muted by haze.
+  // Actual faceted crowns: mirrored views reveal different sides, while the
+  // distant bands stay soft and do not compete with the track.
   for(const [z,step] of [[790,251],[467,267],[299,257],[150,251]]){
    for(let i=Math.floor(a/step)-1;i<=d/step;i++){
     const x=i*step+Math.abs(i*47%92)+z*.74,s=32+Math.abs(i*13%22),height=s*3,pt=sc(x,z,0);
     if(cam.depth(x,z,0)<cam.near||pt[0]<-70||pt[0]>w+65)continue;
     blob(c,sc,x+15,z-8,.4,s*1.13,s*.64,.22);
-    polygon(c,[sc(x-5,z,0),sc(x+5,z,0),sc(x+4,z,height*.66),sc(x-4,z,height*.66)],night?'#514e48':'#716044');
+    box(c,sc,x-4,x+4,z-4,z+4,0,height*.66,night?['#423d3d','#534a44','#766058']:['#604734','#80634a','#a58563']);
+    const shades=z>550?['#789586','#8ea695','#94ab9a']:night?['#334c4c','#405d55','#536d60']:[b.dark,b.grass,b.bright];
     for(let k=0;k<2;k++){
-     const level=height*.36+k*height*.22,r=s*(1-k*.25),y=level+height*.48;
-     const c0=sc(x-r,z,level),c1=sc(x,z-r*.65,level-5),c2=sc(x+r,z,level),tip=sc(x+3,z,y);
-     polygon(c,[c0,c1,tip],z>550?'#718e7d':z>330?b.near:b.dark);
-     polygon(c,[c1,c2,tip],z>550?'#8ba38c':z>330?b.far:b.grass);
-     line(c,z>400?'#c9e6c63c':b.bright+'9a',1,tip,c2);
+     const y=height*(.35+k*.24),r=s*(1-k*.26),tip=[x+3,z,y+height*.48];
+     const base=Array.from({length:8},(_,j)=>[x+Math.cos(j*turn/8)*r,z+Math.sin(j*turn/8)*r*.77,y+(j%2?3:-2)]);
+     const sides=base.map((v,j)=>{const u=base[(j+1)%base.length];
+      return {points:[v,u,tip],depth:(cam.depth(...v)+cam.depth(...u))/2,color:shades[Math.cos((j+.5)*turn/8)<-.49?2:j<4?0:1]};
+     }).sort((u,v)=>v.depth-u.depth);
+     for(const side of sides)worldPoly(c,sc,side.points,side.color,side.color,.6);
     }
    }
   }
@@ -125,6 +129,17 @@ const RaceDepth=(()=>{
   if(sideZ!==null)boxFace(c,sc,[[a,sideZ,lo],[b,sideZ,lo],[b,sideZ,hi],[a,sideZ,hi]],palette[1],palette[3]);
   const top=ey>=hi?hi:ey<=lo?lo:null;
   if(top!==null)boxFace(c,sc,[[a,n,top],[b,n,top],[b,f,top],[a,f,top]],palette[2],palette[3]);
+ }
+ function marker(c,cam,x,z){
+  const sc=cam.project,front=z-3.1;
+  box(c,sc,x-2.7,x+2.7,z-2.9,z+2.9,0,49,['#533f32','#77573b','#aa8558']);
+  box(c,sc,x-24,x+24,z-3,z+3,34,54,['#1d4138','#38715b','#6c9c77','#2d5347']);
+  // Fit the painted lettering to the projected face rather than floating it.
+  const [a,b,d]=[sc(x-24,front,54),sc(x+24,front,54),sc(x-24,front,34)];
+  c.save();
+  c.transform((b[0]-a[0])/48,(b[1]-a[1])/48,(d[0]-a[0])/20,(d[1]-a[1])/20,a[0],a[1]);
+  c.fillStyle='#fffae5';c.font='800 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('START',24,10.5);
+  c.restore();
  }
  function crate(c,sc,a,b,h){
   blob(c,sc,(a+b)*.5+14,21,.2,(b-a)*.64,55,.34);
@@ -441,6 +456,15 @@ const RaceDepth=(()=>{
   }
   parts.sort((u,v)=>v.d-u.d);for(const {m} of parts)m.paint();
  }
+ // A diagonal pair carries the weight while the other pair lifts and swings
+ // forwards. Offset the hind pair slightly so the feet don't overlap in profile.
+ function hamsterStride(step,front,side){
+  const cycle=((step*.183+(side>0?.5:0)+(front?0:.43))%1+1)%1;
+  const stance=cycle<.59, u=stance?cycle/.59:(cycle-.59)/.41;
+  const reach=stance?1-2*u:-Math.cos(u*PI);
+  const lift=stance?0:Math.pow(Math.sin(u*PI),1.25)*(front?9:7);
+  return {x:(front?15:-18)+reach*(front?11:12),lift,reach};
+ }
  function hamster(c,cam,p,z,{reduced=false,crush=null,small=false,phase=null,amount=0,rolls=2}={}){
   const sc=cam.project,worldX=p.x,y=p.y,face=p.face<0?-1:1;
   const dist=cam.depth(worldX,z,y);
@@ -449,11 +473,11 @@ const RaceDepth=(()=>{
   const fur=palette[p.onlineLook]||palette[p.fur]||palette.Flocke;
   const sand=phase==='sand',hungry=phase==='flax',paddle=phase==='paddle',dry=phase==='dry',carry=phase==='carry',out=phase==='climbOut',tunnel=phase==='tunnel';
   const size=(p.fur==='Ähre'?1.18:p.fur==='Kiesel'?1.09:1)*(small?.76:1)*(tunnel?.69:1)*(carry?.84:1);
-  const moving=(p.moving||tunnel)&&!reduced,t=(p.step||0)*.35,gait=moving?Math.sin(t):0;
+  const moving=(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
   const reach=hungry?Math.sin(Math.PI*clamp(amount*1.24,0,1)):0;
   const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:p.climb>=0?.57:p.drop>=0?-.22:moving?.045*gait:0;
-  const rise=moving?1.8*Math.abs(gait):paddle?1.9*hold:sand?5:0;
+  const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:sand?5:0;
   const roll=sand&&!reduced?amount*turn*rolls:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
   const cos=Math.cos(lean),sin=Math.sin(lean),cr=Math.cos(roll),sr=Math.sin(roll);
   // All poses, including the wet and carried ones, move solid world-space
@@ -465,33 +489,56 @@ const RaceDepth=(()=>{
   const hamsterModel=model(c,cam,world,face,paddle||out?.83:dry?.89:tunnel?.92:1,paddle||out?-3.2:-Infinity);
   const shape=hamsterModel.shape;
   const [base,cream,feet,ear]=fur, dark=[45,33,33], white=[255,251,235];
-  for(const side of [-1,1]){
-   const index=side===1?1:-1;
-   const swim=paddle||out||carry?Math.sin(amount*(carry?25:18)+side*1.9)*(reduced?0:1):0;
-   shape(-16+(gait*7*index+swim*6),side*(12+(paddle?4:0)),6+Math.max(0,gait*5*index+swim*5)+(carry?-7:0),10,6,5,feet);
-   shape(14-gait*9*index-swim*8+reach*11,side*(12+(paddle?5:0)),6+Math.max(0,-gait*6*index-swim*7)+reach*9+(out?9:carry?-4:0),8,5.5,4.7,feet);
-  }
   const tint=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
-  const belly=(x,z,y)=>tint(base,cream,clamp((-.30-y)*2.1,0,1));
-  shape(-12,0,22,26,19,21,base,true,belly);
-  shape(12,0,27,22,17,19,base,true,belly);
-  for(const side of [-1,1]){
-   shape(17,side*10,20,15,8.5,11,cream,true);
-   shape(5,side*10.8,43,7.6,5.2,9.7,base);
-   shape(6.7,side*13.9,44,5.3,3.8,6.8,ear);
-   shape(20,side*13.2,30,6.25,4.5,6.45,cream);
-   shape(21,side*16.8,30.4,4.7,2.7,5.35,dark);
-   shape(22,side*19,32.2,1.6,1.5,1.6,white);
+  const limb=(ax,az,ay,bx,bz,by,width,color)=>{
+   const run=bx-ax,rise=by-ay,angle=Math.atan2(rise,run),ca=Math.cos(angle),sa=Math.sin(angle);
+   const cx=(ax+bx)/2,cz=(az+bz)/2,cy=(ay+by)/2;
+   shape(cx,cz,cy,Math.hypot(run,rise)*.5+width*.50,width,width,color,false,null,
+    (x,z,y)=>[cx+x*ca-y*sa,cz+z,cy+x*sa+y*ca]);
+  };
+  for(const side of [-1,1])for(const front of [false,true]){
+   const swim=paddle||out||carry?Math.sin(amount*(carry?25:18)+side*1.9+(front?1.5:0))*(reduced?0:1):0;
+   const stride=moving?hamsterStride(p.step||0,front,side):{x:front?15:-18,lift:0,reach:0};
+   const x=stride.x+swim*(front?9:-7)+(front?reach*11:0);
+   const d=side*(13+(paddle?4:0)+stride.lift*.15);
+   const footHeight=3.6+stride.lift-(moving?rise:0)+Math.max(0,swim*6)+(front?reach*9+(out?9:carry?-4:0):carry?-6:0);
+   const hipX=front?13:-20,hipY=front?15:16;
+   limb(hipX,side*10.8,hipY,x+(front?-2:1),d,footHeight+1.6,front?3.5:4.7,tint(base,cream,.46));
+   shape(x,d,footHeight,front?5.8:7.7,4.35,3.55,feet);
+   if(!small&&!tunnel)for(const toe of [-1,1])
+    shape(x+(front?4.7:5.6),d+toe*1.65,footHeight-.3,2.4,1.35,1.6,tint(feet,cream,.32));
   }
-  shape(30,0,23,9.3,9.5,6.4,cream);
-  shape(38,0,25.1,3.7,4.7,3.2,dark);
+  const belly=(x,z,y)=>tint(base,cream,clamp((-.20-y)*2.1,0,1));
+  const rumpMark=(x,z,y)=>p.fur==='Pünktchen'?tint(belly(x,z,y),[92,76,101],clamp((y-.57)*3,0,.62)):belly(x,z,y);
+  const stretch=moving?.65*gait:0;
+  shape(-33,0,13,5.2,4.1,4.0,tint(base,cream,.3));
+  shape(-12,0,21,24.5+stretch,17.8,20.0,base,true,rumpMark);
+  shape(12,0,26,20,16.9,18.3,base,true,belly);
+  const earLift=moving?gait*.8:0;
+  for(const side of [-1,1]){
+   shape(19,side*10.3,19.8,12.5,9,10.6,cream,true);
+   const earX=6+earLift*.74;
+   shape(earX,side*11.4,42+earLift,7.2,5.3,8.65,base,true);
+   shape(earX+2.2,side*13.9,43.2+earLift,4.2,3.3,6.1,ear);
+   shape(19.8,side*13.6,30,5.65,4.1,5.3,cream);
+   shape(21,side*16.4,30.2,4.65,2.8,4.8,dark);
+   shape(22.1,side*18.6,32,1.55,1.45,1.45,white);
+  }
+  shape(30,0,22.3,8.9,9.3,6.2,cream);
+  shape(36,0,24,3.45,4.7,2.85,[83,49,49]);
+  shape(36.8,-1.1,25.25,1.4,1.4,.95,[159,99,89]);
   hamsterModel.paint();
-  if(!p.effect&&dist>0){
-   const whisker=face>=1?'#655046a0':'#6d5648a0';
-   for(const j of [0,1])line(c,whisker,.75,sc(...world(32,-6,25-j*2.5)),sc(...world(39,-13-j*2,27-j*4)));
+  if(!small&&!tunnel){
+   // Whiskers sweep back from both cheeks. On an oblique view, the far
+   // cheek is occluded by the muzzle; do not paint it over the face.
+   for(const side of [-1,1]){
+    if(side*(cam.eye[1]-z)<0)continue;
+    for(let i=0;i<3;i++)worldLine(c,sc,'#62493a9c',.75,
+     world(32,side*8.2,23.5-i*.8),world(30,side*(15+i),24.7-i*2.7),world(25-i,side*(20+i),25-i*4));
+   }
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,terrain,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;

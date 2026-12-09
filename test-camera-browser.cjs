@@ -1,6 +1,7 @@
 'use strict';
 const {chromium,devices}=require('playwright');
 const {racer}=require('./race.js');
+const {yawLimit}=require('./race-depth.js');
 const assert=require('node:assert/strict');
 const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8970';
 (async()=>{
@@ -33,16 +34,21 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8970';
    await pad.waitFor();
    const readCamera=()=>page.evaluate(()=>window.__cameraArgs);
    const zero=await readCamera();
-   assert.deepEqual(zero,['3d',null,30]);
+   assert.deepEqual(zero,['3d',{yaw:0},30]);
    if(mobile){
     await runner.waitFor();
     const box=await pad.boundingBox(),right=await runner.boundingBox();
     assert.ok(box.x+box.width+10<right.x,'two sticks on opposite sides');
+    const cdp=await context.newCDPSession(page);
+    const vertical=[{x:box.x+box.width*.5,y:box.y+box.height*.13,id:1}];
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:vertical});
+    await page.waitForTimeout(280);
+    assert.deepEqual(await readCamera(),zero,'purely vertical touch changes nothing');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     const dial={x:box.x+box.width*.83,y:box.y+box.height*.22,id:1};
     const run={x:right.x+right.width*.84,y:right.y+right.height*.5,id:2};
-    const cdp=await context.newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[dial]});
-    await page.waitForFunction(()=>window.__cameraArgs[1]?.yaw>.7);
+    await page.waitForFunction(()=>window.__cameraArgs[1]?.yaw>.15);
     assert.equal((await readCamera())[2],30,'camera thumb does not cause a step');
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[dial,run]});
     await page.waitForFunction(()=>window.__cameraArgs[2]>53);
@@ -58,22 +64,32 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8970';
    }else{
     await pad.focus();
     await page.keyboard.down('ArrowLeft');
-    await page.waitForFunction(()=>window.__cameraArgs[1]?.yaw<.32);
+    await page.waitForFunction(yaw=>window.__cameraArgs[1].yaw===-yaw,yawLimit);
+    await page.waitForTimeout(280);
+    assert.equal((await readCamera())[1].yaw,-yawLimit);
     await page.keyboard.up('ArrowLeft');
     assert.equal((await readCamera())[2],30,'focused camera arrows do not take a step');
-    await page.keyboard.down('KeyI');
-    await page.waitForFunction(()=>window.__cameraArgs[1]?.pitch>.58);
-    await page.keyboard.up('KeyI');
+    await page.keyboard.press('ArrowUp');
+    assert.equal((await readCamera())[1].yaw,-yawLimit);
+    await page.keyboard.down('KeyL');
+    await page.waitForFunction(yaw=>window.__cameraArgs[1].yaw===yaw,yawLimit);
+    await page.keyboard.up('KeyL');
+    if(process.env.HAMSTER_DEPTH_QA)await page.locator('#scene').screenshot({path:process.env.HAMSTER_DEPTH_QA+'/oblique-right.png'});
     await page.locator('#pause').focus();
     await page.keyboard.down('ArrowRight');await page.waitForFunction(()=>window.__cameraArgs[2]>45);await page.keyboard.up('ArrowRight');
    }
+   const stored=(await readCamera())[1].yaw;
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rennen4m3:camera-yaw'))),stored);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#resume').click();
+   await page.waitForFunction(expected=>window.__cameraArgs?.[1]?.yaw===expected,stored);
    await reset.click();
-   await page.waitForFunction(()=>window.__cameraArgs[1]===null);
+   await page.waitForFunction(()=>window.__cameraArgs[1]?.yaw===0);
    await page.locator('#views [data-view="top"]').click();assert.ok(await pad.isHidden());
    await page.locator('#views [data-view="3d"]').click();assert.ok(await pad.isVisible());
    assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Orbit and running inputs independent: desktop keyboard and simultaneous two-thumb Chrome emulation; reset, rotation and view switching passed.');
+  console.log('Orbit and running inputs independent: desktop keyboard and simultaneous two-thumb Chrome emulation; bounded horizontal yaw, saving, reset, rotation and view switching passed.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exit(1)});
