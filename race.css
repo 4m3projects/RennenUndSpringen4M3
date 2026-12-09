@@ -83,6 +83,13 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 #game[data-race-focus] .runner-card{padding:3px 6px}
 #game[data-race-focus] #duel-spectator{display:none}
 #race-keys{font-weight:620;white-space:nowrap;margin-inline:4px}
+.camera-keys-label{display:none}
+@media (pointer:fine){
+ #game[data-view="3d"]:not([data-race-result]) .camera-keys-label{
+  display:block;grid-column:1 / -1;grid-row:auto;justify-self:end;
+  font-size:.77rem;line-height:1.28;font-weight:620
+ }
+}
 #race-confetti{position:absolute;inset:0;pointer-events:none}
 @media(min-width:950px){
  #game[data-race-focus]:not([data-race-result]):has(#duel-spectator:not([hidden])){

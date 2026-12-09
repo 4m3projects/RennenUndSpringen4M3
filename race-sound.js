@@ -112,8 +112,8 @@ const RaceSound=(()=>{
   }
   if(before.flaxUntil==null&&p.flaxUntil!=null)return [flaxPause>0?'flaxPull':'nibble'];
   if(flaxPause>0&&p.flaxUntil!=null&&p.flaxUntil===before.flaxUntil){
-   const chew=p.flaxUntil-flaxPause*.40;
-   if(before.elapsed<chew&&p.elapsed>=chew)return ['nibble'];
+   const beats=flaxPause>2?[.36,.63]:[.36];
+   if(beats.some(phase=>{const chew=p.flaxUntil-flaxPause*(1-phase);return before.elapsed<chew&&p.elapsed>=chew;}))return ['nibble'];
   }
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];

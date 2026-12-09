@@ -58,3 +58,19 @@ test('3D climb reaches toward the lip, pushes with the hind paws and settles ont
  assert.equal(end.lean,0);
  assert.ok(end.paws.every(p=>Math.abs(p.y-59.65)<1e-10));
 });
+
+test('the 3D brook covers the playable deck but stops shy of the forest',()=>{
+ const {streamOutline}=require('./race-depth.js'),bank=streamOutline(400,575);
+ assert.deepEqual(bank.slice(0,3),[[400,-76],[575,-76],[575,93]]);
+ assert.equal(Math.max(...bank.map(p=>p[1])),124);
+ assert.ok(bank.every(([x])=>x>=400&&x<=575));
+});
+test('3D flax holds the stalk near the mouth while chewing and lets it spring back',()=>{
+ const {flaxRig}=require('./race-depth.js');
+ assert.equal(flaxRig(.1,false).grip,0);
+ assert.equal(flaxRig(.50,false).grip,1);
+ assert.equal(flaxRig(.80,false).reach,1);
+ assert.notEqual(flaxRig(.5,false).chew,flaxRig(.58,false).chew);
+ assert.equal(flaxRig(.50,true).chew,0);
+ assert.equal(flaxRig(1,false).grip,0);
+});

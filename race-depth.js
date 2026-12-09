@@ -102,23 +102,65 @@ const RaceDepth=(()=>{
     }
    }
   }
-  // Actual faceted crowns: mirrored views reveal different sides, while the
-  // distant bands stay soft and do not compete with the track.
-  for(const [z,step] of [[790,251],[467,267],[299,257],[150,251]]){
+ }
+ function forest(c,cam,w,b,night){
+  const sc=cam.project,a=cam.left,d=cam.right;
+  // Populate unequal depth bands with firs, round-crowned deciduous trees
+  // and low shrubs. Trees, unlike screen-space scenery, occlude one another
+  // in the actual distance order at either end of the camera sweep.
+  const forest=[];
+  for(const [row,[depth,step]] of [[175,163],[281,188],[463,198],[733,219],[1040,246]].entries()){
    for(let i=Math.floor(a/step)-1;i<=d/step;i++){
-    const x=i*step+Math.abs(i*47%92)+z*.74,s=32+Math.abs(i*13%22),height=s*3,pt=sc(x,z,0);
-    if(cam.depth(x,z,0)<cam.near||pt[0]<-70||pt[0]>w+65)continue;
-    blob(c,sc,x+15,z-8,.4,s*1.13,s*.64,.22);
-    box(c,sc,x-4,x+4,z-4,z+4,0,height*.66,night?['#423d3d','#534a44','#766058']:['#604734','#80634a','#a58563']);
-    const shades=z>550?['#789586','#8ea695','#94ab9a']:night?['#334c4c','#405d55','#536d60']:[b.dark,b.grass,b.bright];
-    for(let k=0;k<2;k++){
-     const y=height*(.35+k*.24),r=s*(1-k*.26),tip=[x+3,z,y+height*.48];
-     const base=Array.from({length:8},(_,j)=>[x+Math.cos(j*turn/8)*r,z+Math.sin(j*turn/8)*r*.77,y+(j%2?3:-2)]);
+    const seed=Math.abs(i*47+row*131),z=depth+(seed*13%76)-35;
+    const x=i*step+seed*17%111+row*83,r=24+seed*23%25,height=r*(2.3+seed%9*.12),pt=sc(x,z,0);
+    if(cam.depth(x,z,0)<cam.near||pt[0]<-77||pt[0]>w+77)continue;
+    forest.push({x,z,r,height,seed,row,d:cam.depth(x,z,0)});
+   }
+  }
+  forest.sort((x,y)=>y.d-x.d);
+  function crown(x,z,y,rx,rz,ry,color,seed){
+   const sides=7,vertices=Array.from({length:sides},(_,j)=>{
+    const a=turn*j/sides,k=1+.13*Math.cos(seed+j*5);
+    return [x+Math.cos(a)*rx*k,z+Math.sin(a)*rz*k,y+Math.sin(j*4+seed)*ry*.19];
+   }),top=[x+rx*.16,z+rz*.11,y+ry],bottom=[x-rx*.2,z,y-ry*.68];
+   const tris=[];
+   for(let j=0;j<sides;j++){
+    const u=vertices[j],v=vertices[(j+1)%sides],light=.70+.30*Math.max(0,Math.cos(j*turn/sides+.8));
+    for(const [tip,k] of [[top,1.19],[bottom,.88]])
+     tris.push({pts:[u,v,tip],col:lit(color,light*k),d:(cam.depth(...u)+cam.depth(...v)+cam.depth(...tip))/3});
+   }
+   tris.sort((a,b)=>b.d-a.d);
+   for(const {pts,col} of tris)worldPoly(c,sc,pts,col,col,.65);
+  }
+  for(const {x,z,r,height,seed,row} of forest){
+   if(row<3)blob(c,sc,x+12,z+3,-3.3,r*1.35,r*.70,.31);
+   const pines=seed%5<3,fog=row*.165;
+   const mix=(a,b)=>a.map((v,i)=>Math.round(v+(b[i]-v)*fog));
+   const haze=night?[84,104,111]:[165,185,158];
+   const green=mix(night?[53,86,75]:pines?[91,128,65]:[112,147,65],haze);
+   const bark=mix(night?[81,75,68]:[123,91,62],haze);
+   const tint=(rgb,k)=>lit(rgb,k);
+   box(c,sc,x-4,x+4,z-4,z+4,-4,height*.66,[tint(bark,.85),tint(bark,1),tint(bark,1.22)]);
+   if(!pines){
+    const twig=h=>worldLine(c,sc,tint(bark,1.06),Math.max(1,cam.scale*.95),[x,z,h],[x+r*.23,z+9,h+height*.18]);
+    twig(height*.31);
+    crown(x+r*.16,z+r*.35,height*.74,r*.62,r*.51,height*.24,mix(night?[60,99,87]:[129,162,69],haze),seed+3);
+    crown(x+r*.43,z+r*.13,height*.55,r*.54,r*.52,height*.20,mix(night?[60,95,80]:[123,151,72],haze),seed+2);
+    crown(x-r*.22,z-r*.13,height*.62,r*.76,r*.65,height*.24,green,seed);
+   }else{
+    for(let k=0;k<3;k++){
+     const y=height*(.26+k*.19),radius=r*(1-k*.22),tip=[x+(seed%5-2),z,y+height*(.51-k*.047)];
+     const base=Array.from({length:8},(_,j)=>[x+Math.cos(j*turn/8)*radius,z+Math.sin(j*turn/8)*radius*.84,y+(j%2?3:-2)]);
      const sides=base.map((v,j)=>{const u=base[(j+1)%base.length];
-      return {points:[v,u,tip],depth:(cam.depth(...v)+cam.depth(...u))/2,color:shades[Math.cos((j+.5)*turn/8)<-.49?2:j<4?0:1]};
+      return {points:[v,u,tip],depth:(cam.depth(...v)+cam.depth(...u))/2,color:tint(green,.74+.3*Math.max(0,Math.cos((j+.5)*turn/8+.8))+.09*k)};
      }).sort((u,v)=>v.depth-u.depth);
-     for(const side of sides)worldPoly(c,sc,side.points,side.color,side.color,.6);
+     for(const side of sides)worldPoly(c,sc,side.points,side.color,side.color,.55);
     }
+   }
+   if(row===0&&seed%3===0){
+    const u=x+r*.95,v=z-24;
+    crown(u,v,4,r*.36,9,10,green.map(v=>Math.round(v*.91)),seed);
+    crown(u-7,v-2,7,r*.28,8,11,green.map(v=>Math.round(v*1.06)),seed+1);
    }
   }
  }
@@ -159,15 +201,28 @@ const RaceDepth=(()=>{
    c.beginPath();c.arc(px,py,1.25,0,turn);c.fillStyle='#59452d';c.fill();
   }
  }
+ // The back bank stops before the first trees; no water rectangle extends
+ // across the forest floor. Taper only outside the playable lanes.
+ function streamOutline(a,b){
+  const w=b-a;
+  return [[a,-76],[b,-76],[b,93],[b-w*.14,112],[b-w*.38,124],[a+w*.29,122],[a+w*.10,109],[a,93]];
+ }
  function water(c,sc,a,b,elapsed){
-  const q=(n,f,y,col,stroke)=>worldPoly(c,sc,[[a,n,y],[b,n,y],[b,f,y],[a,f,y]],col,stroke);
-  q(-76,310,-4,'#438a97','#669882');
-  const bank=(sc.eye?.[1]??0)<-76?-76:(sc.eye?.[1]??0)>310?310:null;
-  if(bank!==null)worldPoly(c,sc,[[a,bank,-4],[b,bank,-4],[b,bank,-60],[a,bank,-60]],'#356a80','#3b6a78');
-  q(-70,134,-3.5,'#76bac0');
-  for(let j=0;j<18;j++){
-   const u=((j*19+elapsed*2)%100)/100,m=a+u*(b-a-17)+4,z=-68+(j*47)%275;
-   worldLine(c,sc,j%3===0?'#d8fbf2bb':'#b8e4de87',1.1,[m,z,-2.8],[m+5,z+2,-2.8],[m+13,z+2,-2.8]);
+  const bank=streamOutline(a,b),w=b-a;
+  const raised=bank.map(([x,z])=>[x,z,-3.1]);
+  worldPoly(c,sc,raised,'#68aeb3','#527f6a',1);
+  if((sc.eye?.[1]??0)<-76)
+   worldPoly(c,sc,[[a,-76,-3.1],[b,-76,-3.1],[b,-76,-60],[a,-76,-60]],'#356a80','#3b6a78');
+  // Damp stones and grasses at the shallow head of the brook.
+  for(let i=0;i<6;i++){
+   const j=i/5,px=a+w*(.11+.77*j),pz=109+Math.sin(j*PI)*17;
+   blob(c,sc,px,pz,-2.8,6+i%3*2,4.7,.45,'64,82,60');
+   worldPoly(c,sc,[[px-6,pz,-3],[px-3,pz+2,2+i%2*4],[px+4,pz+3,1],[px+6,pz-1,-3]],i%2?'#7a8d75':'#89997a','#657e67',.7);
+   for(let k=0;k<3;k++)worldLine(c,sc,k===1?'#8f9b52':'#536b38',1.25,[px+3,pz+3,-2],[px-2+k*4,pz+7,7+k*4]);
+  }
+  for(let j=0;j<20;j++){
+   const u=((j*19+elapsed*2.7)%100)/100,m=a+u*(b-a-20)+4,z=-68+(j*47)%160;
+   worldLine(c,sc,j%3===0?'#d8fbf2bb':'#b8e4de87',1.1,[m,z,-2.6],[m+5,z+2,-2.6],[m+13,z+2,-2.6]);
   }
  }
  function raft(c,sc,x,z,w){
@@ -470,13 +525,20 @@ const RaceDepth=(()=>{
    blob(c,sc,px,pz,7.2,2+i%3,1.4,.28,'144,99,53');
   }
  }
+ function flaxRig(q,reduced){
+  const smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
+  const reach=smooth(q/.22)*(1-smooth((q-.88)/.12));
+  const grip=smooth((q-.21)/.15)*(1-smooth((q-.88)/.12));
+  const chew=reduced?0:Math.sin(q*112)*smooth((q-.35)/.035)*(1-smooth((q-.86)/.045));
+  return {reach,grip,chew};
+ }
  function flax(c,cam,x,z,phase,eaten,reduced){
-  const sc=cam.project,q=phase??0,bend=reduced?(q>.25?.75:0):clamp(q/.56,0,1)*clamp((1-q)*8,0,1);
+  const sc=cam.project,q=phase??0,{grip,chew}=flaxRig(q,reduced);
   const parts=[];
   for(let i=-1;i<=1;i++){
-   const top=64+(i===0?13:0)+i*4;
+   const top=67+(i===0?13:0)+i*4;
    const path=Array.from({length:8},(_,j)=>{
-    const u=j/7;return [x+i*(6+9*u)-bend*39*u*u,z+i*6,top*u-bend*32*u*u];
+    const u=j/7;return [x+i*(6+9*u)-(grip*(15+i*3)+chew*.7)*u*u,z+i*6,top*u-(grip*(i===0?25:19)+chew*.9)*u*u];
    });
    worldLine(c,sc,'#70803b',2.2,...path);
    for(let j=2;j<6;j+=2){
@@ -484,9 +546,17 @@ const RaceDepth=(()=>{
     worldPoly(c,sc,[[px,pz,py],[px+7,pz-5,py+5],[px+11,pz-3,py+11],[px+6,pz,py+9]],'#8da354','#6c823a',.6);
    }
    const [px,pz,py]=path.at(-1),m=model(c,cam,(a,d,h)=>[px+a,pz+d,py+h]);
-   m.shape(0,0,0,eaten?3.3:5.7,3.8,eaten?3.4:5.9,eaten?[134,106,65]:[185,139,71]);
-   if(!eaten)m.shape(-.5,0,3.7,2.1,2.5,3.2,[143,103,54]);
+   const empty=eaten||(i===0&&q>.76);
+   m.shape(0,0,0,empty?3.3:5.7,3.8,empty?3.4:5.9,empty?[134,106,65]:[185,139,71]);
+   if(!empty)m.shape(-.5,0,3.7,2.1,2.5,3.2,[143,103,54]);
    parts.push({m,d:cam.depth(px,pz,py)});
+   if(i===0&&!reduced&&q>.37&&q<.88){
+    for(let j=0;j<4;j++){
+     const f=((q-.37)*10+j*.24)%1,ax=px-3-f*(9+j*2),az=pz-5-f*6,ay=py-f*f*19;
+     const [sx,sy]=sc(ax,az,ay),r=Math.max(.65,cam.scaleAt(ax,az,ay)*1.6);
+     c.beginPath();c.arc(sx,sy,r,0,turn);c.fillStyle=j%2?'#e4b574':'#9a6541';c.fill();
+    }
+   }
   }
   parts.sort((u,v)=>v.d-u.d);for(const {m} of parts)m.paint();
  }
@@ -528,8 +598,8 @@ const RaceDepth=(()=>{
   const climbing=!!ledge&&phase==='climb',pose=climbing?hamsterClimbPose(p,ledge,size,reduced):null;
   const moving=!climbing&&(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
-  const reach=hungry?Math.sin(Math.PI*clamp(amount*1.24,0,1)):0;
-  const lean=hungry?.93*reach:out?.82:paddle?.095*hold:carry?-.29:climbing?pose.lean:p.drop>=0?-.22:moving?.045*gait:0;
+  const snack=hungry?flaxRig(amount,reduced):null,reach=snack?.reach??0;
+  const lean=hungry?(.94-.19*snack.grip)*reach:out?.82:paddle?.095*hold:carry?-.29:climbing?pose.lean:p.drop>=0?-.22:moving?.045*gait:0;
   const rise=moving?1.4*(.5-.5*Math.cos(t*2)):paddle?1.9*hold:sand?5:0;
   const roll=sand&&!reduced?amount*turn*rolls:dry?.29*hold:carry?.15*hold:paddle?.09*hold:0;
   const cos=Math.cos(lean),sin=Math.sin(lean),cr=Math.cos(roll),sr=Math.sin(roll);
@@ -590,8 +660,8 @@ const RaceDepth=(()=>{
    shape(21,side*16.4,30.2,4.65,2.8,4.8,dark);
    shape(22.1,side*18.6,32,1.55,1.45,1.45,white);
   }
-  shape(30,0,22.3,8.9,9.3,6.2,cream);
-  shape(36,0,24,3.45,4.7,2.85,[83,49,49]);
+  shape(30+(snack?.chew??0)*.75,0,22.3+(snack?.chew??0)*.85,8.9,9.3,6.2,cream);
+  shape(36+(snack?.chew??0),0,24+(snack?.chew??0)*.62,3.45,4.7,2.85,[83,49,49]);
   shape(36.8,-1.1,25.25,1.4,1.4,.95,[159,99,89]);
   hamsterModel.paint();
   if(!small&&!tunnel){
@@ -605,6 +675,6 @@ const RaceDepth=(()=>{
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,terrain,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,streamOutline,flaxRig,terrain,forest,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;
