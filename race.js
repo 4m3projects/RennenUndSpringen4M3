@@ -698,9 +698,9 @@ if(document.currentScript?.src)offlineDownloadUrl.search=new URL(document.curren
 const words={
  cameraShort:['↺ Kamera','↺ Camera'],
  cameraGroup:['3D-Kamera','3D camera'],
- cameraPad:['Kamera drehen und neigen','Rotate and tilt camera'],
+ cameraPad:['Kamera nach links oder rechts schwenken','Pan camera left or right'],
  cameraReset:['3D-Kamera zurücksetzen','Reset 3D camera'],
- cameraHelp:['Zieh den Kamera-Stick zum Drehen oder Neigen. Tastatur: Pfeile am Kamera-Stick oder I, J, K, L. „Kamera“ setzt die Ansicht zurück. Die Laufsteuerung bleibt getrennt.','Drag the camera stick to orbit or tilt. Keyboard: use arrows while focused on the camera stick, or I, J, K, L. “Camera” restores the original angle. Running controls are separate.'],
+ cameraHelp:['Zieh den Kamera-Stick nach links oder rechts. Am Rechner gehen auch J und L oder die linken und rechten Pfeiltasten am Kamera-Stick. „Kamera“ stellt die Frontansicht wieder her.','Drag the camera stick left or right. Use J and L, or the left and right arrow keys while focused on the camera stick. “Camera” restores the straight-on view.'],
  duelCount:['Spieler am Handy','Players on this device'],passDevice:['Handy weitergeben','Pass the device'],
  startNextRunner:['Nächsten Lauf starten','Start the next run'],attemptOf:['Lauf','Run'],of:['von','of'],
  replay:['Rennspur der anderen','Other players’ replays'],replayRunner:['Lauf auswählen','Choose a run'],
@@ -1298,15 +1298,23 @@ function moveStick(e){
 // The left stick changes only the display. Pointer IDs and keys are entirely
 // separate from movement, so two thumbs can act at the same time.
 const cameraControl=$('camera-control'),cameraPad=$('camera-pad');
-let cameraPointer=null,cameraX=0,cameraY=0,cameraOrbit=null;
+const cameraSavedKey='camera-yaw';
+let cameraPointer=null,cameraX=0,savedCameraYaw=RaceDepth.cameraYaw(read(cameraSavedKey,0));
+let cameraOrbit={yaw:savedCameraYaw};
 const cameraKeys=new Set();
-const cameraVectors={KeyJ:[-1,0],KeyL:[1,0],KeyI:[0,-1],KeyK:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+const cameraDirections={KeyJ:-1,KeyL:1,ArrowLeft:-1,ArrowRight:1};
 function cameraAvailable(){return view==='3d'&&focusRace()&&!paused&&!players.every(terminal)&&!$('dialog').open&&!needsHandoff();}
+function rememberCamera(){
+ if(cameraOrbit.yaw===savedCameraYaw)return;
+ savedCameraYaw=cameraOrbit.yaw;
+ write(cameraSavedKey,savedCameraYaw);
+}
 function releaseCameraPointer(){
- const id=cameraPointer;cameraPointer=null;cameraX=0;cameraY=0;
+ const id=cameraPointer;cameraPointer=null;cameraX=0;
  if(id!==null&&cameraPad.hasPointerCapture?.(id))cameraPad.releasePointerCapture(id);
- cameraPad.style.removeProperty('--orbit-x');cameraPad.style.removeProperty('--orbit-y');
+ cameraPad.style.removeProperty('--orbit-x');
  cameraPad.removeAttribute('data-held');
+ rememberCamera();
 }
 function releaseCameraInput(){releaseCameraPointer();cameraKeys.clear();}
 function syncCameraControl(){
@@ -1317,11 +1325,9 @@ function syncCameraControl(){
 function cameraMove(e){
  if(e.pointerId!==cameraPointer)return;
  const r=cameraPad.getBoundingClientRect(),radius=r.width*.5||1;
- const x=(e.clientX-r.left-radius)/radius,y=(e.clientY-r.top-r.height*.5)/radius,norm=Math.min(1,Math.hypot(x,y));
- const mag=Math.hypot(x,y)||1,amount=norm<.16?0:(norm-.16)/.84;
- cameraX=x/mag*amount;cameraY=y/mag*amount;
- cameraPad.style.setProperty('--orbit-x',(cameraX*radius*.36)+'px');
- cameraPad.style.setProperty('--orbit-y',(cameraY*radius*.36)+'px');
+ const x=clamp((e.clientX-r.left-radius)/radius,-1,1);
+ cameraX=Math.sign(x)*Math.max(0,Math.abs(x)-.15)/.85;
+ cameraPad.style.setProperty('--orbit-x',(cameraX*radius*.46)+'px');
 }
 cameraPad.onpointerdown=e=>{
  if(!cameraAvailable()||cameraPointer!==null||e.button!==0)return;
@@ -1330,29 +1336,28 @@ cameraPad.onpointerdown=e=>{
 };
 cameraPad.onpointermove=cameraMove;
 for(const type of ['pointerup','pointercancel','lostpointercapture'])cameraPad.addEventListener(type,e=>{if(e.pointerId===cameraPointer)releaseCameraPointer()});
-function resetOrbit(){releaseCameraInput();cameraOrbit=null;lastReplayDraw=-1;}
+function resetOrbit(){releaseCameraInput();cameraOrbit={yaw:0};rememberCamera();lastReplayDraw=-1;}
 $('camera-reset').onclick=resetOrbit;
 cameraPad.addEventListener('keydown',e=>{
  if(e.code==='Home'){e.preventDefault();resetOrbit();return;}
- if(!e.code.startsWith('Arrow')||!cameraVectors[e.code]||!cameraAvailable())return;
- e.preventDefault();e.stopPropagation();cameraKeys.add(e.code);
+ if(!e.code.startsWith('Arrow')||!cameraAvailable())return;
+ // When the camera pad is focused, arrow keys must never move the hamster.
+ e.preventDefault();e.stopPropagation();
+ if(cameraDirections[e.code])cameraKeys.add(e.code);
 });
-cameraPad.addEventListener('blur',()=>{for(const key of cameraKeys)if(key.startsWith('Arrow'))cameraKeys.delete(key);});
+cameraPad.addEventListener('blur',()=>{for(const key of cameraKeys)if(key.startsWith('Arrow'))cameraKeys.delete(key);rememberCamera();});
 document.addEventListener('keydown',e=>{
- if(!['KeyI','KeyJ','KeyK','KeyL'].includes(e.code)||e.altKey||e.ctrlKey||e.metaKey||!cameraAvailable()||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+ if(!['KeyJ','KeyL'].includes(e.code)||e.altKey||e.ctrlKey||e.metaKey||!cameraAvailable()||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
  e.preventDefault();cameraKeys.add(e.code);
 });
-document.addEventListener('keyup',e=>cameraKeys.delete(e.code));
+document.addEventListener('keyup',e=>{if(cameraKeys.delete(e.code))rememberCamera();});
 function tickCamera(dt){
- // Heading wraps for a complete orbit. Limit pitch to keep the race visible,
- // including on small screens; never change course coordinates or positions.
  if(!cameraAvailable())return;
- let x=cameraX,y=cameraY;
- for(const key of cameraKeys){const d=cameraVectors[key];x+=d[0];y+=d[1];}
- if(!x&&!y)return;
- const a=cameraOrbit??{yaw:.57,pitch:.42},tau=2*Math.PI;
- cameraOrbit={yaw:((a.yaw+clamp(x,-1,1)*2.1*dt)%tau+tau)%tau,pitch:clamp(a.pitch-clamp(y,-1,1)*.92*dt,.20,.95)};
- lastReplayDraw=-1;
+ let x=cameraX;
+ for(const key of cameraKeys)x+=cameraDirections[key];
+ if(!x)return;
+ const yaw=RaceDepth.cameraYaw(cameraOrbit.yaw+clamp(x,-1,1)*1.28*dt);
+ if(yaw!==cameraOrbit.yaw){cameraOrbit={yaw};lastReplayDraw=-1;}
 }
 const thumbstick=$('thumbstick');
 thumbstick.onpointerdown=e=>{
@@ -1712,7 +1717,7 @@ function keyFor(code){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusRace()&&!document.fullscreenElement&&!$('dialog').open){e.preventDefault();openDialog('end');return;}const k=keyFor(e.code);if(!k||!canControl()||e.altKey||e.ctrlKey||e.metaKey||!players[k[0]]||players[k[0]].cpu)return;e.preventDefault();if(!e.repeat)press(k[0],k[1],e.code)});
 document.addEventListener('keyup',e=>{const k=keyFor(e.code);if(k)inputs[k[0]].delete(k[1]+':'+e.code)});
 function away(){clearInputs();if(mode==='online'){save();return;}if(canControl()){paused=true;refresh();}save();}
-addEventListener('blur',away);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
+addEventListener('blur',away);addEventListener('pagehide',()=>{rememberCamera();save()});document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
 $('difficulty').onchange=()=>{write('difficulty',difficultyFor($('difficulty').value));updateSetupTarget();};
 $('course').onchange=updateSetupTarget;
 $('course-length').onchange=()=>{write('course-length',lengthFor($('course-length').value));updateSetupTarget();};
@@ -1725,7 +1730,7 @@ function raceAgain(course){start({mode,level:course,difficulty:$('difficulty').v
 $('again').onclick=()=>mode==='online'?online.repeat():raceAgain(level);
 $('finish-exit').onclick=()=>mode==='online'?online.exit():leaveRace();
 function resetGame(){
- const prefix='rennen4m3:',keep=new Set(['lang','theme','sound','touch-control','view']);
+ const prefix='rennen4m3:',keep=new Set(['lang','theme','sound','touch-control','view',cameraSavedKey]);
  try{
   const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i));
   for(const key of keys)if(key?.startsWith(prefix)&&!keep.has(key.slice(prefix.length)))localStorage.removeItem(key);

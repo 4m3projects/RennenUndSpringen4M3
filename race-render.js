@@ -486,7 +486,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[],cameraO
   for(const {i} of group){if(iso)RaceDepth.sand(ctx,perspective,TRACK.sand,lane(i));else sandArtwork(sc,TRACK.sand,isTop?lane(i):0,scale,isTop,isTop);}
  }
  const [startX,startY]=sc(0,isTop||iso?63:0,0);
- if(startX>-25&&startX<w+25){
+ if(iso&&perspective.depth(0,63)>perspective.near&&startX>-44&&startX<w+44)RaceDepth.marker(ctx,perspective,0,63);
+ else if(!iso&&startX>-25&&startX<w+25){
   const signY=startY-(isTop?24:48)*scale;
   rect(startX-2*scale,signY,4*scale,startY-signY,'#6b503b');
   rect(startX-22*scale,signY-4*scale,44*scale,18*scale,'#2b544a');

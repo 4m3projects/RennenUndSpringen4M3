@@ -616,7 +616,7 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
  #setup .hamster-option canvas{height:34px;width:min(100%,68px)}
 }
 
-/* Independent left-hand orbit pad; the running stick stays on the right. */
+/* Independent horizontal camera pad; the running stick stays on the right. */
 .camera-control{
  --orbit-pad:clamp(58px,19vw,84px);
  --orbit-inset:max(8px,env(safe-area-inset-left));
@@ -630,14 +630,14 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 }
 #race-board .camera-pad{
  position:relative;display:grid;place-items:center;
- width:var(--orbit-pad);height:var(--orbit-pad);min-width:44px;min-height:44px;border-radius:50%;cursor:grab
+ width:var(--orbit-pad);height:calc(var(--orbit-pad)*.68);min-width:44px;min-height:44px;border-radius:999px;cursor:ew-resize
 }
-#race-board .camera-pad[data-held]{cursor:grabbing;background:#194856}
+#race-board .camera-pad[data-held]{cursor:ew-resize;background:#194856}
 .camera-pad svg{width:80%;height:80%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .camera-pad i{
  position:absolute;top:50%;left:50%;width:17%;aspect-ratio:1;border-radius:50%;
  border:1px solid #f4ffff;background:#92d8e6;pointer-events:none;
- transform:translate(calc(-50% + var(--orbit-x,0px)),calc(-50% + var(--orbit-y,0px)))
+ transform:translate(calc(-50% + var(--orbit-x,0px)),-50%)
 }
 #race-board .camera-reset{min-height:44px;min-width:44px;padding-inline:5px;border-radius:11px;font-size:.73rem;line-height:1.04}
 #race-board :is(.camera-pad,.camera-reset):focus-visible{outline:2px solid #fff4bf;outline-offset:2px}
