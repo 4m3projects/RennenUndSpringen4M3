@@ -896,3 +896,39 @@ test('a late but timely dive into cover sends the bird away without ending the r
   assert.ok(p.hidden&&!p.effect&&!p.eagleRetreat);
  }
 });
+
+test('daylight butterfly sightings recur after their introductory level, with optional tunnel shortcuts',()=>{
+ const api=require('./race.js'),order=require('./race-course-order.js');
+ const rows=order.ids.filter(id=>Number.isFinite(api.courseTrack(id).butterflyMeadow));
+ assert.deepEqual(rows,[15,5,8,10,13]);
+ for(const size of Object.keys(api.LENGTHS))for(const id of rows){
+  const t=api.courseTrack(id,size),x=t.butterflyMeadow;
+  assert.ok(!t.night);
+  const [entry,exit]=t.tunnels.find(([a,b])=>a+45<x&&x<b);
+  const r={...api.racer('Flocke'),x:x-1};
+  api.advance(r,.01,{right:true},t);
+  assert.ok(r.butterflyUntil>r.elapsed);
+  const q={...api.racer('Flocke'),x:entry};
+  api.advance(q,.01,{down:true},t);
+  for(let n=0;n<200&&q.x<exit;n++)api.advance(q,.01,{right:true},t);
+  assert.equal(q.x,exit);assert.equal(q.butterflySeen,undefined);
+ }
+ assert.equal(api.courseTrack(10).wideMeadow,true);
+});
+
+test('remixed tracks keep historical lengths and obstacle indices; unfinished runs retain their edition',()=>{
+ const api=require('./race.js');
+ for(const id of [5,7,8,10,12,13])for(const size of Object.keys(api.LENGTHS)){
+  const old=api.courseTrack(id,size,false),next=api.courseTrack(id,size,true);
+  assert.equal(next.finish,old.finish);
+  for(const key of ['ledges','tunnels','wheels','bridges','birds','cats'])if(old[key]){
+   assert.deepEqual(next[key].slice(0,old[key].length),old[key],key+' indices');
+  }
+  assert.ok(api.targetTime(id,'extreme',size)>api.targetTime(id,'extreme',size,false));
+ }
+ const p={...api.racer('Flocke'),x:1873,elapsed:12,butterflySeen:true,butterflyUntil:14};
+ const save={v:1,mode:'solo',level:10,courseLength:'short',elapsed:12,players:[p]};
+ assert.equal(api.validResume(save),null);
+ assert.ok(api.validResume({...save,variedCourses:true}));
+ assert.ok(api.validResume({...save,players:[{...api.racer('Flocke'),x:1873,elapsed:12}]}));
+});

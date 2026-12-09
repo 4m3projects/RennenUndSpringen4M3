@@ -421,13 +421,14 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  const meadowAt=TRACK.butterflyMeadow;
  const insects=Number.isFinite(meadowAt)?[meadowAt]:TRACK.night?[270,1035,TRACK.finish*.74]:[];
  for(const at of insects){
-  if(at<x0-150||at>x1+75)continue;
-  if(!TRACK.night)for(let i=0;i<11;i++){
-   const wx=at-72+i*15,[fx,fy]=sc(wx,i%2?54:-13);
+  if(at<x0-225||at>x1+210)continue;
+  const flowerCount=TRACK.wideMeadow?25:11;
+  if(!TRACK.night)for(let i=0;i<flowerCount;i++){
+   const wx=at-(flowerCount-1)*7.5+i*15,[fx,fy]=sc(wx,i%2?54:-13);
    if(fx>-20&&fx<w+20)plant(fx,fy,scale*(.78+variation(i+3)*.52),i,b,true);
   }
-  for(let i=0;i<(TRACK.night?2:3);i++){
-   const flutter=RaceFalterArt.pose(at,i,elapsed,reduced.matches,TRACK.night);
+  for(let i=0;i<(TRACK.night?2:TRACK.wideMeadow?5:3);i++){
+   const flutter=RaceFalterArt.pose(at+(TRACK.wideMeadow?[0,0,0,-94,92][i]:0),i,elapsed,reduced.matches,TRACK.night);
    const [fx,fy]=sc(flutter.x,flutter.z,flutter.height);
    if(fx<-25||fx>w+25)continue;
    const zoom=clamp(scale,.62,1.30)*(TRACK.night?.8:1);
