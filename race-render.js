@@ -1,5 +1,5 @@
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -235,6 +235,8 @@ const waterPhrases={
 };
 function rescueText(stage,fall){
  const en=language()==='en';
+ if(stage==='eagle')return [en?'Please don’t pick me up from above!':'Bitte greif nie von oben nach mir!'];
+ if(stage==='cat')return [en?'Please keep cats away from me!':'Bitte halt Katzen von mir fern!'];
  if(stage==='help')return [en?'Help, help!':'Hilfe, Hilfe!'];
  if(stage==='paddle'){
   const lines=waterPhrases[en?'en':'de'];
@@ -337,7 +339,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    const cy=py-av*(isTop?24:31)-size*(isTop?14:22);
    x+=(cx-x)*lock;y+=(cy-y)*lock;
   }
-  const released=carrying?clamp((engaged.p.effectTime-(EAGLE_EXIT_TIME-.64))/.64,0,1):0;
+  const released=carrying?clamp((engaged.p.effectTime-predatorSetDownAt('eagle'))/.64,0,1):0;
   if(released){
    // Lift away after the hamster is standing on the starting line.
    const glide=reduced.matches?0:released*(2-released);
@@ -371,7 +373,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
     ctx.fillStyle='#ffebae';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',warnX,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
    }
    if(taking){
-    const s=Math.max(.69,scale*1.05),release=clamp((p.effectTime-(CAT_EXIT_TIME-.52))/.52,0,1);
+    const s=Math.max(.69,scale*1.05),release=clamp((p.effectTime-predatorSetDownAt('cat'))/.52,0,1);
     const [hx,hy]=project(p.x,z,0);
     face=p.effectTime<.18?-(p.catSide??1):-1;
     const turn=Math.min(1,p.effectTime/.30);
@@ -382,7 +384,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
    ctx.save();ctx.globalAlpha*=fade;
    HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
    ctx.restore();
-   if(taking&&p.effectTime<CAT_EXIT_TIME-.52){
+   if(taking&&p.effectTime<predatorSetDownAt('cat')){
     const s=Math.max(.69,scale*1.05),[hx,hy]=project(p.x,z,0);
     HamsterArt.draw(ctx,{x:hx,y:hy-(top?0:23*s),groundY:hy,scale:s*.62,p:{...p,face:-face,land:0},view,reduced:reduced.matches,reaction:'carry'});
    }
@@ -494,7 +496,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
-  const carried=p.effect==='eagle'&&t<EAGLE_EXIT_TIME-.64;
+  const carried=p.effect==='eagle'&&t<predatorSetDownAt('eagle');
   let ring=null;
   if(water){
    const [wx,wy]=sc(p.x,z,0);
@@ -517,7 +519,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const phrase=t<1.17?'help':t<WATER_RING_DROP?'paddle':drying&&t<WATER_CLIMB_END+2.35?'safe':null;
    if(phrase)rescues.push({x,y:y-52*spriteSize,phrase,fall:p.waterFalls});
   }
-  if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<CAT_EXIT_TIME-.52)){
+  if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<predatorSetDownAt('cat'))){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(drying&&!reduced.matches){
@@ -531,6 +533,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
     scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
+  if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
+   rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
   if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
    const f=p.elapsed*10;
    for(let j=0;j<6;j++){

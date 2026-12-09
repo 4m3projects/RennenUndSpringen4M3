@@ -53,7 +53,15 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     return kind==='water'?text.includes(lang==='en'?'Climbing back onto the bank':'Klettert zurück ans Ufer'):text.includes('bringt dich zurück zum Start');
    },{kind,lang});
    const max=kind==='water'?p.x:0;
-   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-'+kind+'-'+lang+'.png'});
+   if(kind!=='water'){
+    const line=kind==='eagle'?'Bitte greif nie von oben nach mir!':'Bitte halt Katzen von mir fern!';
+    await page.waitForFunction(text=>{
+     return window.__rescueCues.text.includes(text)&&document.querySelector('#runners small')?.textContent?.includes('Verschnauft am Start');
+    },line);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#progress').evaluate(el=>el.value),0,'the hamster stays at the start during its warning');
+   }
+   if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-'+kind+'-'+lang+'.png'});
    if(kind==='water'){
     await page.waitForFunction(lang=>document.querySelector('#runners small')?.textContent.includes(lang==='en'?'Shaking dry':'Schüttelt sich trocken'),lang);
     const cues=await page.evaluate(()=>window.__rescueCues);
@@ -62,7 +70,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     const help=lang==='en'?'Help, help!':'Hilfe, Hilfe!',paddle=lang==='en'?'I still can’t swim!':'Ich kann nicht schwimmen!';
     assert.deepEqual(cues.beforeRing.filter(t=>t===help||t===paddle),[help,paddle],'both distinct speech bubbles precede the ring');
     assert.ok(cues.text.includes(lang==='en'?'Please never put me in water!':'Bitte setz mich nie ins Wasser!'));
-    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham59-drying-'+lang+'.png'});
+    if(process.env.HAMSTER_RESCUE_IMAGES)await page.locator('#race-board').screenshot({path:'/tmp/ham60-drying-'+lang+'.png'});
    }
    await page.waitForFunction(max=>{
     const data=JSON.parse(localStorage.getItem('rennen4m3:current')),p=data?.players[0];

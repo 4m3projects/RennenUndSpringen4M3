@@ -1034,7 +1034,7 @@ return {draw,drawBird,drawCat,portrait};
 
 </script><script>
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -1270,6 +1270,8 @@ const waterPhrases={
 };
 function rescueText(stage,fall){
  const en=language()==='en';
+ if(stage==='eagle')return [en?'Please don’t pick me up from above!':'Bitte greif nie von oben nach mir!'];
+ if(stage==='cat')return [en?'Please keep cats away from me!':'Bitte halt Katzen von mir fern!'];
  if(stage==='help')return [en?'Help, help!':'Hilfe, Hilfe!'];
  if(stage==='paddle'){
   const lines=waterPhrases[en?'en':'de'];
@@ -1372,7 +1374,7 @@ function eagleArtwork(track,group,sc,lane,scale,view,w,h,elapsed){
    const cy=py-av*(isTop?24:31)-size*(isTop?14:22);
    x+=(cx-x)*lock;y+=(cy-y)*lock;
   }
-  const released=carrying?clamp((engaged.p.effectTime-(EAGLE_EXIT_TIME-.64))/.64,0,1):0;
+  const released=carrying?clamp((engaged.p.effectTime-predatorSetDownAt('eagle'))/.64,0,1):0;
   if(released){
    // Lift away after the hamster is standing on the starting line.
    const glide=reduced.matches?0:released*(2-released);
@@ -1406,7 +1408,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
     ctx.fillStyle='#ffebae';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',warnX,sy);ctx.textAlign='left';ctx.textBaseline='alphabetic';
    }
    if(taking){
-    const s=Math.max(.69,scale*1.05),release=clamp((p.effectTime-(CAT_EXIT_TIME-.52))/.52,0,1);
+    const s=Math.max(.69,scale*1.05),release=clamp((p.effectTime-predatorSetDownAt('cat'))/.52,0,1);
     const [hx,hy]=project(p.x,z,0);
     face=p.effectTime<.18?-(p.catSide??1):-1;
     const turn=Math.min(1,p.effectTime/.30);
@@ -1417,7 +1419,7 @@ function catArtwork(track,group,project,lane,scale,view,w,elapsed){
    ctx.save();ctx.globalAlpha*=fade;
    HamsterArt.drawCat(ctx,{x,y,scale:Math.max(.69,scale*1.05),face,style,view,time:elapsed,reduced:reduced.matches});
    ctx.restore();
-   if(taking&&p.effectTime<CAT_EXIT_TIME-.52){
+   if(taking&&p.effectTime<predatorSetDownAt('cat')){
     const s=Math.max(.69,scale*1.05),[hx,hy]=project(p.x,z,0);
     HamsterArt.draw(ctx,{x:hx,y:hy-(top?0:23*s),groundY:hy,scale:s*.62,p:{...p,face:-face,land:0},view,reduced:reduced.matches,reaction:'carry'});
    }
@@ -1529,7 +1531,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
-  const carried=p.effect==='eagle'&&t<EAGLE_EXIT_TIME-.64;
+  const carried=p.effect==='eagle'&&t<predatorSetDownAt('eagle');
   let ring=null;
   if(water){
    const [wx,wy]=sc(p.x,z,0);
@@ -1552,7 +1554,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const phrase=t<1.17?'help':t<WATER_RING_DROP?'paddle':drying&&t<WATER_CLIMB_END+2.35?'safe':null;
    if(phrase)rescues.push({x,y:y-52*spriteSize,phrase,fall:p.waterFalls});
   }
-  if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<CAT_EXIT_TIME-.52)){
+  if(!p.caught&&!p.hidden&&!(p.effect==='cat'&&t<predatorSetDownAt('cat'))){
    if(underground)oval(x,y,23*spriteSize,22*spriteSize,'#ffd77b3f');
    ctx.save();if(p.ghost)ctx.globalAlpha=.64;
    if(drying&&!reduced.matches){
@@ -1566,6 +1568,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
     scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
+  if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
+   rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
   if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
    const f=p.elapsed*10;
    for(let j=0;j<6;j++){
@@ -2109,6 +2113,8 @@ const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=3.45;
 const CAT_HIDE_REACH=18;
 const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_RING_DROP=2.40,WATER_GRIP=3.10,WATER_CLIMB_END=4.82;
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=3.65;
+// The set-down and the breather share the existing penalty, in every mode.
+const predatorSetDownAt=kind=>(kind==='eagle'?EAGLE_EXIT_TIME:CAT_EXIT_TIME)-1.55;
 const EAGLE_SHADOW=22;
 const EAGLE_PATTERNS={
  return:{period:5.7,start:0,overhang:97,altitude:.53},
@@ -2233,13 +2239,13 @@ function animateRecovery(p,dt){
   }
   return;
  }
- const arrival=duration-(flying?.64:.52);
+ const arrival=predatorSetDownAt(p.effect);
  const q=ease(clamp((t-.18)/(arrival-.18),0,1));
  const startY=p.failedY??0;
  p.x=p.failedAt*(1-q);
- p.face=q>0?-1:p.face;
+ p.face=t>=arrival?1:q>0?-1:p.face;
  const lift=27*ease(clamp(t/.38,0,1))*(1-q);
- p.y=flying?mix(startY,0,q)+lift+Math.sin(q*Math.PI)*(65-startY*.4):startY*(1-ease(clamp(t/.36,0,1)));
+ p.y=t>=arrival?0:flying?mix(startY,0,q)+lift+Math.sin(q*Math.PI)*(65-startY*.4):startY*(1-ease(clamp(t/.36,0,1)));
  if(t>=duration){
   // The trip costs time and distance, but never ends the run. Keep earned
   // points and one-off food/sand actions; only reset the live obstacles.
@@ -2497,7 +2503,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,catPose,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -2640,7 +2646,7 @@ const words={
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],waterPaddle:['Strampelt im Wasser und ruft um Hilfe …','Paddling and calling for help …'],waterClimb:['Klettert zurück ans Ufer … mit Rettungsring','Climbing back onto the bank … with the life ring'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
- carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],runnerOut:['Lauf beendet','Run ended'],
+ carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],backAtStart:['Verschnauft am Start …','Catching my breath at the start …'],runnerOut:['Lauf beendet','Run ended'],
  fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
 
  newTracksHelp:['Im Laufradgarten kommst du mit ↑ ins Laufrad. Tippe ← und → abwechselnd, bis es voll ist. Alternativ kannst du → halten; das dauert etwas länger. Auf der Bachwiese musst du vor dem Ufer anhalten, wenn der Steg fehlt. Geh erst mit → weiter, wenn der Steg angelegt hat. Ohne Steg fällt der Hamster ins Wasser. Auf dem Abenteuerpfad treffen beide Aufgaben auf Tunnel, Kisten und Greifvögel.','In the Wheel garden, press ↑ to enter the wheel. Alternate ← and → until it fills. You can also hold →; it takes a little longer. In Brook meadow, stop before the bank if the bridge is absent. Move with → only when it has docked. Without the bridge your hamster falls in. Adventure trail combines both challenges with tunnels, crates and birds of prey.'],
@@ -3228,7 +3234,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
-  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'?'carried':p.effect==='cat'?'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?'carried':'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -3508,7 +3514,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -3860,8 +3866,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,EAGLE_EXIT_TIME,raftPose,catPose,CAT_EXIT_TIME,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
 function render(){
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
   cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{
