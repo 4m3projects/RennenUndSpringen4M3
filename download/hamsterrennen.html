@@ -1700,6 +1700,11 @@ const RaceSound=(()=>{
     [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
   catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
+  waterPaddle:[[370,0,.086,'sine',.055,135],[670,.041,.046,'sine',.025,410]],
+  ringSplash:[[480,0,.094,'triangle',.055,250],[317,.017,.155,'sine',.078,108]],
+  shoreDrip:[[580,0,.056,'sine',.048,365],[790,.094,.049,'sine',.037,525]],
+  waterShake:[[630,.027,.049,'sine',.045,335],[1040,.11,.041,'sine',.035,710],[700,.16,.054,'sine',.042,405]],
+  waterShakeSoft:[[770,.033,.047,'sine',.026,520],[970,.14,.036,'sine',.019,690]],
   caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
   finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
  };
@@ -1712,6 +1717,11 @@ const RaceSound=(()=>{
   tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
   land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
   wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
+  waterPaddle:[[0,.115,1840,.095],[.060,.073,2570,.055]],
+  ringSplash:[[0,.19,1400,.19],[.048,.095,2490,.092]],
+  shoreDrip:[[.014,.09,2180,.066]],
+  waterShake:[[0,.064,3650,.13],[.066,.072,4140,.12],[.133,.075,3560,.105],[.198,.083,3110,.074]],
+  waterShakeSoft:[[0,.080,3590,.077],[.075,.088,4030,.054],[.151,.075,3310,.040]],
   dive:[[0,.19,2800,.23],[.206,.21,2250,.19]],
  };
  function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
@@ -1760,9 +1770,16 @@ const RaceSound=(()=>{
   }
   return {arm,setEnabled,play};
  }
- function transitions(before,p){
+ function transitions(before,p,waterCues=[]){
   if(before.finished===null&&p.finished!==null)return ['finish'];
   if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
+  if(p.effect==='water'){
+   // Schedule each sound once on the same clock as its animation. If a
+   // delayed frame crosses several cues, do not replay a stack of noise.
+   let sound='';
+   for(const [at,key] of waterCues)if(before.effectTime<at&&p.effectTime>=at)sound=key;
+   return sound?[sound]:[];
+  }
   if(!(before.cat>=0)&&p.cat>=0)return ['catAlert'];
   if(before.eagle<0&&p.eagle>=0)return ['dive'];
   if(!before.hidden&&p.hidden)return ['hide'];
@@ -1784,7 +1801,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
+ function snapshot(p){const {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;
@@ -2112,6 +2129,12 @@ function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught
 const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=3.45;
 const CAT_HIDE_REACH=18;
 const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_RING_DROP=2.40,WATER_GRIP=3.10,WATER_CLIMB_END=4.82;
+const WATER_SOUND_CUES=Object.freeze([
+ [.63,'waterPaddle'],[1.20,'waterPaddle'],[1.81,'waterPaddle'],[2.54,'waterPaddle'],
+ [WATER_GRIP,'ringSplash'],[WATER_CLIMB_END-.12,'shoreDrip'],
+ [WATER_CLIMB_END+.12,'waterShake'],[WATER_CLIMB_END+1.16,'waterShake'],
+ [WATER_CLIMB_END+2.35,'waterShakeSoft'],[WATER_CLIMB_END+3.68,'waterShakeSoft']
+]);
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=3.65;
 // The set-down and the breather share the existing penalty, in every mode.
 const predatorSetDownAt=kind=>(kind==='eagle'?EAGLE_EXIT_TIME:CAT_EXIT_TIME)-1.55;
@@ -2503,7 +2526,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -3009,7 +3032,7 @@ function advanceWithRaceSound(p,dt,input){
   const lane=!duel&&p===players[1]?1:0,note=$(lane?'point-note-opponent':'point-note');
   note.textContent='+1 · '+t(earned);note.hidden=false;pointNoticeUntil[lane]=elapsed+1.25;raceSound.play('point');
  }
- const cues=RaceSound.transitions(was,p);
+ const cues=RaceSound.transitions(was,p,WATER_SOUND_CUES);
  for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
 
 }
@@ -3523,7 +3546,7 @@ function addGuideExample(parent,key){
   started??=now;
   const next=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));
   for(let i=Math.max(index+1,next-5);i<=next;i++){
-   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p))guideSound.play(cue);
+   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p,WATER_SOUND_CUES))guideSound.play(cue);
   }
   index=next;paint();
   if(index<clip.frames.length-1)request=requestAnimationFrame(tick);else stop();

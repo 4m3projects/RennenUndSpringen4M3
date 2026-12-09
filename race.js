@@ -242,6 +242,12 @@ function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught
 const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=3.45;
 const CAT_HIDE_REACH=18;
 const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_RING_DROP=2.40,WATER_GRIP=3.10,WATER_CLIMB_END=4.82;
+const WATER_SOUND_CUES=Object.freeze([
+ [.63,'waterPaddle'],[1.20,'waterPaddle'],[1.81,'waterPaddle'],[2.54,'waterPaddle'],
+ [WATER_GRIP,'ringSplash'],[WATER_CLIMB_END-.12,'shoreDrip'],
+ [WATER_CLIMB_END+.12,'waterShake'],[WATER_CLIMB_END+1.16,'waterShake'],
+ [WATER_CLIMB_END+2.35,'waterShakeSoft'],[WATER_CLIMB_END+3.68,'waterShakeSoft']
+]);
 const EAGLE_PERIOD=6.9,EAGLE_FLY=3.55,DIVE_TIME=.60,EAGLE_EXIT_TIME=3.65;
 // The set-down and the breather share the existing penalty, in every mode.
 const predatorSetDownAt=kind=>(kind==='eagle'?EAGLE_EXIT_TIME:CAT_EXIT_TIME)-1.55;
@@ -633,7 +639,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -1139,7 +1145,7 @@ function advanceWithRaceSound(p,dt,input){
   const lane=!duel&&p===players[1]?1:0,note=$(lane?'point-note-opponent':'point-note');
   note.textContent='+1 · '+t(earned);note.hidden=false;pointNoticeUntil[lane]=elapsed+1.25;raceSound.play('point');
  }
- const cues=RaceSound.transitions(was,p);
+ const cues=RaceSound.transitions(was,p,WATER_SOUND_CUES);
  for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
 
 }
@@ -1653,7 +1659,7 @@ function addGuideExample(parent,key){
   started??=now;
   const next=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));
   for(let i=Math.max(index+1,next-5);i<=next;i++){
-   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p))guideSound.play(cue);
+   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p,WATER_SOUND_CUES))guideSound.play(cue);
   }
   index=next;paint();
   if(index<clip.frames.length-1)request=requestAnimationFrame(tick);else stop();
