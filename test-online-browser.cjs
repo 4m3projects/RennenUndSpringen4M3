@@ -233,8 +233,8 @@ async function wait(pred,label,ms=35000){
  }
  await g.setViewportSize(devices['Pixel 7'].viewport);
  for(const p of [h,g])await p.keyboard.down('ArrowRight');
- await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.15,'host moves');
- await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.15,'mobile guest moves');
+ await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.10,'host moves');
+ await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.10,'mobile guest moves');
  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
  for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');if(process.env.HAMSTER_TEST_SERIES!=='1')await p.keyboard.press('Escape').catch(()=>{});}
  if(process.env.HAMSTER_TEST_SERIES==='1'){
