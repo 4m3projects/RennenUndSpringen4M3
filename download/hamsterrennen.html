@@ -661,13 +661,14 @@ body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none
 const ANDY_PORTRAIT="data:image/webp;base64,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";
 const ANDY_GUIDE={
  run:['Halte → zum Rennen. Vor einer Kiste tippst du einmal ↑. Oben an der Kante bringt dich ↓ sicher runter.','Hold → to run. At a crate, tap ↑ once to climb. Tap ↓ at the far edge to hop down safely.'],
- tunnel:['Über einem Eingang bringt ↓ dich in den Tunnel. Die Tunnel sparen Zeit. Wo Adler jagen, achte besonders auf die grünen Verstecke.','Press ↓ over a tunnel entrance for a faster route. Tunnels save time. Where eagles patrol, look for the green shelters.'],
+ tunnel:['Über einem Eingang bringt ↓ dich in den Tunnel. Die Tunnel sparen Zeit. Wo Greifvögel jagen, achte besonders auf die grünen Verstecke.','Press ↓ over a tunnel entrance for a faster route. Tunnels save time. Where birds of prey patrol, look for the green shelters.'],
  bird:['Der Adler fliegt von links nach rechts. Achte auf seinen Schatten. Tippe ↓ am grünen Versteck. Mit → läufst du weiter, wenn der Adler vorbei ist.','The eagle flies from left to right. Watch its shadow. Tap ↓ at a green shelter and carry on with → once the eagle passes.'],
  returningBird:['Hier drehen Adler um. Schau auf den Schatten und bleib im grünen Versteck, bis auch der Rückflug vorbei ist. Mehrere Adler fliegen in ihrem eigenen Rhythmus.','Eagles turn back here. Watch the shadow and stay in the green shelter until the return flight is clear. Each eagle has its own rhythm.'],
+ owl:['In der Nacht jagt hier die Eule. Achte auf ihren Schatten und tippe ↓ am grünen Versteck. Wenn sie dich erwischt, bringt sie dich im Spiel zurück zum Start.','At night, the owl hunts here. Watch its shadow and tap ↓ at a green shelter. If it catches you in the game, it takes you back to the start.'],
  wheel:['Tippe ↑ vor dem Laufrad. Drinnen füllst du den Ring mit ← und → im Wechsel. Du kannst auch einfach → halten; das dauert nur etwas länger.','Tap ↑ at the wheel. Inside, alternate ← and → to fill the ring. You can also hold →; it just takes a little longer.'],
  bridge:['Warte am Ufer, wenn das Floß fehlt. Sobald der Pfeil grün ist, kommst du mit → aufs Floß. Ohne Floß fällt der Hamster rein, klettert ans Ufer und verliert beim Trockenschütteln Zeit.','Wait on the bank if the raft is away. When the arrow turns green, press → to board the raft. Without the raft, your hamster falls in, climbs out at the bank and loses time shaking dry.'],
- flax:['Dein Hamster hält am Flachshalm kurz an und knabbert die Samen direkt aus den Kapseln. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stops briefly to nibble seeds from the pods on the flax stalk. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
- sand:['An der Sandkuhle hält dein Hamster an. Tippe einmal ↓: Er wälzt sich einmal im Sand und kann danach mit → weiterlaufen.','Your hamster stops at the sand hollow. Tap ↓ once: it rolls in the sand, then you can press → to keep running.'],
+ flax:['Dein Hamster streckt sich nach dem Flachshalm, zieht ihn herunter und knabbert die Samen aus den Kapseln. Das kostet Zeit, gibt aber etwas Kraft und Spielgewicht zurück. Mit ↓ am Tunneleingang läufst du darunter vorbei.','Your hamster stretches up, pulls the flax stalk down, and nibbles seeds from the pods. It costs time but restores a little energy and in-game weight. Tap ↓ at the tunnel entrance to pass underneath.'],
+ sand:['An der Sandkuhle hält dein Hamster an. Tippe einmal ↓: Er rollt sich zweimal im Sand und kann danach mit → weiterlaufen.','Your hamster stops at the sand hollow. Tap ↓ once: it rolls twice in the sand, then you can press → to keep running.'],
  cat:['Die Katze schleicht, duckt sich und springt. Geschwindigkeit allein reicht nicht. Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis sie sich abwendet, und läufst mit → weiter.','The cat stalks, crouches, and pounces. Speed alone will not save you. Press ↓ at a tunnel entrance or green shelter. In the shelter, wait for the cat to turn away, then press → to run.'],
  waterRecovery:['Im Spiel hilft dir der Rettungsring ans Ufer. Echte Hamster gehören nicht ins Wasser. Zum Putzen ist ein Sandbad da.','In the game, the life ring helps you back to the bank. Never put a real hamster in water. A sand bath is for grooming.'],
  catReturn:['Wenn die Katze dich erwischt, bringt sie dich auf die Startlinie zurück. Der Lauf geht weiter.','If the cat catches you, it takes you back to the starting line. The run continues.'],
@@ -676,7 +677,7 @@ const ANDY_GUIDE={
 const COURSE_GUIDES=[
  ['run','goal'],['tunnel','goal'],['bird','tunnel'],['wheel','run'],['bridge','waterRecovery','tunnel'],
  ['wheel','bridge','returningBird'],['flax','tunnel','wheel'],['bridge','wheel','sand'],['returningBird','tunnel'],['wheel','flax','sand','returningBird','bridge'],
- ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge','sand'],['cat','catReturn','tunnel','flax','wheel'],['cat','sand','wheel'],['cat','returningBird','flax','sand']
+ ['bridge','wheel'],['run','tunnel','returningBird','wheel','bridge','sand'],['cat','catReturn','tunnel','flax','wheel'],['cat','sand','wheel'],['cat','owl','flax','sand']
 ];
 
 </script><script>
@@ -764,6 +765,282 @@ return {MENU,pet,balance,gate,blocked,pace,weightGrams,weightBand,comfortRange,f
 if(typeof module!=='undefined')module.exports=RaceCare;
 
 </script><script>
+/* Flax capsule silhouettes and shared mouth/reach choreography for the race. */
+const RaceFlaxArt=(()=>{
+'use strict';
+const clamp=v=>Math.min(1,Math.max(0,v));
+const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const leanOrigin={x:-19,y:-2};
+function pose(phase,view='side',reduced=false){
+ if(!Number.isFinite(phase))return null;
+ const t=clamp(phase),reach=ease(t/.37),pull=ease((t-.36)/.23),easeOff=ease((t-.87)/.13);
+ const lift=reach*(1-easeOff),grip=pull*(1-easeOff);
+ const chew=reduced?0:Math.sin((t-.57)*53)*ease((t-.56)/.07)*(1-ease((t-.82)/.08));
+ const angle=-lift*(.94-.19*pull);
+ if(view==='top'){
+  const shift=-4*lift,stretch=1+.088*lift;
+  return {lift,grip,chew,angle:0,shift,stretch,mouth:{x:(43+chew)*stretch,y:shift-2}};
+ }
+ const mx=44+chew*.7,my=-24+chew*1.35;
+ const a=view==='3d'?.96*mx+.08*my:mx,b=view==='3d'?-.065*mx+.98*my:my;
+ const dx=a-leanOrigin.x,dy=b-leanOrigin.y;
+ return {lift,grip,chew,angle,mouth:{
+  x:leanOrigin.x+Math.cos(angle)*dx-Math.sin(angle)*dy,
+  y:leanOrigin.y+Math.sin(angle)*dx+Math.cos(angle)*dy
+ }};
+}
+function line(c,w,color,trace){
+ c.beginPath();trace(c);c.lineWidth=w;c.strokeStyle=color;c.stroke();
+}
+function stem(c,w,trace){
+ line(c,w+2,'#34543a',trace);
+ line(c,w,'#a7bd6e',trace);
+}
+function capsule(c,x,y,size,tilt,empty=false){
+ c.save();c.translate(x,y);c.rotate(tilt);c.scale(size,size);
+ c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(8,-5,9,3,5,5);
+ c.quadraticCurveTo(0,8,-5,5);c.bezierCurveTo(-9,2,-7,-5,0,-7);
+ c.strokeStyle='#654127';c.lineWidth=1.6;c.fillStyle=empty?'#c19862':'#bc7338';c.fill();c.stroke();
+ line(c,1.35,'#f9d38c',p=>{p.moveTo(-2,-5);p.quadraticCurveTo(-6,-1,-4,3);});
+ line(c,1.2,'#824b28',p=>{p.moveTo(0,-5);p.quadraticCurveTo(3,-1,2,5);});
+ if(empty){
+  c.beginPath();c.ellipse(1,-2,3.8,2.1,-.28,0,Math.PI*2);c.fillStyle='#653e24';c.fill();
+ }
+ c.restore();
+}
+function draw(c,{x,y,scale,view='side',phase=null,reduced=false,eaten=false,racer=null}){
+ const s=Math.max(.56,scale),top=view==='top',h=top?72:105;
+ const p=pose(phase,view,reduced),bend=p?p.grip:0;
+ const tipX=lerp(2,racer&&p?(racer.x+p.mouth.x*racer.scale-x)/s:-36,bend);
+ const tipY=lerp(-h,racer&&p?(racer.y+p.mouth.y*racer.scale-y)/s:-h*.59,bend);
+ const stemX=f=>tipX*f*f+9*f*(1-f);
+ const stemY=f=>tipY*f;
+ c.save();c.translate(x,y);c.scale(s,s);c.lineCap='round';c.lineJoin='round';
+ if(top){
+  c.beginPath();c.ellipse(1,1,16,6,-.13,0,Math.PI*2);c.fillStyle='#23351d40';c.fill();
+ }
+ // Keep the rooted base in place while the upper stalk bends towards the paws.
+ for(const [f,d,w] of [[.33,-18,1.4],[.23,18,1.4],[.57,-13,1.15],[.69,15,1.1]]){
+  const u=stemX(f),v=stemY(f),rx=u+d*(1-bend*.38),ry=v-16;
+  c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+d*.92,v-2,rx,ry);
+  c.quadraticCurveTo(u+d*.1,v-13,u,v);c.fillStyle='#718f50';c.fill();c.strokeStyle='#405d3c';c.lineWidth=w;c.stroke();
+ }
+ stem(c,2.65,t=>{t.moveTo(0,0);t.quadraticCurveTo(7,tipY*.51,tipX,tipY);});
+ for(const [f,dx,dy,size,tilt] of [[.61,-18,-17,.81,-.32],[.73,19,-15,.82,.22],[.84,-13,-13,.88,-.2],[.86,12,-7,.68,.26]]){
+  const bx=stemX(f),by=stemY(f),cx=bx+dx*(1-bend*.34),cy=by+dy;
+  stem(c,1.42,q=>{q.moveTo(bx,by);q.quadraticCurveTo(bx+dx*.78,by-2,cx,cy+4);});
+  capsule(c,cx,cy,size,tilt);
+ }
+ const opened=eaten||(p&&phase>.78);
+ capsule(c,tipX,tipY,1.15,-bend*.5,opened);
+ if(p&&!reduced&&phase>.57&&phase<.84){
+  for(let i=0;i<4;i++){
+   const a=clamp((phase-.57)*7-i*.23);
+   if(a<=0||a===1)continue;
+   c.beginPath();c.ellipse(tipX-2-i*1.1+a*(5+i*4),tipY+1+9*a*a,1.7,.85,i*.4,0,Math.PI*2);
+   c.fillStyle=i%2?'#8f5b2b':'#e0ad5d';c.fill();
+  }
+ }
+ c.restore();
+}
+return {draw,pose,leanOrigin};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=RaceFlaxArt;
+
+</script><script>
+/* Vector owl for night patrols. Uses the same screen-space shoulder and
+   contact point as the eagle; it never changes the runner or the route. */
+const RaceOwlArt=(()=>{
+ 'use strict';
+ const ink='#30212d',dusk='#554450',wingLight='#ad816c',wingDark='#635064',warm='#b48465',cream='#ead0aa';
+ const tau=Math.PI*2;
+ const clamp=n=>Math.max(0,Math.min(1,n));
+ const tail=new Path2D('M-16,-8 Q-30,-6 -42,-12 Q-49,-11 -46,-6 L-42,-3 Q-50,-1 -46,4 L-39,6 Q-43,12 -36,12 Q-23,9 -14,6Z');
+ const wing=new Path2D('M7,-2 C7,-20 -4,-38 -21,-52 C-31,-62 -45,-69 -54,-64 Q-57,-60 -49,-53 Q-63,-53 -62,-47 Q-60,-43 -51,-40 Q-63,-38 -57,-32 Q-54,-28 -43,-28 Q-50,-22 -42,-19 Q-36,-16 -29,-17 Q-33,-10 -27,-8 Q-17,-2 7,3Z');
+ const cover=new Path2D('M4,-5 C0,-22 -11,-37 -29,-50 Q-39,-57 -50,-59 Q-42,-48 -31,-43 Q-38,-43 -42,-44 Q-37,-36 -26,-34 Q-31,-32 -34,-33 Q-28,-25 -18,-24 Q-24,-20 -23,-20 Q-17,-11 4,-5Z');
+ const body=new Path2D('M-32,-4 C-30,-17 -12,-24 5,-20 C21,-17 27,-6 26,8 C27,23 11,29 -8,24 C-21,22 -31,13 -32,-4Z');
+ const dorsal=new Path2D('M-34,0 C-35,-9 -22,-17 -7,-19 C9,-21 27,-14 29,-2 C32,11 13,20 -7,20 C-24,18 -34,11 -34,0Z');
+ const sideHead=new Path2D('M-12,-12 Q-15,-22 -15,-31 Q-7,-31 0,-24 Q12,-30 21,-24 Q26,-29 34,-29 L32,-19 Q41,-12 38,0 Q35,11 22,14 Q7,17 -5,10 Q-14,4 -12,-12Z');
+ const topHead=new Path2D('M5,-13 Q13,-23 23,-19 Q27,-23 34,-23 L32,-16 Q41,-11 40,0 Q40,10 32,15 L34,22 Q27,22 23,18 Q12,20 5,13 Q-1,4 5,-13Z');
+ const sideBeak=new Path2D('M27,-3 Q34,-2 35,3 Q34,7 30,10 L29,5 Q24,3 27,-3Z');
+ const topBeak=new Path2D('M37,-4 Q45,-4 45,0 Q43,4 37,4 Q39,0 37,-4Z');
+ function path(c,p,fill,edge=ink,width=1.65){
+  c.fillStyle=fill;c.fill(p);
+  if(edge){c.strokeStyle=edge;c.lineJoin='round';c.lineWidth=width;c.stroke(p);}
+ }
+ function gradient(c,x1,y1,x2,y2,colors){
+  const g=c.createLinearGradient(x1,y1,x2,y2);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+ }
+ function oval(c,x,y,rx,ry,fill,stroke=null,angle=0){
+  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,tau);c.fillStyle=fill;c.fill();
+  if(stroke){c.lineWidth=1.35;c.strokeStyle=stroke;c.stroke();}
+ }
+ function line(c,color,width,paint){
+  c.beginPath();paint(c);c.lineCap='round';c.strokeStyle=color;c.lineWidth=width;c.stroke();
+ }
+ function drawWing(c,{x=0,y=0,span=1,sweep=0,near=true}){
+  c.save();c.translate(x,y);c.transform(1,0,sweep,span,0,0);
+  path(c,wing,gradient(c,-5,-5,-58,-64,near?[warm,wingDark,dusk]:[dusk,wingDark,'#3f364c']));
+  path(c,cover,gradient(c,-8,-10,-48,-58,near?[cream,wingLight,'#987066']:['#a37f71','#8b6e72',wingDark]),null);
+  line(c,near?'#f4d0a589':'#e0c3a366',2,p=>{
+   p.moveTo(-46,-55);p.quadraticCurveTo(-40,-56,-35,-53);p.moveTo(-48,-45);p.quadraticCurveTo(-41,-46,-34,-43);
+   p.moveTo(-46,-35);p.quadraticCurveTo(-38,-37,-31,-33);p.moveTo(-37,-25);p.quadraticCurveTo(-29,-28,-23,-24);
+  });
+  line(c,'#34273780',1.25,p=>{
+   p.moveTo(-49,-53);p.quadraticCurveTo(-34,-55,-22,-48);p.moveTo(-51,-40);p.quadraticCurveTo(-38,-43,-22,-37);
+   p.moveTo(-43,-28);p.quadraticCurveTo(-31,-31,-16,-25);p.moveTo(-29,-17);p.quadraticCurveTo(-23,-19,-13,-15);
+  });
+  c.restore();
+ }
+ function eye(c,x,y,r){
+  oval(c,x,y,r,r*1.04,'#ffb84c',ink);
+  oval(c,x+.6,y+.1,r*.48,r*.66,'#211b25');
+  oval(c,x+1.25,y-r*.32,r*.22,r*.21,'#fff6d7');
+ }
+ function talon(c,x,y,clenched){
+  const shape=p=>{
+   p.moveTo(x,y);p.quadraticCurveTo(x+2,y+5,x+4,y+9);
+   p.moveTo(x+4,y+8);p.quadraticCurveTo(x+9,y+7,x+(clenched?11:14),y+(clenched?10:12));
+   p.moveTo(x+4,y+9);p.quadraticCurveTo(x+6,y+11,x+9,y+12);
+  };
+  line(c,ink,3.8,shape);line(c,'#d7a268',2.2,shape);
+ }
+ function draw(c,{x,y,scale:s=1,time=0,direction=1,bank=0,dive=0,carrying=false,view='side',reduced=false}){
+  const top=view==='top',q=clamp(dive),turn=clamp(bank);
+  const phase=reduced?0:Math.sin(time*(carrying?13.5:8.8));
+  const beat=phase*(carrying?1:.63+.37*Math.max(0,Math.sin(time*1.6)));
+  const fold=Math.sin(q*Math.PI)*.34,lean=carrying?-.13:Math.sin(q*Math.PI)*.30;
+  c.save();c.translate(x,y);c.scale((direction<0?-1:1)*s,s);c.rotate((top?.20:.12)*turn+(top?0:lean));
+  if(view==='3d')c.transform(.97,-.06,.08,.95,0,0);
+  c.scale(1-turn*.14,1);
+  path(c,tail,gradient(c,-38,-9,-18,8,['#8d6980',wingDark,dusk]));
+  line(c,'#dfb894bc',1.55,p=>{p.moveTo(-43,-5);p.lineTo(-32,-2);p.moveTo(-42,2);p.lineTo(-31,5);});
+  if(top){
+   const extend=(carrying?.86:1)-fold-.19*Math.max(0,beat);
+   drawWing(c,{span:-Math.max(.38,extend-.19*turn),sweep:.10+fold*.36,near:false});
+   drawWing(c,{span:Math.max(.38,extend+.13*turn),sweep:.10+fold*.37});
+   path(c,dorsal,gradient(c,-13,-13,15,12,[wingLight,wingDark,dusk]));
+   path(c,topHead,gradient(c,25,-20,35,20,['#b28974',warm,'#745461']));
+   oval(c,27,-7,11,8,cream,'#7f5a60',.16);oval(c,27,7,11,8,cream,'#7f5a60',-.16);
+   eye(c,31,-6,4.45);eye(c,31,6,4.45);
+   path(c,topBeak,'#dda96a',ink,1.3);
+   if(carrying||q>.81){
+    line(c,'#f1bd76',2.25,p=>{
+     for(const side of [-1,1]){
+      p.moveTo(-1,side*9);p.quadraticCurveTo(3,side*12,7,side*(carrying?10:14));
+     }
+    });
+   }
+  }else{
+   drawWing(c,{x:-5,y:-7,span:.66-fold*.6+beat*.31,sweep:.37+fold*.45,near:false});
+   if(carrying||q>.74)talon(c,-7,12,carrying);
+   path(c,body,gradient(c,-12,-15,-9,24,[wingLight,wingDark,dusk]));
+   oval(c,2,11,20,12,'#d7ab86',null,-.04);
+   line(c,'#694951b2',1.35,p=>{
+    p.moveTo(-9,8);p.quadraticCurveTo(-6,11,-3,8);p.moveTo(2,8);p.quadraticCurveTo(5,11,8,8);
+    p.moveTo(-4,15);p.quadraticCurveTo(-1,18,2,15);p.moveTo(8,15);p.quadraticCurveTo(11,18,14,15);
+   });
+   drawWing(c,{x:-8,y:-1,span:Math.min(-.16,-.44+fold*.36+beat*.40),sweep:.21+fold*.47});
+   if(carrying||q>.74)talon(c,1,16,carrying);
+   path(c,sideHead,gradient(c,8,-25,19,10,[wingLight,warm,'#8e655c']));
+   oval(c,10,-8,12,13,'#d5af95','#79545a',-.20);
+   oval(c,24,-8,13,14,cream,'#79545a',.19);
+   eye(c,12,-10,5.25);eye(c,25,-10,6.65);
+   path(c,sideBeak,'#e7b77d',ink,1.35);
+  }
+  c.restore();
+ }
+ return Object.freeze({draw});
+})();
+
+</script><script>
+/* A small, deterministic sand spray for the two rolls in a sand bath.
+   This painter never affects the race clock, controls or collisions. */
+const RaceSandEffect=(()=>{
+ 'use strict';
+ const BURSTS=[.025,.17,.33,.525,.67,.82];
+ const EARTH=['#a45c22','#bb782e','#d28e3e','#f2ca78'];
+ const EDGE='#58381e';
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ function variation(n){
+  const k=Math.imul(n+43,0x45d9f3b)>>>0;
+  return ((k^(k>>>13))>>>0)/4294967295;
+ }
+ function oval(c,x,y,rx,ry,col){
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=col;c.fill();
+ }
+ function grain(c,x,y,r,angle,col,s){
+  c.save();
+  c.translate(x,y);
+  c.rotate(angle);
+  // Keep the irregular silhouette and dark contour even on the pale bath.
+  c.beginPath();c.moveTo(-1.16*r,-.12*r);
+  c.quadraticCurveTo(-.92*r,-.91*r,.04*r,-.9*r);
+  c.lineTo(.96*r,-.54*r);c.quadraticCurveTo(1.48*r,-.31*r,.98*r,.46*r);
+  c.lineTo(.32*r,.85*r);c.quadraticCurveTo(-.85*r,1.08*r,-1.16*r,-.12*r);
+  c.closePath();
+  c.fillStyle=col;c.fill();
+  c.strokeStyle=EDGE;c.lineWidth=Math.max(.85,.96*s);c.stroke();
+  if(r>1.8*s)oval(c,-.2*r,-.38*r,.33*r,.12*r,'#fff0c1');
+  c.restore();
+ }
+ function paintReduced(c,x,y,s,t,view,inherited){
+  const local=(t%0.5)*2;
+  const rounded=Math.sin(local*Math.PI);
+  const height=view==='top'?11:16;
+  c.globalAlpha=inherited*(.18+.58*rounded);
+  // A static cluster with a soft phase envelope, not a series of jumps.
+  for(const sign of [-1,1]){
+   for(let j=0;j<4;j++){
+    const dx=sign*(21+j*6.8)*s,dy=(-height-(j%2)*6+j*1.7)*s;
+    grain(c,x+dx,y+dy,(1.62+(j%3)*.36)*s,sign*.55,EARTH[j],s);
+   }
+  }
+ }
+ function paint(ctx,{x,y,scale,progress,reduced=false,view='side'}){
+  if(![x,y,scale,progress].every(Number.isFinite)||scale<=0||progress<=0||progress>=1)return;
+  const c=ctx,s=clamp(scale,.58,1.8),top=view==='top',iso=view==='3d';
+  const inherited=c.globalAlpha*Math.min(1,progress*10,(1-progress)*9);
+  c.save();
+  try{
+   if(reduced){paintReduced(c,x,y,s,progress,view,inherited);return;}
+   const dustHeight=top?0.68:iso?0.87:1;
+   for(let burst=0;burst<BURSTS.length;burst++){
+    const age=progress-BURSTS[burst];
+    const duration=.24+(burst%3)*.016;
+    if(age<=0||age>=duration)continue;
+    const u=age/duration,fade=Math.min(1,u*7)*(1-Math.pow(u,2.1));
+    const bias=burst%2===0?1:-1; // kicks alternate with the rolling feet
+    for(const sign of [-1,1]){
+     const stronger=sign===bias;
+     c.globalAlpha=inherited*fade*(stronger?.23:.14);
+     oval(c,x+sign*(18+22*u)*s,y-(4+6*u)*s,(5+11*u)*s,(3+4*u)*s,'#bf884b');
+     c.globalAlpha=inherited*fade*.12;
+     oval(c,x+sign*(24+23*u)*s,y-(10+8*u)*s,(4+7*u)*s,(3+4*u)*s,'#dda858');
+     for(let j=0;j<7;j++){
+      const seed=1+burst*23+j*7+(sign>0?5:0);
+      const a=variation(seed),b=variation(seed+71),f=variation(seed+107);
+      const reach=mix(stronger?38:29,stronger?78:56,a);
+      const lift=mix(13,40,b)*dustHeight;
+      // Ballistic outward movement with the landing following the
+      // visual depth of this camera; actual ground contact is unchanged.
+      const px=x+sign*(mix(7,15,f)+reach*(.72*u+.28*u*u))*s;
+      const py=y+((f-.52)*(top?21:iso?10:4)*u-4-4*lift*u*(1-u))*s;
+      const r=mix(1.15,2.45,b)*(1-u*.24)*s;
+      c.globalAlpha=inherited*fade*(stronger?.99:.86);
+      grain(c,px,py,r,sign*(u*2.35+f-.28),EARTH[(j+burst+(sign>0?1:0))%EARTH.length],s);
+     }
+    }
+   }
+  }finally{c.restore();}
+ }
+ return Object.freeze({paint});
+})();
+
+</script><script>
 /* Hand-drawn vector shapes. Coordinates are rooted at the near paws, not at
    the center of the sprite, so the character stays on the terrain in each view. */
 const HamsterArt=(()=>{
@@ -799,6 +1076,15 @@ function paw(c,x,y,rot,p,far){
  path(c,shape.paw,far?p.shadow:p.toe,p.outline,1);
  if(!far)stroke(c,'#824e505e',.8,l=>{l.moveTo(6,1);l.quadraticCurveTo(8,-.4,8,-2);l.moveTo(3,2);l.lineTo(5,0);});c.restore();
 }
+function reachPaw(c,x,y,rot,p,far,reach){
+ if(reach>0){
+  const shoulder={x:far?12:11,y:far?-15:-20},jointX=(shoulder.x+x)*.5,jointY=y+6;
+  for(const [color,width] of [[p.outline,6.7],[far?p.shadow:p.gold,4.7]]){
+   stroke(c,color,width,t=>{t.moveTo(shoulder.x,shoulder.y);t.quadraticCurveTo(jointX,jointY,x,y);});
+  }
+ }
+ paw(c,x,y,rot,p,far);
+}
 function ear(c,x,y,r,p,far){
  c.save();c.translate(x,y);c.rotate(r);
  path(c,shape.ear,far?p.deep:p.gold,p.outline,1.8);
@@ -826,15 +1112,18 @@ function face(c,p,kind,closed,gasp=false){
  else stroke(c,p.outline,1,t=>{t.moveTo(45,-27);t.lineTo(43,-24);t.quadraticCurveTo(40,-22,37,-24);});
  stroke(c,p.outline+'ad',.76,t=>{t.moveTo(40,-26);t.quadraticCurveTo(46,-26,53,-28);t.moveTo(40,-24);t.quadraticCurveTo(48,-23,54,-22);t.moveTo(39,-22);t.quadraticCurveTo(46,-21,50,-18);});
 }
-function fromAbove(c,p,phase,climb,blink,scramble=false){
+function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
  const swing=Math.sin(phase)*(scramble?10:5);
  c.save();
  paw(c,-16+swing,-13,-.24,p,true);paw(c,-17-swing,13,.24,p,true);
- paw(c,11-swing,-13-climb*4,-.14,p,false);paw(c,11+swing,13+climb*4,.14,p,false);
+ const grab=flax?.lift||0, grip=flax?.grip||0;
+ paw(c,11-swing+18*grab,-13-climb*4+4*grip,-.14,p,false);
+ paw(c,11+swing+18*grab,13+climb*4-4*grip,.14,p,false);
  circle(c,-29,2,6,3,p.deep);
 
  path(c,shape.above,grad(c,-15,-24,0,23,[[0,p.lit],[.41,p.gold],[1,p.deep]]),p.outline,2);
  circle(c,-8,-12,16,5.5,p.cheek+'b3',-.04);
+ if(flax)c.translate(flax.chew,0);
  circle(c,22,-9,12,6,p.cheek,-.15);circle(c,22,9,12,6,p.cheek,.15);
  ear(c,9,-14,-.3,p,false);ear(c,11,14,2.98,p,false);
  for(const side of [-1,1]){
@@ -845,17 +1134,19 @@ function fromAbove(c,p,phase,climb,blink,scramble=false){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
+ const flax=Number.isFinite(flaxPhase)&&typeof RaceFlaxArt!=='undefined'?RaceFlaxArt.pose(flaxPhase,view,reduced):null;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
-  scrambling=!reduced&&!!reaction,land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
+  scrambling=!reduced&&!!reaction,land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried&&!flax;
  const beat=scrambling?p.effectTime*(carried?31:swimmer?37:22):step;
  const swing=scrambling?Math.sin(beat)*(swimmer?14:11):run&&!reduced?Math.sin(step)*8:0;
  const hop=run&&!reduced?Math.cos(step*2)*2.1:0;
  const kick=scrambling?Math.cos(beat+.35)*5:0;
- const rolling=p.sandUntil!=null||!!p.ghostRolling;
- const roll=rolling&&!reduced?(p.sandUntil!=null?clamp(1-(p.sandUntil-p.elapsed)/1.1,0,1)*2*Math.PI:p.elapsed*6):0;
- const nibble=!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0;
+ const rolling=sandPhase!=null||!!p.ghostRolling;
+ const lap=sandPhase==null?0:clamp(sandPhase,0,1)*sandRolls;
+ const local=lap%1,roll=rolling&&!reduced?(sandPhase==null?p.elapsed*6:(Math.floor(lap)+local*local*(3-2*local))*2*Math.PI):0;
+ const nibble=flax?.chew??(!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0);
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
@@ -863,19 +1154,25 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
-  c.translate(nibble*1.6,-2);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.17);c.scale(1,.74+.26*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
+  c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
-  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling);c.restore();return;
+  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax);c.restore();return;
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||reaction)c.rotate(rot);
- if(rolling&&!reduced){c.translate(0,-24);c.rotate(roll);c.translate(0,24);}
+ if(rolling&&!reduced){c.translate(0,-24-Math.abs(Math.sin(roll))*15);c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
+ if(flax){
+  const origin=RaceFlaxArt.leanOrigin;
+  c.translate(origin.x,origin.y);c.rotate(flax.angle);c.translate(-origin.x,-origin.y);
+ }
  if(view==='3d'){c.transform(.96,-.065,.08,.98,0,0);}
  const reach=reaction==='climb'?12+kick:climbing?14*Math.sin(Math.PI*m):0;
- paw(c,-20+swing,-3+kick,swing*.04,style,true);paw(c,14-swing+reach,-4-reach-kick,0.04,style,true);
+ const fore=flax?.lift||0,grip=flax?.grip||0;
+ paw(c,-20+swing,-3+kick,swing*.04,style,true);
+ reachPaw(c,14-swing+reach+fore*17+grip*6,-4-reach-kick-fore*6,.04-fore*.41,style,true,fore);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
@@ -884,9 +1181,10 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(p.fur==='Pünktchen')stroke(c,'#494353',3.3,l=>{l.moveTo(-31,-36);l.quadraticCurveTo(-16,-45,1,-42);});
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1-kick,-swing*.055,style,false);
- paw(c,13+swing+reach,-1-reach+kick,-.02-swing*.047,style,false);
+ reachPaw(c,13+swing+reach+fore*18+grip*8,-1-reach+kick-fore*5,-.02-swing*.047-fore*.43,style,false,fore);
  c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
- if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
+ if(flax)c.translate(nibble*.7,nibble*1.35);
+ else if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink,swimmer);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();
@@ -1034,7 +1332,7 @@ return {draw,drawBird,drawCat,portrait};
 
 </script><script>
 /* The renderer reads a single race state for all three views; never changes it. */
-const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language=()=> 'de'}){
+const RaceRenderer={create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language=()=> 'de'}){
 const ctx=canvas.getContext('2d');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const colors=['#bb591c','#606e97'];
@@ -1058,21 +1356,35 @@ const meadow=[
  {sky:['#a980aa','#e3b299','#ffe1a0'],far:'#978d7b',near:'#799475',grass:'#4f7258',bright:'#adbd85',dark:'#3b5946',dirt:['#ad7458','#755748','#4d3b36'],sand:'#dfad82'}
 
 ];
+const nightMeadow={sky:['#14243e','#263653','#708298'],far:'#4f6173',near:'#344d50',grass:'#3f6461',bright:'#a6bda8',dark:'#203d43',dirt:['#86786d','#584c50','#36394c'],sand:'#b9ab91'};
 function gradient(x0,y0,x1,y1,stops){
  const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([at,col])=>g.addColorStop(at,col));return g;
 }
 function line(col,w,draw){ctx.beginPath();draw(ctx);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();}
 function wrap(x,m){return ((x%m)+m)%m;}
 function variation(n){return wrap((n*7919+n*n*10103)%1024,1024)/1024;}
-function terrainSky(w,h,camera,ground,isTop,b){
+function terrainSky(w,h,camera,ground,isTop,b,night=false){
  if(isTop){rect(0,0,w,h,gradient(0,0,w,h,[[0,b.far],[.62,b.bright],[1,b.grass]]));return;}
  rect(0,0,w,h,gradient(0,0,0,h,[[0,b.sky[0]],[.44,b.sky[1]],[.82,b.sky[2]]]));
  const sx=w*.80,sy=h*.2,glow=ctx.createRadialGradient(sx,sy,1,sx,sy,Math.min(w,h)*.40);
- glow.addColorStop(0,'#fffac9');glow.addColorStop(.38,'#fff2b695');glow.addColorStop(1,'#fff2b600');rect(0,0,w,ground,glow);
- oval(sx,sy,Math.min(23,h*.09),Math.min(23,h*.09),'#fff7ce');
- for(let i=0;i<6;i++){
-  const x=wrap(i*229-camera*.1,w+210)-90, y=h*(.12+(i%3)*.10);
-  oval(x,y,31,7,'#ffffe877');oval(x-15,y+2,29,5,'#ffffef69');oval(x+11,y-4,17,8,'#ffffef70');
+ if(night){
+  glow.addColorStop(0,'#e1ebff84');glow.addColorStop(.4,'#a9c5e22e');glow.addColorStop(1,'#a9c5e200');rect(0,0,w,ground,glow);
+  for(let i=0;i<27;i++){
+   const x=wrap(variation(i+11)*w-camera*.016,w),y=h*(.045+variation(i+76)*.40);
+   oval(x,y,i%6===0?1.5:.85,i%6===0?1.5:.85,i%5===0?'#f7e6bc':'#cbdcf1ae');
+  }
+  const r=Math.min(23,h*.085);
+  oval(sx,sy,r,r,'#f1e8c9');
+  oval(sx+r*.25,sy-r*.16,r*.14,r*.10,'#c7c7b5');
+  oval(sx-r*.24,sy+r*.23,r*.13,r*.11,'#d7cdb5');
+  oval(sx+r*.06,sy+r*.44,r*.07,r*.06,'#c8c0ab');
+ }else{
+  glow.addColorStop(0,'#fffac9');glow.addColorStop(.38,'#fff2b695');glow.addColorStop(1,'#fff2b600');rect(0,0,w,ground,glow);
+  oval(sx,sy,Math.min(23,h*.09),Math.min(23,h*.09),'#fff7ce');
+  for(let i=0;i<6;i++){
+   const x=wrap(i*229-camera*.1,w+210)-90,y=h*(.12+(i%3)*.10);
+   oval(x,y,31,7,'#ffffe877');oval(x-15,y+2,29,5,'#ffffef69');oval(x+11,y-4,17,8,'#ffffef70');
+  }
  }
  for(const [j,color,he,parallax] of [[0,b.far,h*.27,.20],[1,b.near,h*.18,.36]]){
   ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(0,ground);
@@ -1151,40 +1463,6 @@ function drawWheelRing(x,y,r,spin,charge,top,active){
   ctx.arc(0,0,r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*charge);ctx.stroke();
  }
  ctx.restore();
-}
-function flaxArtwork(sc,x,z,scale,p){
- const nibbling=p.flaxUntil!=null||p.ghostNibble;
- const sway=nibbling&&!reduced.matches?Math.sin(p.elapsed*24)*2.1:0;
- const base=sc(x+38,z,0),joint=sc(x+35+sway*.5,z+3,19),tip=sc(x+24+sway,z+7,36);
- const stroke=(color,width,a,b,c)=>line(color,Math.max(1.25,width*scale),g=>{
-  g.moveTo(...a);g.quadraticCurveTo(...b,...c);
- });
- oval(base[0],base[1],11*scale,3*scale,'#43312166');
- stroke('#3a502d',3.3,base,joint,tip);
- stroke('#b3b258',1.25,base,joint,tip);
- for(const [u,v,h,tx,tz,th,dx,dz,dh] of [
-  [34,2,14,39,8,21,49,12,30],
-  [34,5,21,40,0,27,43,-5,36],
-  [29,6,29,25,11,34,17,13,38],
-  [30,3,26,26,0,25,20,-2,24]
- ]){
-  const branch=sc(x+u+sway*.55,z+v,h),bend=sc(x+tx+sway*.8,z+tz,th),pod=sc(x+dx+sway,z+dz,dh);
-  stroke('#717c43',1.7,branch,bend,pod);
-  const a=Math.atan2(pod[1]-bend[1],pod[0]-bend[0]);
-  ctx.save();ctx.translate(...pod);ctx.rotate(a);
-  oval(0,0,6.6*scale,5.2*scale,'#684428');
-  oval(-.6*scale,-.8*scale,5.4*scale,4.2*scale,p.flaxEaten?'#af9565':'#c48842');
-  line(p.flaxEaten?'#694d3b':'#8c5a35',Math.max(.7,scale*.8),g=>{
-   g.moveTo(-4*scale,.9*scale);g.quadraticCurveTo(0,-2.8*scale,4.5*scale,-.4*scale);
-  });
-  if(!p.flaxEaten)oval(-1.5*scale,-1.7*scale,1.9*scale,.85*scale,'#f5cb85');
-  ctx.restore();
- }
- for(const [lx,lz,lh,angle] of [[43,5,16,-.6],[30,1,13,.4]]){
-  const [a,b]=sc(x+lx,z+lz,lh);
-  ctx.save();ctx.translate(a,b);ctx.rotate(angle);
-  oval(0,0,8*scale,1.8*scale,'#85954c');ctx.restore();
- }
 }
 function sandArtwork(sc,at,z,scale,top,projected){
  const [x,y]=sc(at,z,0),depth=projected?(top?27:16):8;
@@ -1268,10 +1546,12 @@ const waterPhrases={
  de:['Ich kann nicht schwimmen!','Ich kann noch immer nicht schwimmen!','Ich bin doch kein Fisch!','Meine Pfoten sind keine Flossen!','Nächstes Mal warte ich aufs Floß!'],
  en:['I can’t swim!','I still can’t swim!','I’m not a fish!','My paws aren’t flippers!','Next time I’ll wait for the raft!']
 };
+const sandPhrases={de:['Ich liebe Sandbäder!','Jippie, Sandbad!','Ab in den Sand!','Endlich Sandbad!'],en:['I love sand baths!','Yippee, sand bath!','Into the sand!','Sand bath at last!']};
 function rescueText(stage,fall){
  const en=language()==='en';
  if(stage==='eagle')return [en?'Please don’t pick me up from above!':'Bitte greif nie von oben nach mir!'];
  if(stage==='cat')return [en?'Please keep cats away from me!':'Bitte halt Katzen von mir fern!'];
+ if(stage==='sand'){const choices=sandPhrases[en?'en':'de'];return [choices[(fall??0)%choices.length]];}
  if(stage==='help')return [en?'Help, help!':'Hilfe, Hilfe!'];
  if(stage==='paddle'){
   const lines=waterPhrases[en?'en':'de'];
@@ -1441,8 +1721,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   return [(x-cam)*scale,ground-z*scale*.33-y*scale];
  };
  const sc=(x,z,y)=>project(x,z,y);
- const b=meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0],x0=cam-180,x1=cam+window*1.8;
- terrainSky(w,h,cam,ground,isTop,b);
+ const b=TRACK.night?nightMeadow:(meadow[level]||meadow[([7,6,9])[level-12]]||meadow[0]),x0=cam-180,x1=cam+window*1.8;
+ terrainSky(w,h,cam,ground,isTop,b,TRACK.night);
  if(isTop||iso){
   if(iso)poly([sc(x0,-19,-4),sc(x1,-19,-4),sc(x1,-19,-51),sc(x0,-19,-51)],gradient(0,ground-20,0,h,[[0,b.dirt[0]],[1,b.dirt[2]]]));
   poly([sc(x0,-19),sc(x1,-19),sc(x1,69),sc(x0,69)],b.sand,b.dark);
@@ -1489,7 +1769,12 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  bridgeArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1,elapsed);
  wheelArtwork(TRACK,group,players,sc,lane,scale,isTop,iso,x0,x1);
  if(TRACK.flax>=x0&&TRACK.flax<=x1){
-  for(const {p,i} of group)flaxArtwork(sc,TRACK.flax,isTop||iso?lane(i):0,scale,p);
+  const plants=isTop||iso?group:[group.find(({p})=>!p.ghost&&p.flaxUntil!=null)||group[0]];
+  for(const {p,i} of plants){
+   const z=isTop||iso?lane(i):0,[x,y]=sc(TRACK.flax+20,z,0),phase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
+   const [hx,hy]=sc(p.x,z,0),racer=phase==null?null:{x:hx,y:hy,scale:hamsterScale(p,i,scale,iso)};
+   RaceFlaxArt.draw(ctx,{x,y,scale,view,phase,reduced:reduced.matches,eaten:!!p.flaxEaten,racer});
+  }
  }
  if(TRACK.sand>=x0&&TRACK.sand<=x1){
   for(const {i} of group)sandArtwork(sc,TRACK.sand,isTop||iso?lane(i):0,scale,isTop,isTop||iso);
@@ -1529,6 +1814,8 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
   const [,floorY]=sc(p.x,z,surface);
   const underground=p.tunnel>=0;
   const spriteSize=hamsterScale(p,i,scale,iso),water=p.effect==='water'&&!p.caught;
+  const sandPhase=obstaclePhase(p,'sandUntil',SAND_PAUSE);
+  const flaxPhase=obstaclePhase(p,'flaxUntil',FLAX_PAUSE);
   const t=p.effectTime,drying=water&&t>=WATER_CLIMB_END;
   const swimming=water&&t<WATER_GRIP,climbingOut=water&&!swimming&&!drying;
   const carried=p.effect==='eagle'&&t<predatorSetDownAt('eagle');
@@ -1565,17 +1852,16 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
    const bob=swimming&&!reduced.matches?Math.sin(t*28)*3*spriteSize:0;
    const reaction=carried?'carry':swimming?'paddle':climbingOut?'climb':null;
    HamsterArt.draw(ctx,{x,y:y+bob+(underground&&!isTop?13*spriteSize:0),groundY:underground?y+13*spriteSize:floorY,
-    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction});ctx.restore();
+    scale:spriteSize,p:climbingOut||swimming&&t>1?{...p,face:-1}:p,view,reduced:reduced.matches,reaction,flaxPhase,sandPhase,sandRolls:SAND_ROLLS});ctx.restore();
   }
   if(ring)rescueRing(ring.x,ring.y,ring.r,ring.flat,ring.alpha,true);
   if(!p.caught&&(p.effect==='eagle'||p.effect==='cat')&&t>=predatorSetDownAt(p.effect))
    rescues.push({x,y:y-52*spriteSize,phrase:p.effect});
-  if((p.sandUntil!=null||p.ghostRolling)&&!reduced.matches){
-   const f=p.elapsed*10;
-   for(let j=0;j<6;j++){
-    const q=(f+j*.14)%1,d=(j%2?1:-1)*q*(10+j*3)*scale;
-    oval(x+d,y-(4+18*Math.sin(q*Math.PI))*scale,1.7*scale,1.3*scale,'#e9c585');
-   }
+  if(sandPhase!=null||p.ghostRolling){
+   const phase=sandPhase??(p.elapsed/SAND_PAUSE)%1;
+   RaceSandEffect.paint(ctx,{x,y:floorY,scale:spriteSize,progress:phase,reduced:reduced.matches,view});
+   if(sandPhase!=null&&phase<1/SAND_ROLLS)
+    rescues.push({x,y:y-52*spriteSize,phrase:'sand',fall:p.sandQuote});
   }
   if(group.length>1&&!p.caught&&!p.hidden&&!p.effect){
    const px=x-(p.face<0?-1:1)*27*spriteSize,py=y-(isTop?17:47)*spriteSize;
@@ -1585,7 +1871,7 @@ function paintScene(w,h,group,view,TRACK,level,players,elapsed,echoes=[]){
  }
  catArtwork(TRACK,group,sc,lane,scale,view,w,elapsed);
  for(const bird of birds){
-  ctx.save();ctx.globalAlpha=bird.alpha;HamsterArt.drawBird(ctx,bird);ctx.restore();
+  ctx.save();ctx.globalAlpha=bird.alpha;(TRACK.night?RaceOwlArt.draw:HamsterArt.drawBird)(ctx,bird);ctx.restore();
   if(bird.warning){
    const [wx,wy]=bird.warning,markY=wy-Math.max(13,62*scale),r=Math.max(7,9*scale);
    oval(wx,markY,r,r,'#6d3925');
@@ -1698,6 +1984,8 @@ const RaceSound=(()=>{
   // Two falling, slightly raspy calls at the start of the dive.
   dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
     [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
+  owlDive:[[410,0,.24,'sine',.22,255],[610,.008,.18,'triangle',.043,376],
+    [360,.29,.26,'sine',.16,218],[546,.30,.18,'triangle',.039,310]],
   catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
   waterPaddle:[[370,0,.086,'sine',.055,135],[670,.041,.046,'sine',.025,410]],
@@ -1711,6 +1999,7 @@ const RaceSound=(()=>{
  // Filtered noise adds texture without downloading samples.
  const textures={
   catAlert:[[0,.32,3300,.18],[.23,.16,2200,.13]],
+  flaxPull:[[0,.09,1900,.14],[.07,.11,1460,.11]],
   sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
   step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
   dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
@@ -1770,7 +2059,7 @@ const RaceSound=(()=>{
   }
   return {arm,setEnabled,play};
  }
- function transitions(before,p,waterCues=[]){
+ function transitions(before,p,waterCues=[],sandPause=0,flaxPause=0){
   if(before.finished===null&&p.finished!==null)return ['finish'];
   if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
   if(p.effect==='water'){
@@ -1786,7 +2075,15 @@ const RaceSound=(()=>{
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
   if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
   if(before.sandUntil==null&&p.sandUntil!=null)return ['sand'];
-  if(before.flaxUntil==null&&p.flaxUntil!=null)return ['nibble'];
+  if(sandPause>0&&p.sandUntil!=null&&p.sandUntil===before.sandUntil){
+   const turn=p.sandUntil-sandPause/2;
+   if(before.elapsed<turn&&p.elapsed>=turn)return ['sand'];
+  }
+  if(before.flaxUntil==null&&p.flaxUntil!=null)return [flaxPause>0?'flaxPull':'nibble'];
+  if(flaxPause>0&&p.flaxUntil!=null&&p.flaxUntil===before.flaxUntil){
+   const chew=p.flaxUntil-flaxPause*.40;
+   if(before.elapsed<chew&&p.elapsed>=chew)return ['nibble'];
+  }
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];
   if(before.bridge<0&&p.bridge>=0)return ['raft'];
@@ -1801,7 +2098,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
+ function snapshot(p){const {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;
@@ -1815,11 +2112,12 @@ const RaceDemo = (() => {
   run:['Hoch auf die Kiste, an der Kante sicher runter.','Climb onto the crate and hop down safely at the far edge.'],
   tunnel:['Am Eingang abtauchen und weiter vorne wieder auftauchen.','Ducking into the entrance brings you out farther along the track.'],
   bird:['Der Schatten kommt näher. Ohne Versteck bringt der Adler den Hamster zurück zum Start.','The shadow approaches. Without shelter, the eagle can take the hamster back to the start.'],
+  owl:['Die Eule bringt den Hamster sicher zur Startlinie zurück.','The owl takes the hamster safely back to the starting line.'],
   returningBird:['Auch auf dem Rückflug kann dich der Adler zum Start zurückbringen.','The eagle can take an exposed hamster back to the start even on its return pass.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
-  flax:['Oben knabbert der Hamster die Samen direkt vom Flachshalm.','On the surface the hamster nibbles seeds straight off the flax stalk.'],
-  sand:['Der Hamster rollt sich in der Sandkuhle und läuft dann weiter.','The hamster rolls in the sand hollow and then continues.'],
+  flax:['Der Hamster richtet sich auf und zieht den Flachshalm zum Knabbern herunter.','The hamster stands up and pulls the flax stalk down to nibble the seeds.'],
+  sand:['Der Hamster rollt sich zweimal in der Sandkuhle und läuft dann weiter.','The hamster rolls twice in the sand hollow and then continues.'],
   cat:['Der Hamster duckt sich in die grüne Nische und läuft erst weiter, wenn die Katze sich abwendet.','The hamster ducks into the green shelter and runs on only after the cat turns away.'],
   catReturn:['Die Katze setzt den Hamster sicher am Start ab.','The cat puts the hamster safely down at the start.'],
   waterRecovery:['Platsch! Der Rettungsring hilft. Am Ufer schüttelt sich der Hamster trocken. Das kostet zehn Sekunden.','Splash! The life ring helps. On the bank, the hamster shakes dry. That costs ten seconds.'],
@@ -1839,9 +2137,10 @@ const RaceDemo = (() => {
    level=1;track.tunnels=[[215,385]];
    input=()=>({right:true,down:p.x>=214&&p.x<=229});
   }
-  if(key==='bird'||key==='returningBird'){
-   const returning=key==='returningBird';
-   level=returning?8:2;seconds=EAGLE_EXIT_TIME+2.85;
+  if(key==='bird'||key==='returningBird'||key==='owl'){
+   const returning=key!=='bird';
+   if(key==='owl')track.night=true;
+   level=track.night?14:returning?8:2;seconds=EAGLE_EXIT_TIME+2.85;
    const zone=[190,365,returning?'return':undefined];
    track.birds=[zone];track.hides=[179,352];p.x=265;
    // Begin a little before the shadow reaches the hamster, in the chosen direction.
@@ -1863,8 +2162,8 @@ const RaceDemo = (() => {
    level=4;seconds=10.6;track.bridges=[[229,397]];p.x=211;p.elapsed=2.82;
    input=i=>({right:i<8});
   }
-  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=3.2;}
-  if(key==='sand'){level=7;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
+  if(key==='flax'){level=6;track.tunnels=[[215,385]];track.flax=294;seconds=4.4;}
+  if(key==='sand'){level=7;seconds=4.1;track.sand=255;input=()=>({right:true,down:p.x>=230&&p.x<=255});}
   if(key==='cat'){level=12;seconds=3.3;track.cats=[[195,362,232]];track.hides=[232];
    input=()=>({right:!(p.cat>=0&&Math.abs(p.x-232)<13),down:p.cat>=0&&Math.abs(p.x-232)<13});
   }
@@ -1898,7 +2197,7 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],sand:392,speed:188},
  {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678],flax:1560,wheels:[1780]},
  {finish:3130,speed:188,ledges:[[215,305,60],[1290,1390,70],[2810,2920,77]],tunnels:[[870,1190],[2490,2720],[1870,2175]],wheels:[500,2280],bridges:[[1510,1695]],cats:[[900,1130,928],[1900,2130,1932]],hides:[928,1932],sand:738},
- {finish:3720,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175}
+ {finish:3720,night:true,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175}
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
 const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
@@ -1962,7 +2261,8 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t);
 const WALL_DISTANCE=18;
 const EDGE_DISTANCE=14;
-const FLAX_PAUSE=1.05,FLAX_REACH=22,SAND_PAUSE=1.10,SAND_REACH=29;
+const FLAX_PAUSE=1.65,FLAX_REACH=22,SAND_ROLLS=2,SAND_PAUSE=2.40,SAND_REACH=29,SAND_SAYINGS=4;
+const obstaclePhase=(p,until,duration)=>p[until]==null?null:clamp(1-(p[until]-p.elapsed)/duration,0,1);
 const sandReady=(p,track)=>!p.sandBathed&&p.sandUntil==null&&p.y===0&&Math.abs(p.x-track.sand)<=SAND_REACH;
 const tunnelEntry=(p,track)=>track.tunnels.findIndex(([a,b])=>between(p.x,a-13,Math.min(a+45,b-8)));
 const WHEEL_EXIT=86;
@@ -2013,7 +2313,8 @@ const ADDED_TARGETS=Object.freeze({
  easy:Object.freeze([8,11,16,16,18.5,22]), normal:Object.freeze([6.7,9,13,13,15.4,19]), hard:Object.freeze([5.7,7.6,11.3,12.4,13.7,16]), extreme:Object.freeze([5,6.8,10.2,10.8,11.1,14])
 });
 const targetTime=(level,difficulty,courseLength='short')=>{
- const kind=difficultyFor(difficulty),value=TARGETS[kind][level]+ADDED_TARGETS[kind][extraStyles[level]]*LENGTHS[lengthFor(courseLength)];
+ const kind=difficultyFor(difficulty),sandTime=Number.isFinite(TRACKS[level]?.sand)?SAND_PAUSE-1.10:0;
+ const value=TARGETS[kind][level]+ADDED_TARGETS[kind][extraStyles[level]]*LENGTHS[lengthFor(courseLength)]+sandTime;
  return Math.round(value*10)/10;
 };
 const hundredths=seconds=>Math.round(seconds*100);
@@ -2074,6 +2375,7 @@ function validResume(a){
   if(p.catPassed!=null&&(!Array.isArray(p.catPassed)||p.catPassed.length>(track.cats?.length||0)||!p.catPassed.every(k=>k>=0&&index(k,track.cats.length))))return null;
   if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
   if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
+  if(p.sandQuote!=null&&(!Number.isInteger(p.sandQuote)||p.sandQuote<0||p.sandQuote>=SAND_SAYINGS))return null;
   if(p.sandBathed!=null&&(!Number.isFinite(track.sand)||p.sandBathed!==true))return null;
   if(p.flaxEaten!=null&&(!Number.isFinite(track.flax)||p.flaxEaten!==true))return null;
   if(p.raceFit!=null&&(!Number.isFinite(p.raceFit)||!between(p.raceFit,.78,1)))return null;
@@ -2388,7 +2690,7 @@ function advance(p,dt,i,track=TRACK){
   return;
  }
  if(i.down&&sandReady(p,track)){
-  p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;return;
+  p.x=track.sand;p.face=1;p.sandUntil=p.elapsed+SAND_PAUSE;p.sandQuote=Math.floor(Math.random()*SAND_SAYINGS);return;
  }
  const dir=Number(!!i.right)-Number(!!i.left), speed=track.speed*HAMSTERS[skinFor(p.fur)].pace*(p.raceFit??1)*(p.slow?.37:1)*(i.pace||1);
  if(p.ledge>=0){
@@ -2526,7 +2828,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,PREDATOR_READ_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,PREDATOR_READ_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,SAND_PAUSE,SAND_ROLLS,FLAX_PAUSE,obstaclePhase,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -2657,6 +2959,8 @@ const words={
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
  course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
 
+ flaxReaching:['Streckt sich nach den Flachssamen …','Reaching for the flax seeds …'],
+ flaxPulling:['Zieht den Flachshalm herunter …','Pulling the flax stalk down …'],
  flaxNibbling:['Knabbert am Flachshalm …','Nibbling seeds from the flax stalk …'],flaxAte:['Flachssamen geknabbert','Ate flaxseed'],
  sandEnter:['Sandbad nötig · einmal ↓','Sand bath required · tap ↓ once'],sandRolling:['Wälzt sich im Sand …','Rolling in the sand …'],sandSpent:['In der Sandkuhle gewälzt','Rolled in the sand'],
  sandReal:['Sandbad für echte Hamster','Sand bath for pet hamsters'],
@@ -2669,6 +2973,9 @@ const words={
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],waterPaddle:['Strampelt im Wasser und ruft um Hilfe …','Paddling and calling for help …'],waterClimb:['Klettert zurück ans Ufer … mit Rettungsring','Climbing back onto the bank … with the life ring'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
+ owlAhead:['Eule im Anflug · ↓ ins grüne Versteck','Owl approaching · press ↓ at a green shelter'],
+ owlDiving:['Die Eule fliegt herab · ↓ ins Versteck!','The owl is swooping down · press ↓ at a shelter!'],
+ owlCarries:['Die Eule bringt dich zurück zum Start.','The owl takes you back to the start.'],
  carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],backAtStart:['Verschnauft am Start …','Catching my breath at the start …'],runnerOut:['Lauf beendet','Run ended'],
  fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
 
@@ -3032,8 +3339,8 @@ function advanceWithRaceSound(p,dt,input){
   const lane=!duel&&p===players[1]?1:0,note=$(lane?'point-note-opponent':'point-note');
   note.textContent='+1 · '+t(earned);note.hidden=false;pointNoticeUntil[lane]=elapsed+1.25;raceSound.play('point');
  }
- const cues=RaceSound.transitions(was,p,WATER_SOUND_CUES);
- for(const cue of cues){raceSound.play(cue);if(cue==='finish')celebrateRace();}
+ const cues=RaceSound.transitions(was,p,WATER_SOUND_CUES,SAND_PAUSE,FLAX_PAUSE);
+ for(const cue of cues){raceSound.play(cue==='dive'&&TRACK.night?'owlDive':cue);if(cue==='finish')celebrateRace();}
 
 }
 function translate(){
@@ -3257,7 +3564,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
-  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?'carried':'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?'diving':p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?'flaxNibbling':p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?'bird':p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.37?'flaxReaching':obstaclePhase(p,'flaxUntil',FLAX_PAUSE)<.60?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });
@@ -3537,7 +3844,7 @@ function addGuideExample(parent,key){
  updateAudio();controls.append(action,audio);
  foot.append(el('span',t(camera==='3d'?'three':camera)),controls);
  figure.append(canvas,foot);parent.append(figure);
- const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
+ const draw=RaceRenderer.create(canvas,{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
  let index=0,request=0,started=null,played=false;
  const paint=()=>{const f=clip.frames[index];draw(camera,clip.track,clip.level,[f.p],f.time);};
  const stop=()=>{cancelAnimationFrame(request);guideSound.setEnabled(false);request=0;started=null;action.textContent=t(played?'exampleAgain':'examplePlay');};
@@ -3546,7 +3853,7 @@ function addGuideExample(parent,key){
   started??=now;
   const next=Math.min(clip.frames.length-1,Math.floor((now-started)*clip.fps/1000));
   for(let i=Math.max(index+1,next-5);i<=next;i++){
-   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p,WATER_SOUND_CUES))guideSound.play(cue);
+   for(const cue of RaceSound.transitions(clip.frames[i-1].p,clip.frames[i].p,WATER_SOUND_CUES,SAND_PAUSE,FLAX_PAUSE))guideSound.play(cue==='dive'&&clip.track.night?'owlDive':cue);
   }
   index=next;paint();
   if(index<clip.frames.length-1)request=requestAnimationFrame(tick);else stop();
@@ -3889,8 +4196,8 @@ document.addEventListener('fullscreenchange',()=>{
  syncTouch();lastReplayDraw=-1;
 });
 if(document.documentElement.dataset.offline==='true'||location.protocol==='file:')$('download').hidden=true;
-const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
-const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,language:()=>lang});
+const drawRace=RaceRenderer.create($('scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
+const drawReplay=RaceRenderer.create($('replay-scene'),{birdFlight,DIVE_TIME,EAGLE_SHADOW,raftPose,catPose,predatorSetDownAt,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,obstaclePhase,FLAX_PAUSE,SAND_PAUSE,SAND_ROLLS,language:()=>lang});
 function render(){
  if(duel&&duel.turn>0&&Math.abs(elapsed-lastReplayDraw)>=.03){
   cachedGhosts=players.slice(0,duel.turn).map((p,i)=>{

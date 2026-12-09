@@ -15,6 +15,8 @@ const RaceSound=(()=>{
   // Two falling, slightly raspy calls at the start of the dive.
   dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
     [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
+  owlDive:[[410,0,.24,'sine',.22,255],[610,.008,.18,'triangle',.043,376],
+    [360,.29,.26,'sine',.16,218],[546,.30,.18,'triangle',.039,310]],
   catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
   splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
   waterPaddle:[[370,0,.086,'sine',.055,135],[670,.041,.046,'sine',.025,410]],
@@ -28,6 +30,7 @@ const RaceSound=(()=>{
  // Filtered noise adds texture without downloading samples.
  const textures={
   catAlert:[[0,.32,3300,.18],[.23,.16,2200,.13]],
+  flaxPull:[[0,.09,1900,.14],[.07,.11,1460,.11]],
   sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
   step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
   dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
@@ -87,7 +90,7 @@ const RaceSound=(()=>{
   }
   return {arm,setEnabled,play};
  }
- function transitions(before,p,waterCues=[]){
+ function transitions(before,p,waterCues=[],sandPause=0,flaxPause=0){
   if(before.finished===null&&p.finished!==null)return ['finish'];
   if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
   if(p.effect==='water'){
@@ -103,7 +106,15 @@ const RaceSound=(()=>{
   if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
   if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
   if(before.sandUntil==null&&p.sandUntil!=null)return ['sand'];
-  if(before.flaxUntil==null&&p.flaxUntil!=null)return ['nibble'];
+  if(sandPause>0&&p.sandUntil!=null&&p.sandUntil===before.sandUntil){
+   const turn=p.sandUntil-sandPause/2;
+   if(before.elapsed<turn&&p.elapsed>=turn)return ['sand'];
+  }
+  if(before.flaxUntil==null&&p.flaxUntil!=null)return [flaxPause>0?'flaxPull':'nibble'];
+  if(flaxPause>0&&p.flaxUntil!=null&&p.flaxUntil===before.flaxUntil){
+   const chew=p.flaxUntil-flaxPause*.40;
+   if(before.elapsed<chew&&p.elapsed>=chew)return ['nibble'];
+  }
   if(before.climb<0&&p.climb>=0)return ['climb'];
   if(before.wheel<0&&p.wheel>=0)return ['wheel'];
   if(before.bridge<0&&p.bridge>=0)return ['raft'];
@@ -118,7 +129,7 @@ const RaceSound=(()=>{
   }
   return [];
  }
- function snapshot(p){const {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
+ function snapshot(p){const {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
  return {create,transitions,snapshot};
 })();
 if(typeof module!=='undefined')module.exports=RaceSound;

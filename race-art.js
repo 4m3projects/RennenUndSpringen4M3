@@ -33,6 +33,15 @@ function paw(c,x,y,rot,p,far){
  path(c,shape.paw,far?p.shadow:p.toe,p.outline,1);
  if(!far)stroke(c,'#824e505e',.8,l=>{l.moveTo(6,1);l.quadraticCurveTo(8,-.4,8,-2);l.moveTo(3,2);l.lineTo(5,0);});c.restore();
 }
+function reachPaw(c,x,y,rot,p,far,reach){
+ if(reach>0){
+  const shoulder={x:far?12:11,y:far?-15:-20},jointX=(shoulder.x+x)*.5,jointY=y+6;
+  for(const [color,width] of [[p.outline,6.7],[far?p.shadow:p.gold,4.7]]){
+   stroke(c,color,width,t=>{t.moveTo(shoulder.x,shoulder.y);t.quadraticCurveTo(jointX,jointY,x,y);});
+  }
+ }
+ paw(c,x,y,rot,p,far);
+}
 function ear(c,x,y,r,p,far){
  c.save();c.translate(x,y);c.rotate(r);
  path(c,shape.ear,far?p.deep:p.gold,p.outline,1.8);
@@ -60,15 +69,18 @@ function face(c,p,kind,closed,gasp=false){
  else stroke(c,p.outline,1,t=>{t.moveTo(45,-27);t.lineTo(43,-24);t.quadraticCurveTo(40,-22,37,-24);});
  stroke(c,p.outline+'ad',.76,t=>{t.moveTo(40,-26);t.quadraticCurveTo(46,-26,53,-28);t.moveTo(40,-24);t.quadraticCurveTo(48,-23,54,-22);t.moveTo(39,-22);t.quadraticCurveTo(46,-21,50,-18);});
 }
-function fromAbove(c,p,phase,climb,blink,scramble=false){
+function fromAbove(c,p,phase,climb,blink,scramble=false,flax=null){
  const swing=Math.sin(phase)*(scramble?10:5);
  c.save();
  paw(c,-16+swing,-13,-.24,p,true);paw(c,-17-swing,13,.24,p,true);
- paw(c,11-swing,-13-climb*4,-.14,p,false);paw(c,11+swing,13+climb*4,.14,p,false);
+ const grab=flax?.lift||0, grip=flax?.grip||0;
+ paw(c,11-swing+18*grab,-13-climb*4+4*grip,-.14,p,false);
+ paw(c,11+swing+18*grab,13+climb*4-4*grip,.14,p,false);
  circle(c,-29,2,6,3,p.deep);
 
  path(c,shape.above,grad(c,-15,-24,0,23,[[0,p.lit],[.41,p.gold],[1,p.deep]]),p.outline,2);
  circle(c,-8,-12,16,5.5,p.cheek+'b3',-.04);
+ if(flax)c.translate(flax.chew,0);
  circle(c,22,-9,12,6,p.cheek,-.15);circle(c,22,9,12,6,p.cheek,.15);
  ear(c,9,-14,-.3,p,false);ear(c,11,14,2.98,p,false);
  for(const side of [-1,1]){
@@ -79,17 +91,19 @@ function fromAbove(c,p,phase,climb,blink,scramble=false){
  circle(c,43,0,3.4,3.2,'#694340');circle(c,44,-.9,1,.65,'#f4af9d');
  c.restore();
 }
-function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null}){
+function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=null,flaxPhase=null,sandPhase=null,sandRolls=2}){
  const style=palette[p.fur]||palette.Flocke,m=p.motion||0,step=p.step||0;
+ const flax=Number.isFinite(flaxPhase)&&typeof RaceFlaxArt!=='undefined'?RaceFlaxArt.pose(flaxPhase,view,reduced):null;
  const climbing=p.climb>=0,dropping=p.drop>=0,carried=reaction==='carry',swimmer=reaction==='paddle',
-  scrambling=!reduced&&!!reaction,land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried;
+  scrambling=!reduced&&!!reaction,land=p.land||0,run=p.moving&&!climbing&&!dropping&&!carried&&!flax;
  const beat=scrambling?p.effectTime*(carried?31:swimmer?37:22):step;
  const swing=scrambling?Math.sin(beat)*(swimmer?14:11):run&&!reduced?Math.sin(step)*8:0;
  const hop=run&&!reduced?Math.cos(step*2)*2.1:0;
  const kick=scrambling?Math.cos(beat+.35)*5:0;
- const rolling=p.sandUntil!=null||!!p.ghostRolling;
- const roll=rolling&&!reduced?(p.sandUntil!=null?clamp(1-(p.sandUntil-p.elapsed)/1.1,0,1)*2*Math.PI:p.elapsed*6):0;
- const nibble=!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0;
+ const rolling=sandPhase!=null||!!p.ghostRolling;
+ const lap=sandPhase==null?0:clamp(sandPhase,0,1)*sandRolls;
+ const local=lap%1,roll=rolling&&!reduced?(sandPhase==null?p.elapsed*6:(Math.floor(lap)+local*local*(3-2*local))*2*Math.PI):0;
+ const nibble=flax?.chew??(!reduced&&(p.flaxUntil!=null||p.ghostNibble)?Math.sin(p.elapsed*24):0);
  const blink=!run&&p.elapsed%3.8>3.64;
  // Detached shadows stay on the ground during the hop and soften with height.
  const height=Math.max(0,groundY-y);
@@ -97,19 +111,25 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(dropping&&land===0&&!reduced&&p.safe&&m>.37)circle(c,x-14*s,y+2,2.1*s,1.4*s,'#f4d28d88');
  c.save();c.translate(x,y+(view==='top'?0:hop));c.scale(s,s);if(p.face<0)c.scale(-1,1);
  if(view==='top'){
-  c.translate(nibble*1.6,-2);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.17);c.scale(1,.74+.26*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
+  c.translate(0,-2+(flax?.shift||0));if(flax)c.scale(flax.stretch,1);else c.translate(nibble*1.6,0);if(rolling&&!reduced){c.rotate(Math.sin(roll)*.20);c.scale(1,.38+.62*Math.abs(Math.cos(roll)));}if(climbing)c.rotate(-.08*Math.sin(m*Math.PI));
   if(scrambling)c.rotate(Math.sin(beat*.52)*.13);
-  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling);c.restore();return;
+  fromAbove(c,style,scrambling?beat:reduced||!run?0:step,climbing||reaction==='climb'?1:0,blink,scrambling,flax);c.restore();return;
  }
  const rot=carried?.21+(scrambling?Math.sin(beat*.63)*.22:0):swimmer?(scrambling?Math.sin(beat*.61)*.12:0):reaction==='climb'?-.43+(scrambling?swing*.009:0):climbing?-.9*Math.pow(Math.sin(Math.PI*m),.7):dropping?(p.safe?.48:.93)*Math.sin(Math.PI*m):0;
  if(!reduced||climbing||dropping||reaction)c.rotate(rot);
- if(rolling&&!reduced){c.translate(0,-24);c.rotate(roll);c.translate(0,24);}
+ if(rolling&&!reduced){c.translate(0,-24-Math.abs(Math.sin(roll))*15);c.rotate(roll);c.translate(0,24);}
  if(land&&!reduced){const q=land/.23;c.scale(1+q*.17,1-q*.22);}
  if(climbing&&!reduced){c.translate(4*Math.sin(m*Math.PI),-4*Math.sin(m*Math.PI));}
  if(dropping&&p.safe)c.scale(1.04,.94);
+ if(flax){
+  const origin=RaceFlaxArt.leanOrigin;
+  c.translate(origin.x,origin.y);c.rotate(flax.angle);c.translate(-origin.x,-origin.y);
+ }
  if(view==='3d'){c.transform(.96,-.065,.08,.98,0,0);}
  const reach=reaction==='climb'?12+kick:climbing?14*Math.sin(Math.PI*m):0;
- paw(c,-20+swing,-3+kick,swing*.04,style,true);paw(c,14-swing+reach,-4-reach-kick,0.04,style,true);
+ const fore=flax?.lift||0,grip=flax?.grip||0;
+ paw(c,-20+swing,-3+kick,swing*.04,style,true);
+ reachPaw(c,14-swing+reach+fore*17+grip*6,-4-reach-kick-fore*6,.04-fore*.41,style,true,fore);
  circle(c,-33,-12,6.4,4.5,style.deep,-.72);
  path(c,shape.body,grad(c,-24,-45,-6,-5,[[0,style.lit],[.32,style.gold],[.78,style.back],[1,style.deep]]),style.outline,2);
  path(c,shape.belly,style.field?'#302019':grad(c,-12,-25,-7,-4,[[0,style.cheek],[1,style.shadow]]));
@@ -118,9 +138,10 @@ function draw(c,{x,y,groundY=y,scale:s=1,p,view='side',reduced=false,reaction=nu
  if(p.fur==='Pünktchen')stroke(c,'#494353',3.3,l=>{l.moveTo(-31,-36);l.quadraticCurveTo(-16,-45,1,-42);});
  for(const [a,b] of [[-25,-32],[-28,-27],[-14,-36],[-16,-30],[-24,-12]])stroke(c,'#fff4d85b',.85,l=>{l.moveTo(a,b);l.quadraticCurveTo(a+3,b-1.6,a+6,b-.7);});
  paw(c,-18-swing,-1-kick,-swing*.055,style,false);
- paw(c,13+swing+reach,-1-reach+kick,-.02-swing*.047,style,false);
+ reachPaw(c,13+swing+reach+fore*18+grip*8,-1-reach+kick-fore*5,-.02-swing*.047-fore*.43,style,false,fore);
  c.save();if(climbing)c.rotate(.10);if(run)c.translate(.08*swing,.55*hop);
- if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
+ if(flax)c.translate(nibble*.7,nibble*1.35);
+ else if(nibble){c.translate(nibble*2,Math.abs(nibble)*1.5);c.rotate(nibble*.04);}
  face(c,style,p.fur,blink,swimmer);c.restore();
  if(view==='3d'){circle(c,-14,-36,12,2.4,'#ffe9ba55',-.25);}
  c.restore();
