@@ -231,6 +231,8 @@ body:has(#game[data-race-focus]:not([hidden])) > :is(.bar,.game-dock){display:no
 .ration-status:empty{display:none}
 .care-gate{border:1px solid var(--accent);border-radius:11px;padding:8px 10px;margin-bottom:8px;background:var(--tile);font-size:.92rem}
 .care-gate p{margin:4px 0}
+.care-weigh-now{margin-top:5px;min-height:44px}
+#house-reading-result:focus,#care-reason:focus{outline:none}
 #andy-after{width:min(100%,30rem);display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #cfe5cc79;border-radius:10px;background:#1a3b33;font-size:.81rem;line-height:1.25;color:#effbf0}
 #andy-after img{border-radius:6px;flex:none}
 #andy-after p{margin:0}
