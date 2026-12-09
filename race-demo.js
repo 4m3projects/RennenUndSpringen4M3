@@ -8,6 +8,7 @@ const RaceDemo = (() => {
   bird:['Der Schatten kommt näher. Ohne Versteck bringt der Adler den Hamster zurück zum Start.','The shadow approaches. Without shelter, the eagle can take the hamster back to the start.'],
   owl:['Die Eule bringt den Hamster sicher zur Startlinie zurück.','The owl takes the hamster safely back to the starting line.'],
   returningBird:['Auch auf dem Rückflug kann dich der Adler zum Start zurückbringen.','The eagle can take an exposed hamster back to the start even on its return pass.'],
+  butterflies:['Der Hamster bleibt stehen und schaut den Faltern nach. Der Tunnel führt darunter durch.','The hamster stops to admire the butterflies. The tunnel goes underneath.'],
   wheel:['Ins Laufrad steigen und den Ring durch Laufen füllen.','Enter the wheel and run to fill its ring.'],
   bridge:['Am Ufer warten und bei grünem Pfeil aufs Floß steigen.','Wait on the bank, then board the raft on the green arrow.'],
   flax:['Der Hamster richtet sich auf und zieht den Flachshalm zum Knabbern herunter.','The hamster stands up and pulls the flax stalk down to nibble the seeds.'],
@@ -44,6 +45,7 @@ const RaceDemo = (() => {
    }
    input=()=>({});
   }
+  if(key==='butterflies'){level=15;seconds=4.2;track.tunnels=[[198,390]];track.butterflyMeadow=265;}
   if(key==='wheel'){
    level=3;seconds=3.5;track.wheels=[226];
    input=i=>({right:true,up:true,pulseLeft:i%18===0,pulseRight:i%18===9});

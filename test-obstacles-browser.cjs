@@ -8,7 +8,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
  const options=process.env.HAMSTER_CHROME?{executablePath:process.env.HAMSTER_CHROME,args:['--no-sandbox']}:{};
  const browser=await chromium.launch(options);
  try{
-  for(const [kind,level,view,offline] of [['sand',7,'side',true],['flax',6,'3d',false],['falter',4,'3d',false],['falter',4,'top',true],['bypass',4,'side',false],['owl',9,'side',false],['owl',9,'top',true],['owl',14,'3d',false]]){
+  for(const [kind,level,view,offline] of [['sand',7,'side',true],['flax',6,'3d',false],['falter',15,'3d',false],['falter',15,'top',true],['bypass',15,'side',false],['owl',9,'side',false],['owl',9,'top',true],['owl',14,'3d',false]]){
    const context=await browser.newContext({...devices['Pixel 7'],...(view==='3d'?{viewport:{width:1024,height:690},isMobile:false,hasTouch:false}:{})});
    const p=racer('Flocke'),track=courseTrack(level,'short');
    if(kind==='sand')p.x=track.sand-16;
@@ -92,7 +92,7 @@ const origin=process.env.HAMSTER_TEST_URL||'http://127.0.0.1:8942';
     assert.ok(await page.evaluate(()=>window.__sceneCues.moth));
    }
    assert.deepEqual(errors,[]);
-   console.log(kind+' level '+(level+1)+' '+view+(offline?' offline':'')+': animation and sequence verified');
+   console.log(kind+' level '+(require('./race-course-order.js').rank(level)+1)+' '+view+(offline?' offline':'')+': animation and sequence verified');
    await context.close();
   }
  }finally{await browser.close();}

@@ -16,7 +16,7 @@
  if(lang==='en')$('watch-privacy').href='https://4m3projects.github.io/en/projects/games/game4m3-privacy/';
  join.textContent=t('Jetzt zuschauen','Watch now');stop.textContent=t('Zuschauen beenden','Stop watching');
  function valid(s,info){
-  return s?.v===1&&(s.round===undefined||int(s.round,1,Number.MAX_SAFE_INTEGER)&&int(s.level,0,14))&&int(s.finish,1,10000)&&Array.isArray(s.runners)&&s.runners.length===info.players&&
+  return s?.v===1&&(s.round===undefined||int(s.round,1,Number.MAX_SAFE_INTEGER)&&HamsterCourseOrder.valid(s.level))&&int(s.finish,1,10000)&&Array.isArray(s.runners)&&s.runners.length===info.players&&
     s.runners.every(a=>Array.isArray(a)&&a.length===4&&int(a[0],0,10000)&&
     (a[1]===null?a[2]===null&&a[3]===null:
      ['out','finished'].includes(a[1])&&int(a[2],0,1200000)&&(a[3]===null||int(a[3],0,255))));
@@ -45,7 +45,7 @@
   }
   rows.replaceChildren(...items);rows.hidden=false;
   const label=terminal?t('Endstand','Final results'):t('Zwischenstand · leicht verzögert','Positions · slight delay');
-  status.textContent=s.round===undefined?label:label+' · '+t('Runde','Round')+' '+s.round+' · Level '+(s.level+1);
+  status.textContent=s.round===undefined?label:label+' · '+t('Runde','Round')+' '+s.round+' · Level '+(HamsterCourseOrder.rank(s.level)+1);
  }
  const invite=S?.parseInvite(game,location.hash);
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);

@@ -1,7 +1,8 @@
 'use strict';
+const CourseOrder=typeof module!=='undefined'?require('./race-course-order.js'):HamsterCourseOrder;
 const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:188},{finish:1720,ledges:[[240,326,52],[715,812,60],[1390,1485,70]],tunnels:[[410,675],[990,1310]],speed:188},{finish:2440, ledges:[[225,315,54],[715,801,78],[1025,1120,56],[1600,1700,74],[2100,2210,64]], tunnels:[[425,690],[1260,1570],[1815,2070]], speed:188,birds:[[1330,1475],[1880,2020]],hides:[1315,1430,1860,1950]},
  {finish:1920,ledges:[[211,300,53],[875,955,69],[1570,1670,61]],wheels:[489,1270],tunnels:[[1005,1180]],speed:188},
- {finish:2230,butterflyMeadow:1511,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
+ {finish:2230,ledges:[[191,282,57],[744,830,67],[1774,1860,62]],bridges:[[397,575],[1140,1330],[1938,2108]],tunnels:[[1402,1640]],speed:188},
  {finish:2730,ledges:[[213,301,59],[1110,1192,73],[1750,1830,67],[2390,2491,77]],wheels:[434,2027],bridges:[[836,1007],[1490,1680]],tunnels:[[559,795],[1245,1450],[2142,2345]],birds:[[626,753,'return'],[2200,2310,'relay']],hides:[605,714,2178,2260],speed:188},
  {finish:2380,ledges:[[210,292,59],[694,788,75],[1270,1360,66],[2104,2211,79]],tunnels:[[347,634],[850,1170],[1510,1810]],wheels:[1946],flax:480,speed:188},
  {finish:2480,ledges:[[189,284,64],[958,1058,72],[1830,1925,69]],bridges:[[376,540],[1194,1390],[2120,2310]],wheels:[722,1566],sand:873,tunnels:[[1430,1520]],speed:188},
@@ -11,7 +12,8 @@ const TRACKS=[{finish:1120,ledges:[[290,370,52],[725,823,61]],tunnels:[],speed:1
  {finish:3580,ledges:[[216,326,68],[1149,1261,83],[2160,2270,74],[3186,3300,86]],wheels:[451,1630,2760],bridges:[[899,1081],[1850,2040],[2937,3127]],tunnels:[[573,852],[1320,1570],[2340,2675]],birds:[[650,794,'return'],[1400,1520,'sweep'],[2470,2600,'sweep']],extraBirds:[[1743,1815,'relay'],[2230,2310,'return']],hides:[680,1425,1764,2498],sand:392,speed:188},
  {finish:2380,speed:188,ledges:[[210,302,56],[1050,1140,60],[1930,2035,63]],tunnels:[[616,920],[1430,1680]],cats:[[650,855,678]],hides:[678],flax:1560,wheels:[1780]},
  {finish:3130,speed:188,ledges:[[215,305,60],[1290,1390,70],[2810,2920,77]],tunnels:[[870,1190],[2490,2720],[1870,2175]],wheels:[500,2280],bridges:[[1510,1695]],cats:[[900,1130,928],[1900,2130,1932]],hides:[928,1932],sand:738},
- {finish:3720,night:true,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175}
+ {finish:3720,night:true,speed:188,ledges:[[225,330,64],[1540,1650,72],[3250,3360,84]],tunnels:[[636,950],[1850,2100],[2480,2830],[450,605]],wheels:[2290],bridges:[[1080,1270],[2940,3125]],cats:[[670,893,700],[2520,2790,2555]],birds:[[1790,1935,'return'],[3446,3565,'relay']],hides:[700,1780,1810,2555,3475],flax:540,sand:3175},
+ {finish:1630,speed:188,ledges:[[242,319,53],[1150,1234,56]],tunnels:[[539,923]],butterflyMeadow:705}
 ];
 const LENGTHS=Object.freeze({short:0,regular:1,long:2,veryLong:4});
 const lengthFor=value=>Object.hasOwn(LENGTHS,value)?value:'short';
@@ -23,7 +25,7 @@ const EXTENSIONS=[
  {span:1050,ledges:[[150,240,62],[825,907,73]],bridges:[[357,535]],tunnels:[[586,783]]},
  {span:1320,ledges:[[143,242,65],[1104,1193,72]],wheels:[379],bridges:[[849,1033]],tunnels:[[515,768]],birds:[[570,705]],hides:[551,700]}
 ];
-const extraStyles=[0,1,2,3,4,5,3,4,2,5,4,5,3,4,5];
+const extraStyles=[0,1,2,3,4,5,3,4,2,5,4,5,3,4,5,1];
 const permutations=[0,24,-14,12];
 const layoutCache=new Map;
 function addPatrolCover(track){
@@ -99,10 +101,10 @@ function raftPose(sec,k,a,b){
 }
 function atGate(x,g){return Math.abs(x-(g-WALL_DISTANCE))<.055;}
 const TARGETS=Object.freeze({
- easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82,40,55,69]),
- normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67,32,46,57]),
- hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58,26,38,47]),
- extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49,22,32,39])
+ easy:Object.freeze([15,23,33,38,48,54,49,61,55,64,69,82,40,55,69,23]),
+ normal:Object.freeze([12,18,27,29,40,44,38,49,44,52,55,67,32,46,57,18]),
+ hard:Object.freeze([10.5,15.5,23,24,34,37,32,41,37,44,47,58,26,38,47,15]),
+ extreme:Object.freeze([9.6,14,21.2,21.8,29,32,27,35,31,37,40,49,22,32,39,13.2])
 });
 const difficultyFor=value=>Object.hasOwn(TARGETS,value)?value:'normal';
 const profileKey=name=>name.trim().normalize('NFKC').toLowerCase();
@@ -114,7 +116,7 @@ const HAMSTERS={
 };
 const HAMSTER_UNLOCKS=Object.freeze({Flocke:0,'Pünktchen':3,Kiesel:6,'Ähre':9});
 const OLD_HAMSTER_ORDER=Object.freeze(['Flocke','Pünktchen','Kiesel','Ähre']);
-const unlockedHamsters=(level,prior=[])=>Object.keys(HAMSTER_UNLOCKS).filter(name=>level>=HAMSTER_UNLOCKS[name]||prior.includes(name));
+const unlockedHamsters=(level,prior=[])=>Object.keys(HAMSTER_UNLOCKS).filter(name=>CourseOrder.atMost(HAMSTER_UNLOCKS[name],level)||prior.includes(name));
 function preserveOldRoster(profile){
  const earned=OLD_HAMSTER_ORDER.filter((name,index)=>profile.unlocked>=index&&profile.unlocked<HAMSTER_UNLOCKS[name]);
  return earned.length?{...profile,priorHamsters:earned}:profile;
@@ -153,7 +155,7 @@ function applyFinish(previous,seconds,level,difficulty,courseLength){
  const prior=times[level],time=hundredths(seconds)/100;
  if(prior==null||time<prior)times[level]=time;
  next.best[key]=times;
- if(meetsTarget(seconds,level,difficulty,courseLength))next.unlocked=Math.min(TRACKS.length-1,Math.max(next.unlocked,level+1));
+ if(meetsTarget(seconds,level,difficulty,courseLength))next.unlocked=CourseOrder.max(next.unlocked,CourseOrder.next(level)??level);
  return next;
 }
 
@@ -188,8 +190,8 @@ function validResume(a){
   if(p.catCover>=0&&(!p.hidden||!Number.isFinite(p.catHideUntil)))return null;
   if(p.catTurn!=null&&(!index(p.catTurn.zone,track.cats?.length||0)||p.catTurn.zone<0||!Number.isFinite(p.catTurn.at)||!Number.isFinite(p.catTurn.x)))return null;
   if(p.catPassed!=null&&(!Array.isArray(p.catPassed)||p.catPassed.length>(track.cats?.length||0)||!p.catPassed.every(k=>k>=0&&index(k,track.cats.length))))return null;
-  if(p.butterflyUntil!=null&&(!Number.isFinite(track.butterflyMeadow)||p.butterflySeen!==true||!Number.isFinite(p.butterflyUntil)||!between(p.butterflyUntil,p.elapsed,p.elapsed+BUTTERFLY_PAUSE+1e-8)))return null;
-  if(p.butterflySeen!=null&&(!Number.isFinite(track.butterflyMeadow)||p.butterflySeen!==true))return null;
+  if(p.butterflyUntil!=null&&((a.level!==4&&!Number.isFinite(track.butterflyMeadow))||p.butterflySeen!==true||!Number.isFinite(p.butterflyUntil)||!between(p.butterflyUntil,p.elapsed,p.elapsed+BUTTERFLY_PAUSE+1e-8)))return null;
+  if(p.butterflySeen!=null&&((a.level!==4&&!Number.isFinite(track.butterflyMeadow))||p.butterflySeen!==true))return null;
   if(p.flaxUntil!=null&&(!Number.isFinite(track.flax)||!Number.isFinite(p.flaxUntil)||!between(p.flaxUntil,p.elapsed,p.elapsed+FLAX_PAUSE+1e-8)))return null;
   if(p.sandUntil!=null&&(!Number.isFinite(track.sand)||!Number.isFinite(p.sandUntil)||!between(p.sandUntil,p.elapsed,p.elapsed+SAND_PAUSE+1e-8)))return null;
   if(p.sandQuote!=null&&(!Number.isInteger(p.sandQuote)||p.sandQuote<0||p.sandQuote>=SAND_SAYINGS))return null;
@@ -234,6 +236,7 @@ function restoreRacePoints(value,track){
 function restoreRacer(p){
  const copy={...racer(p.name,p.cpu,p.fur),...p,fur:skinFor(p.fur)};
  copy.rewards=restoreRacePoints(p.rewards,TRACK);
+ if(!Number.isFinite(TRACK.butterflyMeadow)){delete copy.butterflySeen;delete copy.butterflyUntil;}
  if(p.name===p.fur)copy.name=migrateName(p.name);
  // Legacy saves have height but no animation phase. Continue from that height.
  if(!Number.isFinite(p.motion)){
@@ -782,7 +785,7 @@ const words={
  course4:['Laufradgarten','Wheel garden'],course5:['Bachwiese','Brook meadow'],course6:['Abenteuerpfad','Adventure trail'],
  course7:['Heckenlabyrinth','Hedge maze'],course8:['Wasserrad','Water wheel'],course9:['Pilzwald','Mushroom forest'],
  course10:['Mondgarten','Moon garden'],course11:['Steg-Slalom','Footbridge slalom'],course12:['Hamster-Rallye','Hamster rally'],
- course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],
+ course13:['Katzenwinkel','Cat corner'],course14:['Kräutergarten','Herb garden'],course15:['Nacht der Pfoten','Night of paws'],course16:['Schmetterlingswiese','Butterfly meadow'],
 
  flaxReaching:['Streckt sich nach den Flachssamen …','Reaching for the flax seeds …'],
  flaxPulling:['Zieht den Flachshalm herunter …','Pulling the flax stalk down …'],
@@ -835,7 +838,7 @@ const keys={ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDo
 const names={left:'←',right:'→',up:'↑',down:'↓'};
 const colors=['#bb591c','#606e97'];
 const t=k=>words[k]?.[lang==='en'?1:0]||k;
-const courseLabel=i=>(i+1)+' · '+t('course'+(i+1));
+const courseLabel=i=>(CourseOrder.rank(i)+1)+' · '+t('course'+(i+1));
 const el=(tag,txt,cls)=>{let n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n};
 const identity=profileKey;
 function migrateDefaultProfiles(){
@@ -1023,7 +1026,7 @@ function profileData(owner){
   if(old.length){
    const merged=emptyProgress();
    for(const e of old){
-    merged.unlocked=Math.max(e.unlocked,merged.unlocked);
+    merged.unlocked=CourseOrder.max(e.unlocked,merged.unlocked);
     if(e.priorHamsters?.length)merged.priorHamsters=[...new Set([...(merged.priorHamsters||[]),...e.priorHamsters])];
     for(const [key,values] of Object.entries(e.best))for(const [i,time] of values.entries())if(time!=null){
      if(!merged.best[key])merged.best[key]=[];
@@ -1106,12 +1109,12 @@ function setupProgress(){
  const one=$('name1').value.trim()||$('hamster').value, owner=setupProfile(0), personal=profileData(owner),points=RaceCare.balance(houseEntry(owner));
  const limit=personal.unlocked;
  const existing=Number($('course').value);$('course').replaceChildren();
- for(let i=0;i<TRACKS.length;i++){
-  const o=el('option',courseLabel(i)+(i>limit?' 🔒':''));
-  o.value=i;o.disabled=i>limit;$('course').append(o);
+ for(const i of CourseOrder.ids){
+  const locked=!CourseOrder.atMost(i,limit),o=el('option',courseLabel(i)+(locked?' 🔒':''));
+  o.value=i;o.disabled=locked;$('course').append(o);
  }
- $('course').value=existing<=limit?existing:0;
- $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===TRACKS.length-1?t('allOpen'):t('unlockTime'));
+ $('course').value=CourseOrder.atMost(existing,limit)?existing:0;
+ $('progress-note').textContent=one+': '+points+' '+t('tokens')+'. '+(personal.unlocked===CourseOrder.last?t('allOpen'):t('unlockTime'));
  $('second-name').hidden=$('mode').value!=='duo';$('second-hamster').hidden=true;$('duel-count-label').hidden=$('mode').value!=='duo';$('extra-racers').hidden=$('mode').value!=='duo';updateSetupTarget();updateCareNote();
 }
 const fmt=v=>(hundredths(v)/100).toFixed(2).replace('.',lang==='de'?',':'.')+' s';
@@ -1327,7 +1330,7 @@ function start(resume,restart=false){
  $('reset-note').hidden=true;
  courseLength=lengthFor(resume?resume.courseLength:$('course-length').value);
  level=resume?.level??Number($('course').value);
- if(!TRACKS[level]||(!resume&&level>profileData(setupProfile(0)).unlocked))level=0;
+ if(!TRACKS[level]||(!resume&&!CourseOrder.atMost(level,profileData(setupProfile(0)).unlocked)))level=0;
  TRACK=courseTrack(level,courseLength);
  players=candidate;elapsed=resume?.elapsed||0;duel=useDuel(resume,restart);
  replayIndex=0;lastReplayDraw=-1;racePlace=0;
@@ -1469,7 +1472,7 @@ function refresh(){
   const h=read('history',[]);write('history',[{mode,level,difficulty,courseLength,players:players.map(({name,finished,caught,failure})=>({name,finished,caught,failure}))},...h].slice(0,20));clearInputs();
  }
  if(done){
-  $('next-course').hidden=level>=TRACKS.length-1||!humans.some(p=>profileData(runnerProfile(p,players.indexOf(p))).unlocked>level);
+  $('next-course').hidden=!humans.some(p=>CourseOrder.atMost(CourseOrder.next(level),profileData(runnerProfile(p,players.indexOf(p))).unlocked));
   const result=humans.map(p=>{
    const note=p.caught?t(failureKey(p)):meetsTarget(p.finished,level,difficulty,courseLength)?t('goalHit'):t('goalMiss');
    const extra=(p.flaxEaten?' · '+t('flaxAte'):'')+(p.sandBathed?' · '+t('sandSpent'):'');
@@ -1646,8 +1649,9 @@ function leaveRace(){
 }
 $('next-course').onclick=()=>{
  if(mode==='online'){online.chooseCourse();return;}
- if(!$('next-course').hidden&&level+1<TRACKS.length&&players.some((p,i)=>!p.cpu&&profileData(runnerProfile(p,i)).unlocked>level)){
-  $('course').value=level+1;raceAgain(level+1);
+ const next=CourseOrder.next(level);
+ if(!$('next-course').hidden&&players.some((p,i)=>!p.cpu&&CourseOrder.atMost(next,profileData(runnerProfile(p,i)).unlocked))){
+  $('course').value=next;raceAgain(next);
  }
 };
 document.querySelectorAll('[data-race-views] button[data-view]').forEach(b=>{b.type='button';b.onclick=()=>{view=b.dataset.view;write('view',view);viewButtons();lastReplayDraw=-1;if(players.length)render();};});
@@ -1868,7 +1872,7 @@ function renderDialog(k){
   card.append(title,el('small',t('tokens')+': '+RaceCare.balance(h),'house-points'));
   if(houseNotice){const notice=el('p',houseNotice);notice.setAttribute('role','status');card.append(notice);}
   if(retired)card.append(el('p',fur+' '+t('retireStory')));
-  else if(!available)card.append(el('p',t('hamsterLevel')+' '+courseLabel(HAMSTER_UNLOCKS[fur]-1)));
+  else if(!available)card.append(el('p',t('hamsterLevel')+' '+courseLabel(CourseOrder.ids[CourseOrder.rank(HAMSTER_UNLOCKS[fur])-1])));
   else{
    const strength=el('label',t('energy')+' · '+state.energy+' %','house-meter'),meter=el('meter');
    meter.min=0;meter.max=100;meter.low=40;meter.high=72;meter.optimum=100;meter.value=state.energy;strength.append(meter);card.append(strength);
@@ -1969,7 +1973,7 @@ function renderDialog(k){
   p(t('helpText'));p(t('keys'));p(t('newTracksHelp'));p(t('goalHelp'));p(t('pointsGuide'));p(t('lengthHelp'));p(t('idealHelp'));
   const list=el('ul');
   const size=players.length?courseLength:lengthFor($('course-length').value);
-  TRACKS.forEach((_,i)=>{const label=idealLabel(i,size,players[0]?.fur||$('hamster').value);if(label)list.append(el('li',courseLabel(i)+' · '+t(size)+' · '+label));});
+  CourseOrder.ids.forEach(i=>{const label=idealLabel(i,size,players[0]?.fur||$('hamster').value);if(label)list.append(el('li',courseLabel(i)+' · '+t(size)+' · '+label));});
   m.append(list);
  }
  if(k==='settings'){
@@ -2085,6 +2089,7 @@ const online=typeof HamsterOnlineUI==='undefined'?null:HamsterOnlineUI.create({
  active:()=>mode==='online'&&players.length>0,format:fmt,
  start(room,person,look,snapshot){
   mode='online';duel=null;level=room.config.level;difficulty=room.config.difficulty;courseLength=room.config.length;TRACK=courseTrack(level,courseLength);
+  if(level===4&&!room.meadowEdition)TRACK={...TRACK,butterflyMeadow:1511};
   const p=snapshot?.p&&Number.isFinite(snapshot.p.x)&&snapshot.p.x>=0&&snapshot.p.x<=TRACK.finish&&Number.isFinite(snapshot.p.elapsed)?restoreRacer(snapshot.p):racer(person.name,false,'Flocke');
   p.fur='Flocke';p.raceFit=1;p.name=person.name;p.figure=person.figure;p.onlineLook=look;
   if(room.localResult){

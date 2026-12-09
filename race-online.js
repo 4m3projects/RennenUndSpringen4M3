@@ -11,7 +11,7 @@
  * race.create(seats, config, selectedProfile), race.invitationLink(gamePage),
  * race.join(roomProfiles.parseInvite(fragment), selectedProfile).
  * Profiles are local to the session and displayed through snapshot().profiles.
- * config = {level:0..14, length: 'short'|'regular'|'long'|'veryLong',
+ * config = {level:0..15, length: 'short'|'regular'|'long'|'veryLong',
  * difficulty:'easy'|'normal'|'hard'|'extreme'}; clock is epoch milliseconds. Receive confirmation before host deletion.
  * race.progress({elapsedMs,x,y,pose}) samples the local runner (never inputs).
  * race.result(elapsedMs, 'finished'|'out') submits a single terminal result.
@@ -24,11 +24,11 @@
  */
 'use strict';
 (function (root, factory) {
- const api = factory();
+ const api = factory(typeof module==='object'&&module.exports?require('./race-course-order.js'):HamsterCourseOrder);
  if (typeof module === 'object' && module.exports) module.exports = api;
  else root.HamsterRaceOnline = api;
-})(typeof globalThis === 'object' ? globalThis : this, function () {
- const VERSION = 1, LEVEL_COUNT = 15, WIRE = 'h1:', POLL_MS = 2200, IDLE_MS = 6000, PROGRESS_MS = 4500;
+})(typeof globalThis === 'object' ? globalThis : this, function (courses) {
+ const VERSION = 1, LEVEL_COUNT = courses.ids.length, WIRE = 'h1:', POLL_MS = 2200, IDLE_MS = 6000, PROGRESS_MS = 4500;
  const START_DELAY = 10000, MAX_ELAPSED = 20 * 60 * 1000;
  const LENGTHS = ['short','regular','long','veryLong'], DIFFICULTIES = ['easy','normal','hard','extreme'];
  const POSES = ['run','climb','drop','tunnel','hide','wheel','raft'];
@@ -108,7 +108,7 @@
  };
  function initial(seats=0, config=null) {
   return {version:VERSION, seats, config, ready:[], readyQueued:false, receipts:[], receiptQueued:false,
-   round:1, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
+   round:1, meadowEdition:false, multi:[], multiQueued:false, courseLimits:{}, limitQueued:false, levelLimit:null, departed:[], departing:false, departQueued:false, startAt:0, earlyLocked:false, localResult:null, resultQueued:false, runners:{}, ownProgress:null, watchThrough:0, watchSecret:""};
  }
  function restore(s, localSeat, roomProfiles) {
   if (s?.version !== VERSION) throw Error('race_saved_state_invalid');
@@ -123,7 +123,7 @@
    d.profileLobby=lobby;
   }
   d.ready=Array.isArray(s.ready)?[...new Set(s.ready.filter(n=>seat(n)&&n<=d.seats&&n!==1))]:[];
-  d.readyQueued=s.readyQueued===true;
+  d.readyQueued=s.readyQueued===true;d.meadowEdition=s.meadowEdition===true;
   d.round=int(s.round,1,Number.MAX_SAFE_INTEGER)?s.round:1;
   const draft=s.roundDraft;
   if(localSeat===1&&draft?.round===d.round+1&&int(draft.round,2,Number.MAX_SAFE_INTEGER)&&time(draft.startAt)&&validConfig(draft.config))
@@ -159,13 +159,14 @@
   }
   return d;
  }
- function createController(client,{now=Date.now,roomProfiles=null,direct=null,courseLimit=()=>LEVEL_COUNT-1}={}) {
+ function createController(client,{now=Date.now,roomProfiles=null,direct=null,courseLimit=()=>courses.last}={}) {
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
   const session=()=>client.getSession();
   const localCourseLimit=()=>{const limit=courseLimit();return int(limit,0,LEVEL_COUNT-1)?limit:0;};
-  const ownCourseLimit=()=>Math.min(state?.levelLimit??LEVEL_COUNT-1,localCourseLimit());
+  const ownCourseLimit=()=>courses.min(state?.levelLimit??courses.last,localCourseLimit());
+  const allowed=(level,cap)=>courses.atMost(level,cap)&&(level!==courses.meadow||state?.meadowEdition===true);
   // A v56 (or unannounced) seat does not prove access above the first level.
-  const commonCourseLimit=()=>Math.min(ownCourseLimit(),...Array.from({length:Math.max(0,(state?.seats??1)-1)},(_,i)=>state.courseLimits[i+2]??0));
+  const commonCourseLimit=()=>courses.min(ownCourseLimit(),...Array.from({length:Math.max(0,(state?.seats??1)-1)},(_,i)=>state.courseLimits[i+2]??0));
   const prepareDirect=s=>{
    if(direct&&state?.profileLobby)direct.prepare({gameId:state.round===1?s.gameId:s.gameId+':'+state.round,seat:s.playerId,seats:state.seats,ready:s.ready&&s.joined===2,secret:state.profileLobby.roomKey});
   };
@@ -197,7 +198,7 @@
   }
   function resetMotion(){latest=null;progressAt=0;direct?.reset();}
   function rosterReady(s){
-   if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt||state.config.level>commonCourseLimit())return false;
+   if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt||!allowed(state.config.level,commonCourseLimit()))return false;
    for(let i=2;i<=state.seats;i++){
     if(!state.ready.includes(i)||state.profileLobby&&!Object.hasOwn(state.profileLobby.peers,i))return false;
    }
@@ -245,8 +246,8 @@
     readyGuests:state?.ready.length??0, seats:state?.seats??0, startAt:state?.startAt??0,
     phase:!active?'closed':state.startAt?(t<state.startAt?'countdown':state.localResult?'result':'race'):'lobby',
     canStart:canStart(s), canWatch:s?.playerId===1&&!!s.watchKey, earlyAvailable:!!(s?.watchKey&&!s.ready&&!state?.earlyLocked), earlyLocked:!!state?.earlyLocked, allResults:allResults(), canFinish:canFinish(s), round:state?.round??1,
-    courseLimit:s?.playerId===1?commonCourseLimit():ownCourseLimit(), courseLocked:!!(s?.playerId===1&&s.ready&&!state.startAt&&state.ready.length===state.seats-1&&state.config.level>commonCourseLimit()),
-    canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
+    courseLimit:s?.playerId===1?commonCourseLimit():ownCourseLimit(), courseLocked:!!(s?.playerId===1&&s.ready&&!state.startAt&&state.ready.length===state.seats-1&&!allowed(state.config.level,commonCourseLimit())),
+    meadowEdition:state?.meadowEdition===true, canRepeat:canFinish(s)&&supportsRounds(), startPending:!!state?.roundDraft, somebodyLeft:!!state?.departed.length, closeAfterResults:!!(s?.playerId===1&&canFinish(s)&&!supportsRounds()),
     departing:!!state?.departing, departureSent:!!(s&&state.departQueued&&state.receiptQueued&&!s.pending&&!s.ackPending), receiptSent:!!s&&state.receiptQueued&&!s.pending, config:state?.config?pickConfig(state.config):null,
     runners:JSON.parse(JSON.stringify(state?.runners??{})),
     localResult:state?.localResult?{...state.localResult}:null,
@@ -283,7 +284,7 @@
         from<=next.seats && !next.ready.includes(from)) next.ready.push(from);
     if (event.type==='start' && from===1 && s.ready &&
         (round===1?!next.startAt:round===next.round+1&&allResults()&&!next.departing) &&
-        event.seats===s.joined && event.seats>=s.playerId && (round===1||event.config.level<=ownCourseLimit()) &&
+        event.seats===s.joined && event.seats>=s.playerId && (round===1||allowed(event.config.level,ownCourseLimit())) &&
         (!next.profileLobby||(event.seats===next.seats&&(round>1||sameConfig(event.config,next.config)))) &&
         event.startAt<=t+START_DELAY+30000 && event.startAt>=t-MAX_ELAPSED) {
      const restarted=round>1;
@@ -389,8 +390,8 @@
   return Object.freeze({
    create(seats, config, selectedProfile) {
     if(!int(seats,2,8)||!validConfig(config))throw Error('race_invalid_config');
-    if(config.level>localCourseLimit())throw Error('race_course_locked');
-    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();
+    if(!courses.atMost(config.level,localCourseLimit()))throw Error('race_course_locked');
+    const next=initial(seats,pickConfig(config));next.levelLimit=localCourseLimit();next.meadowEdition=true;
     if(roomProfiles)next.profileLobby=roomProfiles.host(seats,selectedProfile);
     return enter('create',[seats,next]);
    },
@@ -405,8 +406,8 @@
      const [,level,length,difficulty]=invite.rules;
      const config={level,length,difficulty};
      if(!validConfig(config))throw Error('race_invalid_config');
-     if(level>localCourseLimit())throw Error('race_course_locked');
-     next={...initial(lobby.seatCount,config),profileLobby:lobby,levelLimit:localCourseLimit()};
+     if(!courses.atMost(level,localCourseLimit()))throw Error('race_course_locked');
+     next={...initial(lobby.seatCount,config),profileLobby:lobby,meadowEdition:roomProfiles.meadowRules(invite),levelLimit:localCourseLimit()};
     }
     return enter('join',[gameId,joinKey,next]);
    },
@@ -417,7 +418,7 @@
    },
    invitationLink(page){
     const s=active?session():null;
-    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page):null;
+    return s?.playerId===1&&s.joinKey&&state.profileLobby?roomProfiles.link(s,state.profileLobby,state.config,page,state.meadowEdition):null;
    },
    start(){
     assertIdle();
@@ -432,13 +433,13 @@
    },
    async repeat(level){
     assertIdle();
-    if(!active||!canFinish(session())||!supportsRounds()||!int(level,0,commonCourseLimit())||
+    if(!active||!canFinish(session())||!supportsRounds()||!allowed(level,commonCourseLimit())||
        !int(state.round+1,2,Number.MAX_SAFE_INTEGER))throw Error('race_not_ready');
     busy=true;
     try{
      // Recheck the room before scheduling, not merely the last painted UI:
      // a guest may explicitly leave after sending their result receipt.
-     if(await receivePending()||!canFinish(session())||!supportsRounds()||level>commonCourseLimit())throw Error('race_not_ready');
+     if(await receivePending()||!canFinish(session())||!supportsRounds()||!allowed(level,commonCourseLimit()))throw Error('race_not_ready');
      const config={...state.config,level},startAt=now()+START_DELAY,round=state.round+1;
      queue({type:'start',startAt,seats:state.seats,config,round},{...state,roundDraft:{config,startAt,round}});
      return startAt;

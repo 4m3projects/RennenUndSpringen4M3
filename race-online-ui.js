@@ -116,8 +116,10 @@ const HamsterOnlineUI=(()=>{
     if(watchScope===scope)watchLast=key;
    }).catch(e=>{if(watchScope===scope)watchAt=Math.max(watchAt,Date.now()+(e.retryAfter||0)*1000);}).finally(()=>{if(watchScope===scope)watchPending=false;});
   }
+  const courses=HamsterCourseOrder;
   const ownCourseCap=()=>Math.min(h.trackCount-1,Math.max(0,Number(h.courseLimit?.())||0));
-  const courseCap=()=>Math.min(ownCourseCap(),view?.courseLimit??0);
+  const courseCap=()=>courses.min(ownCourseCap(),view?.courseLimit??0);
+  const repeatAllowed=level=>courses.atMost(level,courseCap())&&(level!==courses.meadow||view?.meadowEdition);
   function build(kind,m,title){
    title.textContent=S('title');dialogRefs=null;
    if(kind==='watch-confirm'){
@@ -143,8 +145,8 @@ const HamsterOnlineUI=(()=>{
    if(kind==='course'){
     title.textContent=S('courseTitle');
     const label=el('label',S('chooseCourse')),select=el('select');select.id='online-next-level';
-    for(let i=0;i<=courseCap();i++){const o=el('option',h.courseLabel(i));o.value=String(i);select.append(o);}
-    select.value=String(Math.min(courseCap(),view?.config?.level??0));label.append(select);
+    for(const i of courses.ids.filter(repeatAllowed)){const o=el('option',h.courseLabel(i));o.value=String(i);select.append(o);}
+    select.value=String(repeatAllowed(view?.config?.level)?view.config.level:0);label.append(select);
     m.append(el('p',S('courseNote')),label,btn('start',()=>queueRepeat(Number(select.value)),true));
     return;
    }
@@ -193,7 +195,7 @@ const HamsterOnlineUI=(()=>{
    if(!continuing){list.append(label);if(p.figure)list.append(pick);if(!parsed)list.append(amounts);}
    const startEntry=()=>connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));
    const entryError=e=>e?.message==='race_course_locked'?'lockedInvite':e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed';
-   const inviteLocked=!!(parsed&&parsed.rules[1]>ownCourseCap());
+   const inviteLocked=!!(parsed&&!courses.atMost(parsed.rules[1],ownCourseCap()));
    const go=btn(continuing?'resume':parsed?'join':'setup',async()=>{
     go.disabled=true;announce('waiting');
     try{await startEntry();}
@@ -270,7 +272,7 @@ const HamsterOnlineUI=(()=>{
    clear();
   }
   async function connect(parsed,resume,profile,count){
-   if(parsed&&parsed.rules[1]>ownCourseCap())throw Error('race_course_locked');
+   if(parsed&&!courses.atMost(parsed.rules[1],ownCourseCap()))throw Error('race_course_locked');
    if(busy||pending)return;
    pending=true;
    try{
@@ -332,13 +334,13 @@ const HamsterOnlineUI=(()=>{
    if(failed&&dialogRefs?.status)dialogRefs.status.textContent=S('startFailed');
   }
   function queueRepeat(level){
-   if(!view?.canRepeat||pending||exitQueued||repeatQueued!==null||!Number.isInteger(level)||level<0||level>courseCap())return;
+   if(!view?.canRepeat||pending||exitQueued||repeatQueued!==null||!repeatAllowed(level))return;
    repeatError=false;repeatQueued=level;h.closeDialog();startRepeat();
   }
   async function startRepeat(){
    if(repeatQueued===null||busy||pending||ended||!controller)return;
    const level=repeatQueued;repeatQueued=null;
-   if(!view?.canRepeat||level>courseCap())return;
+   if(!view?.canRepeat||!repeatAllowed(level))return;
    pending=true;
    try{await controller.repeat(level);}
    catch{repeatError=true;}
