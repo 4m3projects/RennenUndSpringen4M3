@@ -249,3 +249,41 @@ test('two-player direct extension is cosmetic and cannot replace relay progress 
  await host.step();time.value+=timing.POLL_MS;await guest.step();
  assert.equal(guest.snapshot().runners[1].result.points,3);
 });
+test('a completed race can repeat and change course in the same room, isolating every round',async()=>{
+ const net=fakeRelay(),clock={t:1780000000000},now=()=>clock.t;
+ const hs=net.client(),gs=net.client(), h=createController(hs,{now});
+ let g=createController(gs,{now});
+ await h.create(2,config);await g.join(h.invitation());await g.step();await h.step();
+ const start=h.start();await h.step();clock.t=start;await g.step();
+ async function run(round,level){
+  assert.equal(h.snapshot().round,round);assert.equal(g.snapshot().round,round);
+  assert.equal(g.snapshot().config.level,level);
+  assert.equal(h.snapshot().allResults,false);assert.equal(g.snapshot().localResult,null);
+  assert.equal(g.snapshot().runners[1],undefined);
+  assert.throws(()=>h.repeat(level),/race_not_ready/);
+  if(round===2){
+   net.inject(2,encode({type:'result',outcome:'out',elapsedMs:100,x:99,points:5}));
+   net.inject(1,encode({type:'progress',elapsedMs:100,x:999,y:0,pose:'run'}));
+   clock.t+=3000;await h.step();await g.step();
+   assert.deepEqual(h.snapshot().runners,{});assert.deepEqual(g.snapshot().runners,{});
+  }
+  assert.ok(h.result(200,'finished',{x:3500,points:1}));
+  assert.ok(g.result(220,'finished',{x:3500,points:2}));
+  for(let i=0;i<4;i++){clock.t+=3000;await h.step();await g.step();}
+  assert.equal(h.snapshot().canRepeat,true);
+  assert.equal(h.snapshot().closeAfterResults,false);
+ }
+ await run(1,config.level);
+ clock.t=h.repeat(config.level);await h.step();await g.step();
+ await run(2,config.level);
+ clock.t=h.repeat(14);await h.step();await g.step();
+ g.stop();g=createController(gs,{now});g.resume();
+ await run(3,14);
+ assert.equal(net.calls.filter(x=>x==='create').length,1);assert.equal(net.calls.filter(x=>x==='join').length,1);
+ assert.equal(g.depart(),true);
+ for(let i=0;i<2;i++){clock.t+=3000;await g.step();await h.step();}
+ assert.equal(g.snapshot().departureSent,true);
+ assert.equal(h.snapshot().canRepeat,false);
+ assert.equal(h.snapshot().closeAfterResults,true);
+ await h.finish();assert.ok(net.calls.includes('finish'));
+});

@@ -88,6 +88,13 @@ async function wait(pred,label,ms=35000){
  const watchContext=await b.newContext({...devices['Pixel 7']});
  for(const c of [hostContext,guestContext,thirdContext,watchContext]){
   await c.route(remote,intercepted);
+  if(process.env.HAMSTER_TEST_SERIES==='1')await c.route('**/race.js?*',async r=>{
+   const response=await r.fetch(),js=await response.text();
+   const anchor="translate();requestAnimationFrame(frame);\n}";
+   assert.ok(js.includes(anchor));
+   await r.fulfill({response,body:js.replace(anchor,anchor.replace('\n}',"\nwindow.__seriesTest={nearFinish:()=>{players[0].x=TRACK.finish-.05;},running:i=>players[0]?.finished===null&&level===i};\n}"))});
+  });
+
   await c.route('**/spiele-assets/figuren/katalog.json',r=>r.fulfill({json:{andy:{file:'andy.webp'},kai:{file:'kai.webp'}}}));
   await c.route('**/spiele-assets/figuren/*.webp',r=>r.fulfill({status:404}));
  }
@@ -177,6 +184,43 @@ async function wait(pred,label,ms=35000){
  await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.15,'mobile guest moves');
  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
  for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');await p.keyboard.press('Escape').catch(()=>{});}
+ if(process.env.HAMSTER_TEST_SERIES==='1'){
+  // Finish without replaying the long obstacle loop each round. The browser
+  // still moves the racer into the goal and sends real game messages to the mock.
+  const crossFinish=async()=>{
+   for(const p of [h,g,j]){
+    await p.evaluate(()=>window.__seriesTest.nearFinish());
+    await p.keyboard.down('ArrowRight');
+   }
+   await wait(async()=>await h.locator('#again').isVisible(),'host gets rematch controls');
+   for(const p of [h,g,j])await p.keyboard.up('ArrowRight');
+  };
+  await crossFinish();
+  assert.match(await h.locator('#overlay-text').innerText(),/Runde 1/);
+  assert.equal(await g.locator('#again').isHidden(),true);
+  assert.equal(deleted,false);
+  await h.locator('#again').click();
+  await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(0)),'same-course restart');
+  await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden()&&await j.locator('#overlay').isHidden(),'round 2 countdown');
+  await crossFinish();
+  assert.match(await h.locator('#overlay-text').innerText(),/Runde 2/);
+  await h.locator('#next-course').click();
+  await h.locator('#online-next-level').selectOption('2');
+  await h.locator('#dialog').getByRole('button',{name:'Rennen starten',exact:true}).click();
+  await wait(async()=>await g.evaluate(()=>window.__seriesTest.running(2))&&await j.evaluate(()=>window.__seriesTest.running(2)),'all guests get changed level');
+  assert.equal(calls.filter(c=>c.action==='create').length,1);
+  assert.equal(calls.filter(c=>c.action==='join').length,2);
+  assert.equal(calls.filter(c=>c.action==='start').length,1);
+  assert.ok(await g.locator('#game').evaluate(el=>el.hasAttribute('data-race-focus')));
+  await wait(async()=>await h.locator('#overlay').isHidden()&&await g.locator('#overlay').isHidden()&&await j.locator('#overlay').isHidden(),'round 3 countdown');
+  await crossFinish();
+  await h.locator('#finish-exit').click();
+  await h.getByRole('button',{name:'Jetzt bestätigen'}).click();
+  await wait(()=>deleted,'host confirms closing after round 3');
+  assert.deepEqual(errors,[]);
+  console.log('Three successive rounds on desktop and Pixel: same course, different course, same room, explicit cleanup.');
+  return;
+ }
  // Use the ordinary finish/withdraw protocol: guest withdraws, host runs the course.
  blockWithdrawal=offlineWithdrawal;
  for(const p of [g,j]){
