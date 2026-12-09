@@ -55,7 +55,7 @@
 #pause .resume-icon,#pause.is-paused .pause-icon{display:none}
 #pause.is-paused .resume-icon{display:inline}
 body:has(#game[data-race-focus]:not([hidden])){overflow:hidden;overscroll-behavior:none}
-body:has(#game[data-race-focus]:not([hidden])) :is(.bar,.game-dock){display:none}
+body:has(#game[data-race-focus]:not([hidden])) > :is(.bar,.game-dock){display:none}
 #game[data-race-focus]{
  position:fixed;inset:0;z-index:6;margin:0;
  display:grid;gap:4px;
