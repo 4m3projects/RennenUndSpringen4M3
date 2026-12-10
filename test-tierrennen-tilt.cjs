@@ -12,9 +12,9 @@ function client({mobile=true,permission='granted'}={}){
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('phone defaults to tilt; quick button switches both ways without leaving race',async()=>{
  const {els,signal,saved}=client();els.start.onclick();await flush();a.equal(els.steerMode.textContent,'Steuerkreuz');a.equal(els.touchSteering.hidden,false);
- signal(45,5);await flush();a.equal(els.touchSteering.hidden,true);a.equal(els.steerMode['aria-pressed'],'true');
- els.steerMode.onclick();a.equal(els.touchSteering.hidden,false);a.equal(els.steerMode.textContent,'Kippen');a.equal(saved.get('rennen4m3:tierrennen:tilt'),'false');
- els.steerMode.onclick();await flush();a.equal(els.touchSteering.hidden,true);a.equal(els.steerMode['aria-pressed'],'true');
+ signal(45,5);await flush();a.equal(els.touchSteering.hidden,true);a.equal(els.steerMode['aria-pressed'],'true');a.equal(els.gas.hidden,false);a.equal(els.brake.hidden,false);
+ els.steerMode.onclick();a.equal(els.touchSteering.hidden,false);a.equal(els.gas.hidden,true);a.equal(els.brake.hidden,true);a.equal(els.steerMode.textContent,'Kippen');a.equal(saved.get('rennen4m3:tierrennen:tilt'),'false');
+ els.steerMode.onclick();await flush();a.equal(els.touchSteering.hidden,true);a.equal(els.steerMode['aria-pressed'],'true');a.equal(els.gas.hidden,false);a.equal(els.brake.hidden,false);
 });
 test('permission denied or no samples keeps touch controls available',async()=>{
  let c=client({permission:'denied'});c.els.start.onclick();await flush();a.equal(c.els.touchSteering.hidden,false);a.equal(c.els.steerMode.textContent,'Kippen');
