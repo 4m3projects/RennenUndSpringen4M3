@@ -179,7 +179,8 @@ const mesh=(function(){
  }
  return {vertices,faces};
 })();
-function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed){
+const ghostShades=['#474c51','#777c81','#9ca1a5','#c6cbcf'];
+function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=false){
  const model=animals[id]??animals.fox,[sx,sy,sz]=model.size??[1,1,1],hop=model.gait==='hop';
  const rate=hop?.30:model.gait==='gallop'?.43:model.gait==='bound'?.48:model.gait==='stalk'?.57:model.gait==='spring'?.33:model.gait==='canter'?.53:.64,cycle=phase*rate;
  const faces=[],inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
@@ -199,10 +200,10 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed){
    // The ellipsoid is closed and opaque; its back faces cannot be seen.
    if((c.x-a.x)*(d.y-b.y)-(c.y-a.y)*(d.x-b.x)>=0)continue;
    const dark=pattern==='ear'||pattern==='bristles'?band===0:pattern==='tabby'&&sector%2===0&&band<3;
-   faces.push([[a,b,c,d],(dark?shades.stripe:colors)[shade],(a.z+b.z+c.z+d.z)*.25]);
+   faces.push([[a,b,c,d],(ghost?ghostShades:dark?shades.stripe:colors)[shade],(a.z+b.z+c.z+d.z)*.25]);
   }
  }
- function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ink,p.reduce((a,b)=>a+b.z,0)/3]);}
+ function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ghost?ghostShades[2]:ink,p.reduce((a,b)=>a+b.z,0)/3]);}
  let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift+drop>.23?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift+drop>.23?'#3b271326':'#3b27134b');}
  const [hw,hh,hd]=model.head??[1,1,1],cat=model.tail==='curl',wild=model.tail==='rings',dog=model.tail==='wag',deer=id==='deer',boar=id==='boar';
  const headLift=deer?.24:boar?-.09:0,bodyY=deer?.68:boar?.52:hop?.64:.61;
@@ -296,7 +297,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed){
  }
  faces.sort((a,b)=>b[2]-a[2]);for(const f of faces)poly(f[0],f[1]);
 }
-function draw(g,frame,steer=0,id='fox'){
+function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  const runner=R.track(g.s,g.lane), ahead=R.track(g.s+3,g.lane*.64), cam=R.track(g.s-4.9,g.lane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
@@ -327,6 +328,11 @@ function draw(g,frame,steer=0,id='fox'){
  const loop=Math.floor(g.s/R.total);
  for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i))return;let p=R.track(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
  if(end>=g.s-7&&end<g.s+85){let p=R.track(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
+ for(const rival of rivals){
+  if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s))>86)continue;
+  const pos=R.track(rival.s,rival.lane),p=proj(pos.x,0,pos.z);
+  if(p&&p.z>=1&&p.z<84&&p.x>-p.k*2&&p.x<W+p.k*2)objects.push({kind:'rival',pos,p,rival});
+ }
  const fp=proj(runner.x,0,runner.z);if(fp)objects.push({kind:'runner',p:fp});
  objects.sort((a,b)=>b.p.z-a.p.z);
  for(let o of objects){let p=o.p,k=p.k;
@@ -338,6 +344,13 @@ function draw(g,frame,steer=0,id='fox'){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='star')star(p,frame,o.i);
+  else if(o.kind==='rival'){
+   const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(R.track(r.s-3).a,R.track(r.s+3).a,0,v);
+   // The time-trial shadow has no collision shape and never occludes the player.
+   if(r.ghost){c.save();c.globalAlpha=.34;}
+   animal(o.pos,r.stride,r.speed>.1,0,r.height,r.jumpTime,r.animal,frame,bend,v,r.ghost);
+   if(r.ghost)c.restore();
+  }
   else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime,id,frame,renderBend,speed);
   else if(o.kind==='gate'){
    let a=R.track(o.at,-R.width-.18),b=R.track(o.at,R.width+.18);
