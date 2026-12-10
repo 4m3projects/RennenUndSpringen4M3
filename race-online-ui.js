@@ -13,6 +13,11 @@ const HamsterOnlineUI=(()=>{
   notice:['Ihr lauft gleichzeitig, jede Person auf ihrem Gerät. Ein Konto ist nicht nötig. Name und gewählte Profilfigur sehen nur Mitspielende; beides wird verschlüsselt übertragen. Teilt die Einladung nur mit der Gruppe.','Everyone races at the same time on their own device. You do not need an account. Only the other players see your name and selected character; both are encrypted. Share the invitation only with your group.'],
   directNote:['Im Rennen zu zweit versuchen die Geräte eine Direktverbindung. Dabei können Mitspielende die technischen Netzwerkadressen der Gegenseite erfahren. Gelingt sie nicht, läuft das Rennen weiter über Game4M3.','In two-player races, your devices try to connect directly. Other players may see your device’s network addresses. If a direct connection fails, the race continues over Game4M3.'],
   privacy:['Datenschutzhinweis zu Game4M3','Game4M3 privacy notice'],
+  stunChoice:['Kostenlose Verbindungshilfe (Cloudflare STUN) nutzen','Use free connection assistance (Cloudflare STUN)'],
+  stunInfo:['Optional für zwei Geräte in unterschiedlichen Netzen. Cloudflare erhält beim Verbindungsaufbau deine IP-Adresse und technische Verbindungsdaten, aber keine Rennbewegungen. Ohne Häkchen wird Cloudflare dafür nicht kontaktiert.','Optional for two devices on different networks. Cloudflare receives your IP address and technical connection data during setup, but no race movement. Leave this unchecked to avoid contacting Cloudflare for this purpose.'],
+  directStatus:['Direkt verbunden','Direct connection'],
+  connectingStatus:['Direktverbindung wird gesucht','Trying a direct connection'],
+  fallbackStatus:['Server-Zwischenstände','Server progress updates'],
   fair:['Alle laufen mit gleich schnellen Hamstern. Nutzt die automatische Gerätezeit. Zwischenstände können ein paar Sekunden verzögert sein.','All hamsters run at the same speed. Use automatic device time. Progress can be a few seconds behind.'],
   waiting:['Warte auf die anderen …','Waiting for the others …'],
   start:['Rennen starten','Start race'],startEarly:['Jetzt starten','Start now'],earlyHint:['Ihr könnt ab zwei Personen starten. Freie Plätze werden geschlossen.','You can start with two or more players. Empty seats are closed.'],
@@ -213,7 +218,14 @@ const HamsterOnlineUI=(()=>{
    count.value=String(h.defaultCount());
    const amounts=el('label',S('seats'));amounts.append(count);
    if(!continuing){list.append(label);if(p.figure)list.append(pick);if(!parsed)list.append(amounts);}
-   const startEntry=()=>connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value));
+   const stunBox=el('section'),stunLabel=el('label',null,'online-profile'),stun=el('input');
+   stun.id='online-stun';stun.type='checkbox';stun.checked=false;stun.setAttribute('aria-describedby','online-stun-info');
+   stunLabel.append(stun,document.createTextNode(S('stunChoice')));
+   const stunHint=el('p',S('stunInfo'));stunHint.id='online-stun-info';stunBox.append(stunLabel,stunHint);list.append(stunBox);
+   const partySize=()=>continuing?Number(stored?.gameState?.seats):parsed?parsed.rules[4]:Number(count.value);
+   const syncStun=()=>{stunBox.hidden=partySize()!==2||typeof globalThis.RTCPeerConnection!=='function';stun.disabled=stunBox.hidden;if(stun.disabled)stun.checked=false;};
+   count.addEventListener('change',syncStun);syncStun();
+   const startEntry=()=>connect(parsed,continuing,{name:name.value,figure:check.checked?p.figure:''},Number(count.value),stun.checked&&!stun.disabled&&partySize()===2);
    const entryError=e=>e?.message==='race_course_locked'?'lockedInvite':e?.message==='room_already_open'||e?.code==='room_already_open'?'openRoom':e?.status===404?'gone':'failed';
    const inviteLocked=!!(parsed&&!adapter().hostChooses(parsed)&&!courses.atMost(parsed.rules[1],ownCourseCap()));
    const go=btn(continuing?'resume':parsed?'join':'setup',async()=>{
@@ -291,7 +303,7 @@ const HamsterOnlineUI=(()=>{
    }finally{pending=false;}
    clear();
   }
-  async function connect(parsed,resume,profile,count){
+  async function connect(parsed,resume,profile,count,stun=false){
    if(parsed&&!adapter().hostChooses(parsed)&&!courses.atMost(parsed.rules[1],ownCourseCap()))throw Error('race_course_locked');
    if(busy||pending)return;
    pending=true;
@@ -308,7 +320,7 @@ const HamsterOnlineUI=(()=>{
     }
     const catalog=await h.catalog();
     const figures=Object.keys(catalog||{}).filter(id=>h.figureFile(catalog[id]?.file));
-    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures),direct:typeof HamsterRaceDirect==='undefined'?null:HamsterRaceDirect.create(),courseLimit:ownCourseCap});
+    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures),direct:typeof HamsterRaceDirect==='undefined'?null:HamsterRaceDirect.create({stun:stun===true}),courseLimit:ownCourseCap});
     roomId=null;view=null;ended=false;quitAfter=false;startQueued=false;overlayKey='';boardKey='';resetWatch();
     const next=resume?controller.resume():parsed?await controller.join(parsed,profile):await controller.create(count,h.config(),profile);
     if(!resume)forgetRun();
@@ -431,8 +443,9 @@ const HamsterOnlineUI=(()=>{
    const live=rs.slice().sort((a,b)=>Number(a.result?.outcome==='out')-Number(b.result?.outcome==='out')||b.x-a.x||a.seat-b.seat);
    const pct=x=>Math.round(Math.max(0,Math.min(x,track.finish))/track.finish*100)+' %';
    const status=$('online-race-status');
-   status.hidden=!view.issue||ended||done;
-   const note=view.issue&&!ended&&!done?S('error'):'';
+   const mode=controller?.directStatus?.()??'fallback';
+   const note=ended||done?'':view.issue?S('error'):view.startAt?S(mode==='direct'?'directStatus':mode==='connecting'?'connectingStatus':'fallbackStatus'):'';
+   status.hidden=!note;
    if(status.textContent!==note)status.textContent=note;
    const compare=$('race-compare');
    compare.hidden=done||!view.startAt;

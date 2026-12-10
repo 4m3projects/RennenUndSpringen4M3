@@ -72,3 +72,18 @@ test('unavailable or incomplete transport is optional and does not start for lar
  t=30000;host.prepare(info(1));assert.equal(made,1,'no reconnect storm');
  assert.equal(host.next(),null);assert.equal(host.position(fallback),fallback);
 });
+test('STUN is opt-in per device, accepts only the free STUN address and never configures TURN',async()=>{
+ const net=peers(),time={value:0},now=()=>time.value;
+ const hostConfigs=[],guestConfigs=[];
+ const h=create({stun:true,enabled:true,now,rtc:cfg=>{hostConfigs.push(cfg);return net.rtc(1);}});
+ const g=create({enabled:true,now,rtc:cfg=>{guestConfigs.push(cfg);return net.rtc(2);}});
+ assert.deepEqual(hostConfigs,[]);assert.deepEqual(guestConfigs,[]);
+ h.prepare(info(1,{ready:false}));h.prepare(info(1,{seats:3}));assert.deepEqual(hostConfigs,[]);
+ h.prepare(info(1));g.prepare(info(2));assert.equal(h.status(),'connecting');
+ await drain(h,g,1);await drain(g,h,2);
+ assert.deepEqual(hostConfigs,[{iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}]);
+ assert.deepEqual(guestConfigs,[{iceServers:[]}]);
+ h.send({elapsedMs:100,x:20,y:0,pose:'run'});assert.equal(g.status(),'direct');
+ time.value=901;assert.equal(g.status(),'fallback');
+ h.reset();g.reset();
+});
