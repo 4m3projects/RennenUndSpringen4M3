@@ -2,13 +2,14 @@
 'use strict';
 const $=id=>document.getElementById(id),R=window.TierRace,draw=TierScene.create($('scene')),base='https://4m3projects.github.io/rennen-und-springen/',offline=location.protocol==='file:'||document.documentElement.dataset.offline==='true';
 const copy={
-de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Lauf mit dem Fuchs durchs Waldoval: vier Linkskurven, keine Hindernisse.',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremsen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Zusätzlich durch Kippen lenken',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt dem Fuchs. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: links mit dem Joystick oder den Pfeilen lenken, rechts Gas geben oder bremsen. Stick nach vorn gibt auch Gas. Lässt du los, hält der Fuchs das erreichte Tempo. Am Computer: Pfeiltasten oder WASD. Es gibt keine Sprünge.',options:'Eine bis fünf Runden, mit derselben Start- und Ziellinie. Nach dem letzten Durchlauf endet die Zeitmessung.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
-en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Run the forest oval with a fox: four left turns, no obstacles.',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Also steer by tilting',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows the fox. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: steer with the stick or arrows on the left, accelerate or brake on the right. Pushing the stick forward also accelerates. Let go to keep your current speed. Desktop: arrows or WASD. No jumping.',options:'Choose one to five laps. The same line starts and finishes the race. Your time stops on your final crossing.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
+de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Lauf mit dem Fuchs durchs Waldoval: vier Linkskurven, keine Hindernisse.',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremsen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Durch Kippen lenken',toTilt:'Kippen',toTouch:'Steuerkreuz',waiting:'Sensor wird geprüft …',fallback:'Kein Sensorzugriff. Steuerkreuz ist an.',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt dem Fuchs. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: Zum Lenken leicht kippen. Mit „Steuerkreuz“ blendest du links Pfeile und Stick ein, mit „Kippen“ wechselst du zurück. Rechts gibst du Gas oder bremst. Stick nach vorn gibt auch Gas. Lässt du los, hält der Fuchs das erreichte Tempo. Am Computer: Pfeiltasten oder WASD. Es gibt keine Sprünge.',options:'Eine bis fünf Runden, mit derselben Start- und Ziellinie. Nach dem letzten Durchlauf endet die Zeitmessung.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
+en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Run the forest oval with a fox: four left turns, no obstacles.',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Steer by tilting',toTilt:'Tilt',toTouch:'Touch arrows',waiting:'Checking sensor …',fallback:'No motion data. Touch steering is on.',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows the fox. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: tilt to steer. Switch between Touch arrows (arrows and stick) and Tilt on the race screen. Accelerate or brake on the right. Pushing the stick forward also accelerates. Let go to keep your current speed. Desktop: arrows or WASD. No jumping.',options:'Choose one to five laps. The same line starts and finishes the race. Your time stops on your final crossing.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:tierrennen:'+k))??f;}catch{return f;}};
 const save=(k,v)=>{try{localStorage.setItem('rennen4m3:tierrennen:'+k,JSON.stringify(v));}catch{}};
 let lang=new URLSearchParams(location.search).get('lang')||read('lang','de');if(!copy[lang])lang='de';
-let g=R.create(),phase='setup',modal=false,modalKind='',lastFocus=null,prior=0,countdown=0,go=0,shownLap=1,input=new Map(),keys=new Set(),tilt=!!read('tilt',false),beta=null,gamma=null,zero=null,tiltOK=false,smoothed=0,frame=0,lastPaint=0;
+const mobile=matchMedia('(pointer: coarse)').matches;
+let g=R.create(),phase='setup',modal=false,modalKind='',lastFocus=null,prior=0,countdown=0,go=0,shownLap=1,input=new Map(),keys=new Set(),wantTilt=!!read('tilt',mobile),tilt=false,tiltTry=0,tiltPending=false,tiltNote=0,beta=null,gamma=null,zero=null,tiltOK=false,smoothed=0,frame=0,lastPaint=0;
 const t=k=>copy[lang][k],time=n=>{let hundredths=Math.floor(n*100+.00001);return Math.floor(hundredths/6000)+':'+String(Math.floor(hundredths/100)%60).padStart(2,'0')+(lang==='de'?',':'.')+String(hundredths%100).padStart(2,'0');};
 const labels={leave:'leave',pause:'pause',help:'help',settings:'settings',download:'download',full:'full',exitFull:'exitFull',share:'share',close:'close',lang:'lang',stick:'stick'};
 const icons={settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',full:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3m-6 7 6 3"/>'};
@@ -20,11 +21,11 @@ function translate(){
  for(const key of ['left','right'])document.querySelector('[data-input='+key+']').setAttribute('aria-label',t(key));
  if(!offline){$('crumb').href='./?lang='+lang;$('home').href=base+'?lang='+lang;}
  if(phase==='done')resultText();
- status();
+ modeUI();status();
 }
 function resetInput(){keys.clear();for(const id of input.keys()){let e=input.get(id).el;try{if(e.hasPointerCapture(id))e.releasePointerCapture(id);}catch{}}input.clear();document.querySelectorAll('.control.on').forEach(e=>e.classList.remove('on'));$('stick').firstElementChild.style.transform='';}
-function phaseTo(v){phase=v;const racing=v==='count'||v==='run';$('top').classList.toggle('during',racing);$('brand').hidden=racing;$('leave').hidden=!racing;$('pause').hidden=!racing;$('hud').hidden=!racing;$('speed').hidden=!racing;$('controls').hidden=!racing;$('setup').hidden=v!=='setup';$('result').hidden=v!=='done';$('toast').hidden=true;$('dockStart').hidden=v!=='setup';status();}
-function start(){if(phase!=='setup'&&phase!=='done')return;resetInput();g=R.create($('count').value);shownLap=1;go=0;countdown=3;phaseTo('count');$('toast').textContent='3';$('toast').hidden=false;if(tilt){if(beta!==null)zero=sensorVal();else requestTilt();}}
+function phaseTo(v){phase=v;if(v==='setup'||v==='done'){++tiltTry;tiltPending=false;$('steerHint').hidden=true;}const racing=v==='count'||v==='run';$('top').classList.toggle('during',racing);$('brand').hidden=racing;$('leave').hidden=!racing;$('pause').hidden=!racing;$('hud').hidden=!racing;$('speed').hidden=!racing;$('controls').hidden=!racing;$('setup').hidden=v!=='setup';$('result').hidden=v!=='done';$('toast').hidden=true;$('dockStart').hidden=v!=='setup';modeUI();status();}
+function start(){if(phase!=='setup'&&phase!=='done')return;resetInput();g=R.create($('count').value);shownLap=1;go=0;countdown=3;phaseTo('count');$('toast').textContent='3';$('toast').hidden=false;if(wantTilt)enableTilt(false);}
 function status(){const l=Math.min(g.laps,1+Math.floor(g.s/R.total));$('lap').dataset.short=l+'/'+g.laps;$('lap').textContent=t('lap')+' '+l+'/'+g.laps;$('timer').textContent=time(g.time);$('stars').textContent='★ '+g.stars;$('speed').textContent=t('speed')+' '+Math.round(g.speed/R.maxSpeed*100)+' %';}
 function resultText(){$('resultText').textContent=t('time')+': '+time(g.time)+' · '+g.laps+' '+t(g.laps===1?'one':'many')+' · '+t('starWord')+': '+g.stars+' / '+(g.laps*R.stars.length)+' · '+t('best')+': '+time(read('best'+g.laps,g.time));}
 function finished(){if(g.time<read('best'+g.laps,Infinity))save('best'+g.laps,g.time);resetInput();phaseTo('done');resultText();$('again').focus();}
@@ -36,9 +37,9 @@ function openModal(kind,el){
  if(kind==='pause'){p(t('input'));button(t('resume'),()=>$('modal').close()).className='primary';}
  if(kind==='leave'){p(t('quit'));button(t('leave'),()=>{$('modal').close();g=R.create();phaseTo('setup');$('start').focus();});button(t('cancel'),()=>$('modal').close());}
  if(kind==='settings'){
-   let label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.checked=tilt;label.append(box,document.createTextNode(t('tilt')));b.append(label);const msg=p(t('ready'));
-   box.onchange=async()=>{if(box.checked){tilt=true;const ok=await requestTilt();box.checked=tilt=ok;msg.textContent=!ok?t('denied'):beta===null?t('sensor'):t('ready');}
-    else{tilt=false;zero=null;smoothed=0;msg.textContent=t('ready');}save('tilt',tilt);};
+   let label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.checked=wantTilt;label.append(box,document.createTextNode(t('tilt')));b.append(label);const msg=p(t('ready'));
+   box.onchange=async()=>{if(box.checked){wantTilt=true;save('tilt',true);const ok=await enableTilt(false);msg.textContent=ok?t('ready'):t('denied');}
+    else{disableTilt(true);msg.textContent=t('ready');}};
    button(t('cal'),()=>{zero=beta===null?null:sensorVal();smoothed=0;msg.textContent=beta===null?t('sensor'):t('ready');});
  }
  if(kind==='download'){p(t('dl'));button(t('dlNow'),()=>{const a=document.createElement('a');a.href='download/tierrennen.html';a.download='Tierrennen.html';a.click();});}
@@ -58,8 +59,41 @@ $('full').onclick=$('exitFull').onclick=async()=>{if(document.fullscreenElement)
 else if(fit)fit=false;else{try{await $('app').requestFullscreen();}catch{fit=true;}}fullUI();};
 document.addEventListener('fullscreenchange',()=>{resetInput();fullUI();});
 function sensorVal(){const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;return (gamma||0)*Math.cos(angle)+(beta||0)*Math.sin(angle);}
-async function requestTilt(){try{const sensor=window.DeviceOrientationEvent;if(!sensor)return false;if(typeof sensor.requestPermission==='function'&&!tiltOK)tiltOK=(await sensor.requestPermission())==='granted';else tiltOK=true;if(tiltOK&&beta!==null)zero=sensorVal();return tiltOK;}catch{return false;}}
-window.addEventListener('deviceorientation',e=>{if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma)){beta=e.beta;gamma=e.gamma;if(zero===null)zero=sensorVal();}},{passive:true});
+async function requestTilt(){try{const sensor=window.DeviceOrientationEvent;if(!sensor)return false;if(typeof sensor.requestPermission==='function'&&!tiltOK)tiltOK=(await sensor.requestPermission())==='granted';else tiltOK=true;return tiltOK;}catch{return false;}}
+function modeUI(){
+ const race=phase==='count'||phase==='run';
+ $('steerSwitch').hidden=!race||!(mobile||wantTilt||tilt||tiltPending);
+ $('steerMode').textContent=t((tilt||tiltPending)?'toTouch':'toTilt');
+ $('steerMode').setAttribute('aria-pressed',String(tilt));
+ $('steerMode').setAttribute('aria-label',t((tilt||tiltPending)?'toTouch':'toTilt'));
+ $('touchSteering').hidden=tilt&&mobile;
+}
+function hint(text){
+ const n=++tiltNote;$('steerHint').textContent=text;$('steerHint').hidden=!text;
+ if(text)setTimeout(()=>{if(n===tiltNote)$('steerHint').hidden=true;},2800);
+}
+function disableTilt(remember){
+ ++tiltTry;tiltPending=false;tilt=false;zero=null;smoothed=0;resetInput();
+ if(remember){wantTilt=false;save('tilt',false);}hint('');modeUI();
+}
+async function enableTilt(explicit){
+ const n=++tiltTry;tiltPending=true;modeUI();
+ if(explicit)hint(t('waiting'));
+ const allowed=await requestTilt();
+ if(n!==tiltTry)return false;
+ const seen=allowed&&(beta!==null||await new Promise(resolve=>{
+  let timer;function data(e){if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;clearTimeout(timer);window.removeEventListener('deviceorientation',data);resolve(true);}
+  window.addEventListener('deviceorientation',data,{passive:true});
+  timer=setTimeout(()=>{window.removeEventListener('deviceorientation',data);resolve(false);},1250);
+ }));
+ if(n!==tiltTry)return false;
+ tiltPending=false;tilt=seen;zero=seen?sensorVal():null;smoothed=0;
+ if(seen){resetInput();if(explicit){wantTilt=true;save('tilt',true);}hint('');}
+ else if(explicit)hint(t('fallback'));
+ modeUI();return seen;
+}
+$('steerMode').onclick=()=>{if(tilt||tiltPending)disableTilt(true);else enableTilt(true);};
+window.addEventListener('deviceorientation',e=>{if((tilt||tiltPending||wantTilt)&&Number.isFinite(e.beta)&&Number.isFinite(e.gamma)){beta=e.beta;gamma=e.gamma;if(tilt&&zero===null)zero=sensorVal();}},{passive:true});
 function orient(){resetInput();zero=null;smoothed=0;}
 screen.orientation?.addEventListener('change',orient);window.addEventListener('orientationchange',orient);
 window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();prior=0;}});
