@@ -40,3 +40,22 @@ test('CPU pack stays separated start to finish and avoids standstill',()=>{
  a.ok(g.every(x=>x.done));
  const order=R.ordered(g);a.equal(new Set(order).size,4);a.ok(g[order[0]].time<=g[order[3]].time);
 });
+test('post-finish progress stays monotonic and does not report 100% before the line',()=>{
+ const g=R.createGrid(1,['fox','hare']);
+ g[0].s=R.total;g[0].done=true;g[0].time=20;g[1].s=R.total-12;g[1].speed=15;
+ a.deepEqual(R.raceProgress(g[0]),{percent:100,left:0});
+ const before=R.raceProgress(g[1]);a.ok(before.percent<100&&before.left>=12);
+ R.stepPack(g,.1,[{}, {gas:1}]);
+ a.ok(R.raceProgress(g[1]).left<before.left);
+ a.equal(g[0].time,20);
+ g[1].s=R.total-.01;a.deepEqual(R.raceProgress(g[1]),{percent:99,left:1});
+});
+test('a stopped runner still blocks the track but a follower can deliberately step to one side',()=>{
+ for(const rate of [30,60,120]){
+  const g=[place(50,0,0),place(50+R.bodyGap,0,0)];
+  for(let i=0;i<rate;i++){R.stepPack(g,1/rate,[{gas:1},{}]);clear(g);}
+  a.ok(Math.abs(g[0].s-50)<.00001);
+  for(let i=0;i<rate;i++){R.stepPack(g,1/rate,[{gas:1,steer:1},{}]);clear(g);}
+  a.ok(g[0].s>50.09,rate+' Hz');a.ok(g[0].lane>=R.bodyWidth,rate+' Hz');
+ }
+});
