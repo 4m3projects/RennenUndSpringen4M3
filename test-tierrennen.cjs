@@ -21,3 +21,10 @@ test('choosing inside lane shortens elapsed time',()=>{
  const run=(lane)=>{const g=R.create();g.lane=lane;for(let i=0;i<4000&&!g.done;i++)R.step(g,.03,{gas:1});return g.time;};
  a.ok(run(-3)<run(3));
 });
+test('jump rises and lands without resetting cruise speed; no midair restart',()=>{
+ const g=R.create();g.speed=13;R.step(g,.10,{jump:true});a.ok(g.height>.4);
+ let remaining=g.jumpTime;R.step(g,.10,{jump:true});a.ok(g.jumpTime<remaining);
+ for(let i=0;i<8;i++)R.step(g,.1);a.equal(g.height,0);a.equal(g.jumpTime,0);
+ a.equal(g.speed,13);a.ok(g.s>12);
+ R.step(g,.1,{jump:true});a.ok(g.height>.4);
+});
