@@ -129,12 +129,12 @@ function inJumpField(x,y,w,h,controlsTop){
 function inSwipeField(x,y,w,h,controlsTop){
   return x>=8&&x<=w-8&&y>=8&&y<=Math.min(h-8,controlsTop-16);
 }
-function verticalSwipe(dx,dy,elapsed,height){
-  const distance=Math.abs(dy),need=clamp(height*.10,24,44);
-  if(elapsed<0||elapsed>850||distance<need||distance<Math.abs(dx)*1.45)return null;
-  const strength=clamp((distance-need)/Math.max(1,height*.36),0,1);
-  return dy<0?{direction:'gas',seconds:.23+.40*strength}:{direction:'brake',seconds:.14+.23*strength};
+function heldSwipe(dx,dy,span){
+  const x=Math.abs(dx),y=Math.abs(dy),need=clamp(span*.085,22,40);
+  if(x>=need&&x>=y*1.25)return dx<0?'left':'right';
+  if(y>=need&&y>=x*1.25)return dy<0?'gas':'brake';
+  return null;
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,verticalSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

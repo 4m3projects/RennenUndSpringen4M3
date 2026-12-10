@@ -2,8 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id),R=window.TierRace,draw=TierScene.create($('scene')),preview=TierScene.create($('animalPreview')),base='https://4m3projects.github.io/rennen-und-springen/',offline=location.protocol==='file:'||document.documentElement.dataset.offline==='true';
 const copy={
-de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.',animal:'Tier',variant:'Spielvariante',trial:'Zeitrennen',cpu:'Gegen Computer',online:'Online-Rennen',bestGhost:'Dein Bestzeit-Geist',ghostMissing:'Für diese Bestzeit gibt es noch keine Aufzeichnung.',firstGhost:'Fahre eine Runde zu Ende, um deinen Geist zu speichern.',savedGhost:'Neue Bestfahrt gespeichert.',ghostDetails:'Der graue Geist zeigt deine beste aufgezeichnete Fahrt und das damalige Tier. Er kann dich nicht blockieren. Gegen Computer zählen Platz und Zielzeit. Tiere können sich berühren und seitlich abdrängen.',record:'Aufzeichnung',place:'Platz',you:'Du',cpuShort:'Computer',racing:'Noch unterwegs',watch:'Zuschauen',following:'Kamera folgt',resultView:'Ergebnis anzeigen',remaining:'bis zum Ziel',raceOver:'Alle im Ziel',fox:'Fuchs',hare:'Hase',dog:'Hund',cat:'Katze',wildcat:'Wildkatze',deer:'Reh',boar:'Wildschwein',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremse',jump:'Springen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Durch Kippen lenken',leftHand:'Linkshänder: Fahrsteuerung links',toTilt:'Kippen',toTouch:'Steuerkreuz',waiting:'Sensor wird geprüft …',fallback:'Kein Sensorzugriff. Steuerkreuz ist an.',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt deinem Tier. Alle Tiere haben dieselbe Geschwindigkeit, Beschleunigung und Sprungweite. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: Zum Lenken leicht kippen. Der einzelne Knopf unten wechselt zwischen Kippen und Steuerkreuz. In den Einstellungen kannst du die Seiten tauschen. Beim Kippen nutzt du Gas und Bremse; mit dem Stick gibst du nach vorn Gas und bremst nach hinten. Links und rechts gehen auch mit den Pfeiltasten im Bild. Beim Loslassen hält dein Tier sein Tempo. Wische auf der freien Strecke nach oben für mehr Tempo oder nach unten zum Bremsen. Tippe mittig auf die freie Strecke über der Steuerung, um zu springen. Beim Start geht das Spiel ins Vollbild, wenn der Browser es unterstützt. Auf dem Computer: Pfeile oder WASD, Leertaste zum Springen.',options:'Eine bis fünf Runden, mit derselben Start- und Ziellinie. Nach dem letzten Durchlauf endet die Zeitmessung.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
-en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Four left turns through the forest. All animals are equally fast.',animal:'Animal',variant:'Race mode',trial:'Time trial',cpu:'Computer opponents',online:'Online race',bestGhost:'Your best-run ghost',ghostMissing:'There is no recording for this best time yet.',firstGhost:'Finish a race to record your ghost.',savedGhost:'New best run saved.',ghostDetails:'The gray ghost replays your best recorded run using the animal you chose then. It cannot block you. Against the computer, place and finish time count. Animals can touch and nudge each other sideways.',record:'Replay',place:'Place',you:'You',cpuShort:'CPU',racing:'Still racing',watch:'Watch',following:'Camera follows',resultView:'Show results',remaining:'to the finish',raceOver:'Everyone has finished',fox:'Fox',hare:'Hare',dog:'Dog',cat:'Cat',wildcat:'Wildcat',deer:'Roe deer',boar:'Wild boar',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',jump:'Jump',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Steer by tilting',leftHand:'Left-handed: race controls on the left',toTilt:'Tilt',toTouch:'Touch',waiting:'Checking sensor …',fallback:'No motion data. Touch steering is on.',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows your animal. They all have the same speed, acceleration and jump distance. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: tilt to steer. Use the separate button at the bottom to switch between Touch and Tilt. You can mirror the layout in Settings. In Tilt mode use the pedals. With Touch, push the stick forward to accelerate or back to brake; steer with the stick or arrows. Let go to keep your speed. Swipe up on the open track to speed up or down to brake. Tap the middle of the open track above the controls to jump. The race starts in fullscreen when the browser supports it. Desktop: arrows or WASD and Space to jump.',options:'Choose one to five laps. The same line starts and finishes the race. Your time stops on your final crossing.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
+de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.',animal:'Tier',variant:'Spielvariante',trial:'Zeitrennen',cpu:'Gegen Computer',online:'Online-Rennen',bestGhost:'Dein Bestzeit-Geist',ghostMissing:'Für diese Bestzeit gibt es noch keine Aufzeichnung.',firstGhost:'Fahre eine Runde zu Ende, um deinen Geist zu speichern.',savedGhost:'Neue Bestfahrt gespeichert.',ghostDetails:'Der graue Geist zeigt deine beste aufgezeichnete Fahrt und das damalige Tier. Er kann dich nicht blockieren. Gegen Computer zählen Platz und Zielzeit. Tiere können sich berühren und seitlich abdrängen.',record:'Aufzeichnung',place:'Platz',you:'Du',cpuShort:'Computer',racing:'Noch unterwegs',watch:'Zuschauen',following:'Kamera folgt',resultView:'Ergebnis anzeigen',remaining:'bis zum Ziel',raceOver:'Alle im Ziel',fox:'Fuchs',hare:'Hase',dog:'Hund',cat:'Katze',wildcat:'Wildkatze',deer:'Reh',boar:'Wildschwein',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremse',jump:'Springen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Durch Kippen lenken',leftHand:'Linkshänder: Fahrsteuerung links',toTilt:'Kippen',toTouch:'Steuerkreuz',waiting:'Sensor wird geprüft …',fallback:'Kein Sensorzugriff. Steuerkreuz ist an.',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt deinem Tier. Alle Tiere haben dieselbe Geschwindigkeit, Beschleunigung und Sprungweite. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: Zum Lenken leicht kippen. Der einzelne Knopf unten wechselt zwischen Kippen und Steuerkreuz. In den Einstellungen kannst du die Seiten tauschen. Beim Kippen nutzt du Gas und Bremse; mit dem Stick gibst du nach vorn Gas und bremst nach hinten. Links und rechts gehen auch mit den Pfeiltasten im Bild. Beim Loslassen hält dein Tier sein Tempo. Wische auf der freien Strecke nach links oder rechts zum Lenken, nach oben für Gas oder nach unten zum Bremsen. Lass den Finger auf dem Bildschirm, solange du die Richtung halten willst. Beim Abheben endet die Geste. Tippe kurz in die Streckenmitte, um zu springen. Beim Start geht das Spiel ins Vollbild, wenn der Browser es unterstützt. Auf dem Computer: Pfeile oder WASD, Leertaste zum Springen.',options:'Eine bis fünf Runden, mit derselben Start- und Ziellinie. Nach dem letzten Durchlauf endet die Zeitmessung.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
+en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Four left turns through the forest. All animals are equally fast.',animal:'Animal',variant:'Race mode',trial:'Time trial',cpu:'Computer opponents',online:'Online race',bestGhost:'Your best-run ghost',ghostMissing:'There is no recording for this best time yet.',firstGhost:'Finish a race to record your ghost.',savedGhost:'New best run saved.',ghostDetails:'The gray ghost replays your best recorded run using the animal you chose then. It cannot block you. Against the computer, place and finish time count. Animals can touch and nudge each other sideways.',record:'Replay',place:'Place',you:'You',cpuShort:'CPU',racing:'Still racing',watch:'Watch',following:'Camera follows',resultView:'Show results',remaining:'to the finish',raceOver:'Everyone has finished',fox:'Fox',hare:'Hare',dog:'Dog',cat:'Cat',wildcat:'Wildcat',deer:'Roe deer',boar:'Wild boar',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',jump:'Jump',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Steer by tilting',leftHand:'Left-handed: race controls on the left',toTilt:'Tilt',toTouch:'Touch',waiting:'Checking sensor …',fallback:'No motion data. Touch steering is on.',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows your animal. They all have the same speed, acceleration and jump distance. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: tilt to steer. Use the separate button at the bottom to switch between Touch and Tilt. You can mirror the layout in Settings. In Tilt mode use the pedals. With Touch, push the stick forward to accelerate or back to brake; steer with the stick or arrows. Let go to keep your speed. Swipe left or right on the open track to steer, up to accelerate or down to brake. Hold your finger on the screen to keep that input active. Lift to release. Tap the center of the track to jump. The race starts in fullscreen when the browser supports it. Desktop: arrows or WASD and Space to jump.',options:'Choose one to five laps. The same line starts and finishes the race. Your time stops on your final crossing.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:tierrennen:'+k))??f;}catch{return f;}};
 const save=(k,v)=>{try{localStorage.setItem('rennen4m3:tierrennen:'+k,JSON.stringify(v));}catch{}};
@@ -19,7 +19,7 @@ let raceMode='trial',pack=[],localIndex=0,ghost=null,recorder=null,savedGhost=fa
 const standingNodes=new Map();
 const initialMode=read('mode','trial');variant.value=initialMode==='cpu'?'cpu':'trial';
 const mobile=matchMedia('(pointer: coarse)').matches;
-let g=R.create(),phase='setup',modal=false,modalKind='',lastFocus=null,prior=0,countdown=0,go=0,shownLap=1,input=new Map(),keys=new Set(),leftHand=!!read('leftHand',false),wantTilt=!!read('tilt',mobile),tilt=false,tiltTry=0,tiltPending=false,tiltNote=0,beta=null,gamma=null,zero=null,tiltOK=false,smoothed=0,frame=0,lastPaint=0,jumpQueued=false,fieldGesture=null,swipe=null;
+let g=R.create(),phase='setup',modal=false,modalKind='',lastFocus=null,prior=0,countdown=0,go=0,shownLap=1,input=new Map(),keys=new Set(),leftHand=!!read('leftHand',false),wantTilt=!!read('tilt',mobile),tilt=false,tiltTry=0,tiltPending=false,tiltNote=0,beta=null,gamma=null,zero=null,tiltOK=false,smoothed=0,frame=0,lastPaint=0,jumpQueued=false,fieldGesture=null,heldDirection=null;
 const t=k=>copy[lang][k],time=n=>{let hundredths=Math.floor(n*100+.00001);return Math.floor(hundredths/6000)+':'+String(Math.floor(hundredths/100)%60).padStart(2,'0')+(lang==='de'?',':'.')+String(hundredths%100).padStart(2,'0');};
 const labels={leave:'leave',pause:'pause',help:'help',settings:'settings',download:'download',full:'full',exitFull:'exitFull',share:'share',close:'close',lang:'lang',stick:'stick'};
 const icons={settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',full:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3m-6 7 6 3"/>'};
@@ -33,7 +33,7 @@ function translate(){
  if(phase==='done'){standingsKey='';watchOptionsKey='';updateStandings();syncSpectator();}setupInfo();
  modeUI();fullUI();status();
 }
-function resetInput(){jumpQueued=false;fieldGesture=null;swipe=null;keys.clear();for(const id of input.keys()){let e=input.get(id).el;try{if(e.hasPointerCapture(id))e.releasePointerCapture(id);}catch{}}input.clear();document.querySelectorAll('.control.on').forEach(e=>e.classList.remove('on'));$('stick').firstElementChild.style.transform='';}
+function resetInput(){jumpQueued=false;clearFieldGesture();keys.clear();for(const id of input.keys()){let e=input.get(id).el;try{if(e.hasPointerCapture(id))e.releasePointerCapture(id);}catch{}}input.clear();document.querySelectorAll('.control.on').forEach(e=>e.classList.remove('on'));$('stick').firstElementChild.style.transform='';}
 function phaseTo(v){phase=v;if(v!=='done')clearSpectating();if(v==='setup'||v==='done'){++tiltTry;tiltPending=false;$('steerHint').hidden=true;}const racing=v==='count'||v==='run';$('top').classList.toggle('during',racing);$('brand').hidden=racing;$('leave').hidden=!racing;$('pause').hidden=!racing;$('hud').hidden=!racing;$('speed').hidden=!racing;$('controls').hidden=!racing;$('setup').hidden=v!=='setup';$('result').hidden=v!=='done';$('toast').hidden=true;$('dockStart').hidden=v!=='setup';modeUI();status();}
 function setupInfo(){
  const laps=Number($('count').value)||1,record=G?.load(storage(),laps),best=read('best'+laps,Infinity);
@@ -244,37 +244,48 @@ window.addEventListener('keydown',e=>{if(phase==='done'&&watchIndex>=0&&!modal&&
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
 function stickUpdate(e,state){let b=state.el.getBoundingClientRect(),r=Math.max(16,b.width*.37);let x=(e.clientX-b.left-b.width*.5)/r,y=(e.clientY-b.top-b.height*.5)/r;const v=Math.max(1,Math.hypot(x,y));x/=v;y/=v;state.x=Math.abs(x)>.13?x:0;state.y=Math.abs(y)>.13?y:0;state.el.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';}
 const field=$('scene'),tapRadius=14,tapMax=330,fieldControls=[...document.querySelectorAll('#controls button,#stick')];
+const directionGlyph={left:'←',right:'→',gas:'↑',brake:'↓'};
+function setFieldDirection(value){
+ if(heldDirection===value)return;
+ heldDirection=value;const hint=$('swipeArrow');
+ hint.hidden=!value;hint.textContent=value?directionGlyph[value]:'';
+}
+function clearFieldGesture(){
+ const g=fieldGesture;fieldGesture=null;setFieldDirection(null);
+ try{if(g&&field.hasPointerCapture(g.id))field.releasePointerCapture(g.id);}catch{}
+}
 function fieldRegion(e){
  const b=field.getBoundingClientRect();
  let firstControl=$('controls').getBoundingClientRect().top;
  // A tall joystick can extend above its flex row; reserve space above the actual controls.
  for(const el of fieldControls){const box=el.getBoundingClientRect();if(box.height>0)firstControl=Math.min(firstControl,box.top);}
  const x=e.clientX-b.left,y=e.clientY-b.top,top=firstControl-b.top;
- return {tap:R.inJumpField(x,y,b.width,b.height,top),swipe:R.inSwipeField(x,y,b.width,b.height,top),height:Math.min(b.height,top)};
+ return {tap:R.inJumpField(x,y,b.width,b.height,top),swipe:R.inSwipeField(x,y,b.width,b.height,top),span:Math.min(b.width,b.height,top)};
 }
 field.addEventListener('pointerdown',e=>{
  if(phase!=='run'||modal||fieldGesture||(e.pointerType==='mouse'&&e.button!==0))return;
  const region=fieldRegion(e),canSwipe=e.pointerType!=='mouse'&&region.swipe;
  if(!region.tap&&!canSwipe)return;
- fieldGesture={id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp,tap:region.tap,swipe:canSwipe,height:region.height};
+ fieldGesture={id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp,tap:region.tap,swipe:canSwipe,span:region.span};
+ // Keep receiving the held finger even when the swipe crosses a control.
+ if(canSwipe)try{field.setPointerCapture(e.pointerId);}catch{}
 });
 field.addEventListener('pointermove',e=>{
  if(fieldGesture?.id!==e.pointerId)return;
- const region=fieldRegion(e);
- if(!region.swipe)fieldGesture.swipe=false;
- if(Math.hypot(e.clientX-fieldGesture.x,e.clientY-fieldGesture.y)>tapRadius)fieldGesture.tap=false;
+ const start=fieldGesture,dx=e.clientX-start.x,dy=e.clientY-start.y;
+ if(Math.hypot(dx,dy)>tapRadius)start.tap=false;
+ if(start.swipe){
+  const next=R.heldSwipe(dx,dy,start.span);
+  if(next){start.tap=false;setFieldDirection(next);}
+ }
 });
 field.addEventListener('pointerup',e=>{
- if(fieldGesture?.id!==e.pointerId)return;const start=fieldGesture;fieldGesture=null;
+ if(fieldGesture?.id!==e.pointerId)return;const start=fieldGesture;clearFieldGesture();
  if(phase!=='run'||modal)return;
- const region=fieldRegion(e),dx=e.clientX-start.x,dy=e.clientY-start.y,elapsed=e.timeStamp-start.at;
- if(start.swipe&&region.swipe){
-  const speedGesture=R.verticalSwipe(dx,dy,elapsed,start.height);
-  if(speedGesture){swipe=speedGesture;return;}
- }
- if(start.tap&&region.tap&&elapsed<=tapMax&&Math.hypot(dx,dy)<=tapRadius)jumpQueued=true;
+ if(start.tap&&fieldRegion(e).tap&&e.timeStamp-start.at<=tapMax&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<=tapRadius)jumpQueued=true;
 });
-for(const event of ['pointercancel','lostpointercapture','pointerleave'])field.addEventListener(event,e=>{if(fieldGesture?.id===e.pointerId)fieldGesture=null;});
+for(const event of ['pointercancel','lostpointercapture'])field.addEventListener(event,e=>{if(fieldGesture?.id===e.pointerId)clearFieldGesture();});
+field.addEventListener('pointerleave',e=>{if(fieldGesture?.id===e.pointerId&&!field.hasPointerCapture(e.pointerId))clearFieldGesture();});
 $('jump').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(phase==='run'&&!modal)jumpQueued=true;});
 $('jump').addEventListener('click',e=>{if(e.detail===0&&phase==='run'&&!modal)jumpQueued=true;});
 document.querySelectorAll('[data-input],#stick').forEach(el=>{
@@ -287,13 +298,13 @@ function getInput(dt){
  let l=false,r=false,gas=0,brake=false,sx=0;
  for(const k of keys){let b=keymap[k];if(b==='left')l=true;else if(b==='right')r=true;else if(b==='gas')gas=1;else if(b==='brake')brake=true;}
  for(const a of input.values()){if(a.k==='stick'){sx=a.x;gas=Math.max(gas,-a.y);brake=brake||a.y>.25;}else if(a.k==='left')l=true;else if(a.k==='right')r=true;else if(a.k==='gas')gas=1;else if(a.k==='brake')brake=true;}
- // Physical controls override the gesture; a new swipe can reverse it immediately.
- if(swipe){
-  if(gas>.15||brake)swipe=null;
-  else{
-   if(swipe.direction==='brake')brake=true;else gas=Math.min(1,swipe.seconds/Math.max(.001,dt));
-   swipe.seconds-=dt;if(swipe.seconds<=0)swipe=null;
-  }
+ // The touch gesture is a held direction, not a lingering burst on release.
+ // Buttons, keyboard and joystick remain available on either axis.
+ if(!brake&&gas<=.13){
+  if(heldDirection==='gas')gas=1;else if(heldDirection==='brake')brake=true;
+ }
+ if(!l&&!r&&Math.abs(sx)<=.13){
+  if(heldDirection==='left')sx=-1;else if(heldDirection==='right')sx=1;
  }
  const raw=tilt&&zero!==null?(sensorVal()-zero):0, target=Math.abs(raw)>4?Math.sign(raw)*Math.min(1,(Math.abs(raw)-4)/19):0;
  smoothed+=(target-smoothed)*Math.min(1,dt*11);
