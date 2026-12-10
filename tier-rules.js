@@ -135,6 +135,18 @@ function heldSwipe(dx,dy,span){
   if(y>=need&&y>=x*1.25)return dy<0?'gas':'brake';
   return null;
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+function moveHeldSwipe(state,x,y,span){
+  const current=state.direction,dx=x-state.x,dy=y-state.y;
+  // Follow the turning point instead of measuring every reversal against the touch origin.
+  // Use a smaller, still deliberate deadband once steering has started.
+  const next=heldSwipe(dx,dy,current?span*.72:span);
+  if(next){
+    state.direction=next;state.x=x;state.y=y;
+  }else if(current&&(current==='right'?dx:current==='left'?-dx:current==='gas'?-dy:dy)>2){
+    state.x=x;state.y=y;
+  }
+  return state.direction;
+}
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

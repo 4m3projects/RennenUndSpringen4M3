@@ -11,3 +11,11 @@ test('swipe area excludes the toolbar and the buffer but is wider than the jump 
  a.equal(R.inSwipeField(100,285,320,380,300),false);
  a.equal(R.inSwipeField(100,305,320,380,300),false);
 });
+test('a held finger can reverse twice without crossing the place it started',()=>{
+ const g={x:100,y:100,direction:null},span=320;
+ a.equal(R.moveHeldSwipe(g,154,100,span),'right');
+ a.equal(R.moveHeldSwipe(g,172,100,span),'right');
+ a.equal(R.moveHeldSwipe(g,163,99,span),'right'); // small displacement is noise
+ a.equal(R.moveHeldSwipe(g,143,100,span),'left'); // still right of the origin
+ a.equal(R.moveHeldSwipe(g,169,102,span),'right');
+});
