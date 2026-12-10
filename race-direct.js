@@ -1,7 +1,8 @@
 /* Optional motion channel for two players. Game4M3 always retains the baseline
-   progress, countdown and official results. No public ICE services are used. */
+   progress, countdown and official results. Cloudflare STUN is opt-in only; TURN is never configured. */
 const HamsterRaceDirect=(()=>{
 'use strict';
+const FREE_STUN='stun:stun.cloudflare.com:3478';
 const TAG='HRD1:',PART=850,MAX_PARTS=5,WAIT=24000,FRESH=850;
 const poses=new Set(['run','climb','drop','tunnel','wheel','raft','hide']);
 const encoder=new TextEncoder(),decoder=new TextDecoder();
@@ -9,7 +10,7 @@ const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
 const sampleOk=a=>Array.isArray(a)&&a.length===4&&finite(a[0],0,1200000)&&finite(a[1],0,10000)&&finite(a[2],-400,400)&&poses.has(a[3]);
-function create({rtc=()=>new RTCPeerConnection({iceServers:[]}),now=()=>performance.now(),enabled=!!globalThis.RTCPeerConnection&&!!globalThis.crypto?.subtle}={}){
+function create({stun=false,rtc=config=>new RTCPeerConnection(config),now=()=>performance.now(),enabled=!!globalThis.RTCPeerConnection&&!!globalThis.crypto?.subtle}={}){
  let room=null,key=null,pc=null,channel=null,deadline=0,id='',attempted=false,opened=false,sentAt=-Infinity;
  let outgoing=[],inbound=null,previous=null,latest=null;
  const aad=(room,seat)=>encoder.encode(TAG+room.gameId+':'+seat);
@@ -32,7 +33,7 @@ function create({rtc=()=>new RTCPeerConnection({iceServers:[]}),now=()=>performa
   };
  }
  function connect(){
-  const c=rtc();
+  const c=rtc({iceServers:stun===true?[{urls:FREE_STUN}]:[]});
   pc=c;deadline=now()+WAIT;
   c.onconnectionstatechange=()=>{if(pc===c&&['failed','closed'].includes(c.connectionState))closeTransport();};
   return c;
@@ -124,7 +125,11 @@ function create({rtc=()=>new RTCPeerConnection({iceServers:[]}),now=()=>performa
   const mix=Math.min(1,Math.max(0,(t-latest.at)/100));
   return {...latest,x:previous.x+(latest.x-previous.x)*mix,y:previous.y+(latest.y-previous.y)*mix};
  }
- return Object.freeze({prepare,accept,send,position,reset,next:()=>outgoing[0]??null,shift:()=>outgoing.shift()});
+ function status(){
+  if(opened&&channel?.readyState==='open'&&latest&&now()-latest.at<=FRESH)return 'direct';
+  return pc&&!opened?'connecting':'fallback';
+ }
+ return Object.freeze({prepare,accept,send,position,status,reset,next:()=>outgoing[0]??null,shift:()=>outgoing.shift()});
 }
 return {create,isSignal:s=>typeof s==='string'&&s.startsWith(TAG)};
 })();

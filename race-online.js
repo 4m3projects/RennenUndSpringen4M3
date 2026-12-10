@@ -488,6 +488,7 @@
     client.saveGameState(next);state=next;latest=null;return true;
    },
    step,snapshot,
+   directStatus(){return state?.seats===2?direct?.status?.()??'fallback':'fallback';},
    directPosition(pos){return state?.startAt?direct?.position(pos,elapsedNow(now())+30000)??pos:pos;},
    stop(){assertIdle();active=false;state=null;reset();},
    leave(){assertIdle();client.clear();active=false;state=null;reset();},
