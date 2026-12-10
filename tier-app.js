@@ -1,0 +1,93 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),R=window.TierRace,draw=TierScene.create($('scene')),base='https://4m3projects.github.io/rennen-und-springen/',offline=location.protocol==='file:'||document.documentElement.dataset.offline==='true';
+const copy={
+de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Lauf mit dem Fuchs durchs Waldoval: vier Linkskurven, keine Hindernisse.',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremsen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Zusätzlich durch Kippen lenken',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt dem Fuchs. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: links mit dem Joystick oder den Pfeilen lenken, rechts Gas geben oder bremsen. Stick nach vorn gibt auch Gas. Lässt du los, hält der Fuchs das erreichte Tempo. Am Computer: Pfeiltasten oder WASD. Es gibt keine Sprünge.',options:'Eine bis fünf Runden, mit derselben Start- und Ziellinie. Nach dem letzten Durchlauf endet die Zeitmessung.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
+en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Run the forest oval with a fox: four left turns, no obstacles.',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Also steer by tilting',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows the fox. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: steer with the stick or arrows on the left, accelerate or brake on the right. Pushing the stick forward also accelerates. Let go to keep your current speed. Desktop: arrows or WASD. No jumping.',options:'Choose one to five laps. The same line starts and finishes the race. Your time stops on your final crossing.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
+};
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:tierrennen:'+k))??f;}catch{return f;}};
+const save=(k,v)=>{try{localStorage.setItem('rennen4m3:tierrennen:'+k,JSON.stringify(v));}catch{}};
+let lang=new URLSearchParams(location.search).get('lang')||read('lang','de');if(!copy[lang])lang='de';
+let g=R.create(),phase='setup',modal=false,modalKind='',lastFocus=null,prior=0,countdown=0,go=0,shownLap=1,input=new Map(),keys=new Set(),tilt=!!read('tilt',false),beta=null,gamma=null,zero=null,tiltOK=false,smoothed=0,frame=0,lastPaint=0;
+const t=k=>copy[lang][k],time=n=>{let hundredths=Math.floor(n*100+.00001);return Math.floor(hundredths/6000)+':'+String(Math.floor(hundredths/100)%60).padStart(2,'0')+(lang==='de'?',':'.')+String(hundredths%100).padStart(2,'0');};
+const labels={leave:'leave',pause:'pause',help:'help',settings:'settings',download:'download',full:'full',exitFull:'exitFull',share:'share',close:'close',lang:'lang',stick:'stick'};
+const icons={settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',full:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3m-6 7 6 3"/>'};
+for(const [id,path] of Object.entries(icons))$(id).innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+function translate(){
+ document.documentElement.lang=lang;document.title=t('name')+' · 4M3';$('lang').value=lang;$('name').textContent=t('name');$('crumb').textContent=t('crumb');
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ for(const [id,k] of Object.entries(labels)){$(id).setAttribute('aria-label',t(k));if(id!=='lang'&&id!=='stick')$(id).title=t(k);}
+ for(const key of ['left','right'])document.querySelector('[data-input='+key+']').setAttribute('aria-label',t(key));
+ if(!offline){$('crumb').href='./?lang='+lang;$('home').href=base+'?lang='+lang;}
+ if(phase==='done')resultText();
+ status();
+}
+function resetInput(){keys.clear();for(const id of input.keys()){let e=input.get(id).el;try{if(e.hasPointerCapture(id))e.releasePointerCapture(id);}catch{}}input.clear();document.querySelectorAll('.control.on').forEach(e=>e.classList.remove('on'));$('stick').firstElementChild.style.transform='';}
+function phaseTo(v){phase=v;const racing=v==='count'||v==='run';$('top').classList.toggle('during',racing);$('brand').hidden=racing;$('leave').hidden=!racing;$('pause').hidden=!racing;$('hud').hidden=!racing;$('speed').hidden=!racing;$('controls').hidden=!racing;$('setup').hidden=v!=='setup';$('result').hidden=v!=='done';$('toast').hidden=true;$('dockStart').hidden=v!=='setup';status();}
+function start(){if(phase!=='setup'&&phase!=='done')return;resetInput();g=R.create($('count').value);shownLap=1;go=0;countdown=3;phaseTo('count');$('toast').textContent='3';$('toast').hidden=false;if(tilt){if(beta!==null)zero=sensorVal();else requestTilt();}}
+function status(){const l=Math.min(g.laps,1+Math.floor(g.s/R.total));$('lap').textContent=t('lap')+' '+l+'/'+g.laps;$('timer').textContent=time(g.time);$('stars').textContent='★ '+g.stars;$('speed').textContent=t('speed')+' '+Math.round(g.speed/R.maxSpeed*100)+' %';}
+function resultText(){$('resultText').textContent=t('time')+': '+time(g.time)+' · '+g.laps+' '+t(g.laps===1?'one':'many')+' · '+t('starWord')+': '+g.stars+' / '+(g.laps*R.stars.length)+' · '+t('best')+': '+time(read('best'+g.laps,g.time));}
+function finished(){if(g.time<read('best'+g.laps,Infinity))save('best'+g.laps,g.time);resetInput();phaseTo('done');resultText();$('again').focus();}
+function openModal(kind,el){
+ if(modal)return;lastFocus=el;resetInput();modal=true;modalKind=kind;$('modalTitle').textContent=t(kind);const b=$('modalBody');b.replaceChildren();
+ const p=txt=>{let e=document.createElement('p');e.textContent=txt;b.append(e);return e;};
+ const button=(txt,fn)=>{let e=document.createElement('button');e.textContent=txt;e.onclick=fn;b.append(e);return e;};
+ if(kind==='help'){p(t('how'));p(t('input'));p(t('options'));}
+ if(kind==='pause'){p(t('input'));button(t('resume'),()=>$('modal').close()).className='primary';}
+ if(kind==='leave'){p(t('quit'));button(t('leave'),()=>{$('modal').close();g=R.create();phaseTo('setup');$('start').focus();});button(t('cancel'),()=>$('modal').close());}
+ if(kind==='settings'){
+   let label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.checked=tilt;label.append(box,document.createTextNode(t('tilt')));b.append(label);const msg=p(t('ready'));
+   box.onchange=async()=>{if(box.checked){tilt=true;const ok=await requestTilt();box.checked=tilt=ok;msg.textContent=!ok?t('denied'):beta===null?t('sensor'):t('ready');}
+    else{tilt=false;zero=null;smoothed=0;msg.textContent=t('ready');}save('tilt',tilt);};
+   button(t('cal'),()=>{zero=beta===null?null:sensorVal();smoothed=0;msg.textContent=beta===null?t('sensor'):t('ready');});
+ }
+ if(kind==='download'){p(t('dl'));button(t('dlNow'),()=>{const a=document.createElement('a');a.href='download/tierrennen.html';a.download='Tierrennen.html';a.click();});}
+ if(kind==='share'){p(t('shareHelp'));const link=document.createElement('input');link.type='text';link.readOnly=true;link.value=base+'tierrennen.html?lang='+lang;link.style.width='100%';b.append(link);const tip=p('');
+  button(t('share'),async()=>{try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(link.value);tip.textContent=t('copied');}catch{link.focus();link.select();}});}
+ $('modal').showModal();$('close').focus();
+}
+$('modal').addEventListener('close',()=>{modal=false;modalKind='';if(lastFocus&&!lastFocus.hidden)lastFocus.focus();});
+$('close').onclick=()=>$('modal').close();
+for(const k of ['pause','leave','settings','help','download','share'])$(k).onclick=()=>openModal(k,$(k));
+for(const k of ['start','dockStart','again'])$(k).onclick=start;
+$('menu').onclick=()=>{g=R.create();phaseTo('setup');$('start').focus();};
+$('download').hidden=offline;$('lang').onchange=()=>{lang=$('lang').value;save('lang',lang);translate();};
+$('count').value=String(R.create(read('laps',1)).laps);$('count').onchange=()=>save('laps',Number($('count').value));
+let fit=false;function fullUI(){let on=Boolean(document.fullscreenElement)||fit;$('exitFull').hidden=!on;$('full').setAttribute('aria-label',t(on?'exitFull':'full'));$('full').title=t(on?'exitFull':'full');}
+$('full').onclick=$('exitFull').onclick=async()=>{if(document.fullscreenElement){try{await document.exitFullscreen();}catch{}}
+else if(fit)fit=false;else{try{await $('app').requestFullscreen();}catch{fit=true;}}fullUI();};
+document.addEventListener('fullscreenchange',()=>{resetInput();fullUI();});
+function sensorVal(){const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;return (gamma||0)*Math.cos(angle)+(beta||0)*Math.sin(angle);}
+async function requestTilt(){try{const sensor=window.DeviceOrientationEvent;if(!sensor)return false;if(typeof sensor.requestPermission==='function'&&!tiltOK)tiltOK=(await sensor.requestPermission())==='granted';else tiltOK=true;if(tiltOK&&beta!==null)zero=sensorVal();return tiltOK;}catch{return false;}}
+window.addEventListener('deviceorientation',e=>{if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma)){beta=e.beta;gamma=e.gamma;if(zero===null)zero=sensorVal();}},{passive:true});
+function orient(){resetInput();zero=null;smoothed=0;}
+screen.orientation?.addEventListener('change',orient);window.addEventListener('orientationchange',orient);
+window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();prior=0;}});
+const keymap={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',' ':'brake'};
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if((phase!=='run'&&phase!=='count')||modal||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input,textarea')||(k===' '&&e.target.matches('button,a')))return;if(k==='Escape'){openModal('pause',$('pause'));return;}if(keymap[k]){e.preventDefault();keys.add(k);}});
+window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+function stickUpdate(e,state){let b=state.el.getBoundingClientRect(),r=Math.max(16,b.width*.37);let x=(e.clientX-b.left-b.width*.5)/r,y=(e.clientY-b.top-b.height*.5)/r;const v=Math.max(1,Math.hypot(x,y));x/=v;y/=v;state.x=Math.abs(x)>.13?x:0;state.y=Math.abs(y)>.13?y:0;state.el.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';}
+document.querySelectorAll('.control').forEach(el=>{
+ el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();let state={el,k:el.dataset.input||'stick',x:0,y:0};input.set(e.pointerId,state);el.setPointerCapture(e.pointerId);el.classList.add('on');if(state.k==='stick')stickUpdate(e,state);});
+ el.addEventListener('pointermove',e=>{let a=input.get(e.pointerId);if(a&&a.k==='stick')stickUpdate(e,a);});
+ function up(e){input.delete(e.pointerId);if(![...input.values()].some(i=>i.el===el)){el.classList.remove('on');if(el.id==='stick')el.firstElementChild.style.transform='';}}
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,up);
+});
+function getInput(dt){
+ let l=false,r=false,gas=0,brake=false,sx=0;
+ for(const k of keys){let b=keymap[k];if(b==='left')l=true;else if(b==='right')r=true;else if(b==='gas')gas=1;else if(b==='brake')brake=true;}
+ for(const a of input.values()){if(a.k==='stick'){sx=a.x;gas=Math.max(gas,-a.y);brake=brake||a.y>.25;}else if(a.k==='left')l=true;else if(a.k==='right')r=true;else if(a.k==='gas')gas=1;else if(a.k==='brake')brake=true;}
+ const raw=tilt&&zero!==null?(sensorVal()-zero):0, target=Math.abs(raw)>4?Math.sign(raw)*Math.min(1,(Math.abs(raw)-4)/19):0;
+ smoothed+=(target-smoothed)*Math.min(1,dt*11);
+ return{steer:l||r?Number(r)-Number(l):sx||smoothed,gas,brake};
+}
+function tick(now){
+ const dt=prior?Math.min((now-prior)*.001,.075):0;prior=now;
+ let steer=0;if(!modal&&!document.hidden)frame+=dt;
+ if(!modal&&!document.hidden&&phase==='count'){countdown-=dt;if(countdown>0){$('toast').textContent=Math.ceil(countdown);$('toast').hidden=false;}else{phase='run';go=.65;$('toast').textContent=t('go');}}
+ else if(!modal&&!document.hidden&&phase==='run'){let v=getInput(dt);steer=v.steer;R.step(g,dt,v);let lap=1+Math.floor(g.s/R.total);if(!g.done&&lap>shownLap){shownLap=lap;go=1.1;$('toast').textContent=t('lap')+' '+lap+'/'+g.laps;$('toast').hidden=false;}if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}if(g.done)finished();}
+ if(now-lastPaint>29){draw(g,frame,steer);if(phase==='run')status();lastPaint=now;}
+ requestAnimationFrame(tick);
+}
+if(offline)$('crumb').href=base;translate();phaseTo('setup');requestAnimationFrame(tick);
+})();
