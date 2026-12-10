@@ -2,11 +2,11 @@ const vm=require('node:vm'),test=require('node:test'),a=require('node:assert/str
 function client({mobile=true,permission='granted'}={}){
  const listeners=new Map(),add=(k,f)=>listeners.set(k,[...(listeners.get(k)||[]),f]),remove=(k,f)=>listeners.set(k,(listeners.get(k)||[]).filter(x=>x!==f));let tasks=[];
  const item=(id)=>({id,hidden:false,textContent:'',value:'',title:'',dataset:{},children:[],style:{},classList:{toggle(){},remove(){}},setAttribute(k,v){this[k]=v},addEventListener(){},focus(){}});
- const els=new Proxy({},{get:(t,id)=>t[id]??(t[id]=item(id))});els.stick.firstElementChild=item('knob');
+ const els=new Proxy({},{get:(t,id)=>t[id]??(t[id]=item(id))});els.stick.firstElementChild=item('knob');els.animal.options=['fox','hare','dog','cat','wildcat'].map(value=>({value}));
  const doc={documentElement:{dataset:{}},getElementById:id=>els[id],querySelectorAll:()=>[],querySelector:()=>item('arrow'),addEventListener(){}};
  const saved=new Map(),win={TierRace:R,DeviceOrientationEvent:{requestPermission:async()=>permission},addEventListener:add,removeEventListener:remove};
  let source=fs.readFileSync(require('node:path').join(__dirname,'tier-app.js'),'utf8');
- vm.runInNewContext(source,{window:win,document:doc,TierScene:{create:()=>()=>{}},location:{protocol:'https:',search:''},URLSearchParams,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},screen:{orientation:{angle:0,addEventListener(){}}},matchMedia:()=>({matches:mobile}),TierRace:R,requestAnimationFrame:()=>0,setTimeout:(f,n)=>{let item={f,n};tasks.push(item);return item},clearTimeout:(item)=>tasks=tasks.filter(x=>x!==item)});
+ vm.runInNewContext(source,{window:win,document:doc,TierScene:{create:()=>Object.assign(()=>{},{preview(){}})},location:{protocol:'https:',search:''},URLSearchParams,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},screen:{orientation:{angle:0,addEventListener(){}}},matchMedia:()=>({matches:mobile}),TierRace:R,requestAnimationFrame:()=>0,setTimeout:(f,n)=>{let item={f,n};tasks.push(item);return item},clearTimeout:(item)=>tasks=tasks.filter(x=>x!==item)});
  return {els,saved,signal:(beta,gamma)=>[...(listeners.get('deviceorientation')||[])].forEach(f=>f({beta,gamma})),timeout:()=>{const old=tasks;tasks=[];old.filter(x=>x.n===1250).forEach(x=>x.f());}};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
