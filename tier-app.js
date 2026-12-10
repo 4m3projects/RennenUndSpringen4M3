@@ -137,10 +137,13 @@ const keymap={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'ga
 window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if((phase!=='run'&&phase!=='count')||modal||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input,textarea')||(k===' '&&e.target.matches('button,a')))return;if(k==='Escape'){openModal('pause',$('pause'));return;}if(k===' '){e.preventDefault();if(!e.repeat&&phase==='run')jumpQueued=true;}else if(keymap[k]){e.preventDefault();keys.add(k);}});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
 function stickUpdate(e,state){let b=state.el.getBoundingClientRect(),r=Math.max(16,b.width*.37);let x=(e.clientX-b.left-b.width*.5)/r,y=(e.clientY-b.top-b.height*.5)/r;const v=Math.max(1,Math.hypot(x,y));x/=v;y/=v;state.x=Math.abs(x)>.13?x:0;state.y=Math.abs(y)>.13?y:0;state.el.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';}
-const field=$('scene'),tapRadius=14,tapMax=330;
+const field=$('scene'),tapRadius=14,tapMax=330,fieldControls=[...document.querySelectorAll('#controls button,#stick')];
 function fieldRegion(e){
- const b=field.getBoundingClientRect(), controls=$('controls').getBoundingClientRect();
- const x=e.clientX-b.left,y=e.clientY-b.top,top=controls.top-b.top;
+ const b=field.getBoundingClientRect();
+ let firstControl=$('controls').getBoundingClientRect().top;
+ // A tall joystick can extend above its flex row; reserve space above the actual controls.
+ for(const el of fieldControls){const box=el.getBoundingClientRect();if(box.height>0)firstControl=Math.min(firstControl,box.top);}
+ const x=e.clientX-b.left,y=e.clientY-b.top,top=firstControl-b.top;
  return {tap:R.inJumpField(x,y,b.width,b.height,top),swipe:R.inSwipeField(x,y,b.width,b.height,top),height:Math.min(b.height,top)};
 }
 field.addEventListener('pointerdown',e=>{
