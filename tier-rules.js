@@ -32,6 +32,9 @@ function step(g,dt,inp={}){
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp};
+function inJumpField(x,y,w,h,controlsTop){
+  return x>=w*.14&&x<=w*.86&&y>=h*.17&&y<=Math.min(h*.83,controlsTop-16);
+}
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
