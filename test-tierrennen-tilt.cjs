@@ -2,7 +2,7 @@ const vm=require('node:vm'),test=require('node:test'),a=require('node:assert/str
 function client({mobile=true,permission='granted'}={}){
  const listeners=new Map(),add=(k,f)=>listeners.set(k,[...(listeners.get(k)||[]),f]),remove=(k,f)=>listeners.set(k,(listeners.get(k)||[]).filter(x=>x!==f));let tasks=[];
  const item=(id)=>({id,hidden:false,textContent:'',value:'',title:'',dataset:{},children:[],style:{},classList:{toggle(){},remove(){}},setAttribute(k,v){this[k]=v},addEventListener(){},focus(){}});
- const els=new Proxy({},{get:(t,id)=>t[id]??(t[id]=item(id))});els.stick.firstElementChild=item('knob');els.animal.options=['fox','hare','dog','cat','wildcat'].map(value=>({value}));
+ const els=new Proxy({},{get:(t,id)=>t[id]??(t[id]=item(id))});els.stick.firstElementChild=item('knob');els.animal.options=['fox','hare','dog','cat','wildcat','deer','boar'].map(value=>({value}));
  const doc={documentElement:{dataset:{}},getElementById:id=>els[id],querySelectorAll:()=>[],querySelector:()=>item('arrow'),addEventListener(){}};
  const saved=new Map(),win={TierRace:R,DeviceOrientationEvent:{requestPermission:async()=>permission},addEventListener:add,removeEventListener:remove};
  let source=fs.readFileSync(require('node:path').join(__dirname,'tier-app.js'),'utf8');
