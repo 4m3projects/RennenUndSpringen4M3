@@ -23,7 +23,9 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   await swipe(x,y,0,d);await p.clock.runFor(650);const slower=await speed();
   a.ok(slower<faster);a.equal(await inAir(),false);
   const avoidX=f.x+f.width*.50;
-  await swipe(avoidX,controls.y-8,0,-d);await p.clock.runFor(450);a.equal(await speed(),slower);
+  const buffer=await p.evaluate(()=>Math.min(...[...document.querySelectorAll('#controls,#controls button,#stick')].map(e=>e.getBoundingClientRect()).filter(b=>b.height>0).map(b=>b.top))-8);
+  a.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[avoidX,buffer]),'scene');
+  await swipe(avoidX,buffer,0,-d);await p.clock.runFor(450);a.equal(await speed(),slower);
   await p.touchscreen.tap(x,y);await p.clock.runFor(160);a.equal(await inAir(),true);
   await p.clock.runFor(950);a.equal(await inAir(),false);
   await p.locator('#jump').tap();await p.clock.runFor(150);a.equal(await inAir(),true);a.deepEqual(errors,[]);
