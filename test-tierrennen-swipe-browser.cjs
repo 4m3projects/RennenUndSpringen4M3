@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   await swipe(x,y,55,2);await p.clock.runFor(550);a.equal(await speed(),faster);a.equal(await inAir(),false);
   await swipe(x,y,0,d);await p.clock.runFor(650);const slower=await speed();
   a.ok(slower<faster);a.equal(await inAir(),false);
-  const avoidX=f.x+f.width*.50;
+  const avoidX=f.x+22;
   const buffer=await p.evaluate(()=>Math.min(...[...document.querySelectorAll('#controls,#controls button,#stick')].map(e=>e.getBoundingClientRect()).filter(b=>b.height>0).map(b=>b.top))-8);
   a.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[avoidX,buffer]),'scene');
   await swipe(avoidX,buffer,0,-d);await p.clock.runFor(450);a.equal(await speed(),slower);
