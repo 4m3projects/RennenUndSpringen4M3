@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
  try{
  for(const [w,h] of [[320,480],[480,320],[390,844]]){
   const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});
-  await c.addInitScript(()=>{let model;Object.defineProperty(window,'TierRace',{get:()=>model,set(r){model=r;const orig=r.step;r.step=(g,dt,input)=>{const x=orig(g,dt,input);window._raceTest={lane:g.lane,speed:g.speed};return x;};}});});
+  await c.addInitScript(()=>{let model;Object.defineProperty(window,'TierRace',{get:()=>model,set(r){model=r;const orig=r.step;r.step=(g,dt,input)=>{const x=orig(g,dt,input);window._raceTest={lane:g.lane,speed:g.speed,steer:input.steer};return x;};}});});
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));const touch=await c.newCDPSession(p);
   const event=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y])=>({x,y,id:0}))});
   const swipe=async(x,y,dx,dy)=>{await event('touchStart',[[x,y]]);for(let i=1;i<=5;i++){await p.clock.runFor(24);await event('touchMove',[[x+dx*i/5,y+dy*i/5]]);}};
@@ -27,9 +27,9 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   await swipe(x,y,d,0);a.equal(await direction(),'right');
   const firstRight=(await state()).lane;await p.clock.runFor(195);a.ok((await state()).lane>firstRight+1);
   await event('touchMove',[[x+d-33,y]]);await p.clock.runFor(190);
-  a.equal(await direction(),'left');const reversed=(await state()).lane;
+  a.equal(await direction(),'left');a.equal((await state()).steer,-1);
   await event('touchMove',[[x+d,y]]);await p.clock.runFor(175);
-  a.equal(await direction(),'right');a.ok((await state()).lane>reversed+.8);
+  a.equal(await direction(),'right');a.equal((await state()).steer,1);
   await event('touchCancel',[]);const right=(await state()).lane;await p.clock.runFor(450);a.equal((await state()).lane,right);
   await swipe(x,y,0,d);a.equal(await direction(),'brake');
   await p.clock.runFor(1800);a.equal((await state()).speed,0);await stop();
