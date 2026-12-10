@@ -15,13 +15,13 @@ function track(s,lane=0){
 const stars=[{at:16,lane:-2.3},{at:30,lane:-2.3},{at:52,lane:2.5},{at:78,lane:1.6},{at:113,lane:0},{at:148,lane:1.5},{at:193,lane:-2.5},{at:231,lane:0},{at:275,lane:2.4},{at:335,lane:-1.6}];
 function create(laps=1){return{laps:clamp(Math.trunc(Number(laps)||1),1,5),s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
 const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
-function motion(g,dt,inp){
+function motion(g,dt,inp,sideFloor=0){
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
   const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,maxSpeed);
   const v=(prevSpeed+speed)/2;
-  const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.min(v*.46,9),-laneEdge,laneEdge);
+  const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
   const curve=track(g.s).curve,ds=v*dt/(1+curve*lane/rad);
   return {s:g.s+ds,lane,speed,jumpTime,height};
 }
@@ -51,7 +51,17 @@ function stepPack(states,dt,inputs=[]){
   dt=clamp(Number(dt)||0,0,.1);
   const count=Math.max(1,Math.ceil(dt*60)),part=dt/count;
   for(let i=0;i<count;i++){
-    const next=states.map((g,k)=>g.done||g.left?null:motion(g,part,i===0?(inputs[k]||{}):{...inputs[k],jump:false}));
+    const next=states.map((g,k)=>{
+     if(g.done||g.left)return null;
+     const input=i===0?(inputs[k]||{}):{...inputs[k],jump:false};
+     // Steering out of a standstill behind a runner must not depend on forward
+     // speed, which the contact solver limits to that runner's speed.
+     const stuck=g.speed<3.6&&Math.abs(Number(input.steer)||0)>.05&&states.some(other=>{
+       if(other===g||other.done||other.left||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
+       const gap=relative(g.s,other.s);return gap>=bodyGap-1e-6&&gap<=bodyGap+.16;
+     });
+     return motion(g,part,input,stuck?1.65:0);
+    });
     for(let pass=0;pass<states.length*2;pass++){
       let changed=false;
       for(let a=0;a<states.length;a++)for(let b=a+1;b<states.length;b++){
@@ -109,6 +119,10 @@ function botInput(g,states,i){
   const front=clearance(g.lane);
   return {steer:clamp((wanted-g.lane)*.84,-.83,.83),gas:front>2.65?clamp((top-g.speed)*.72,0,1):0,brake:false};
 }
+function raceProgress(g){
+  const length=g.laps*total,remaining=Math.max(0,length-g.s);
+  return g.done?{percent:100,left:0}:{percent:clamp(Math.floor(g.s*100/length),0,99),left:Math.max(1,Math.ceil(remaining))};
+}
 function inJumpField(x,y,w,h,controlsTop){
   return x>=w*.14&&x<=w*.86&&y>=h*.17&&y<=Math.min(h*.83,controlsTop-16);
 }
@@ -121,6 +135,6 @@ function verticalSwipe(dx,dy,elapsed,height){
   const strength=clamp((distance-need)/Math.max(1,height*.36),0,1);
   return dy<0?{direction:'gas',seconds:.23+.40*strength}:{direction:'brake',seconds:.14+.23*strength};
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,verticalSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap};
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,verticalSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
