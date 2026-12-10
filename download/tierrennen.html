@@ -99,7 +99,54 @@ function leapPose(t){
  let f=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));f=f*f*(3-2*f);
  return a.slice(1).map((v,k)=>v+(b[k+1]-v)*f);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={leapPose};return;}
+// Renderer poses only. A stride never changes speed, collision, or jump timing.
+// Time, pitch, torso lift, fore paw (height/reach), hind paw (height/reach).
+// Each plant is followed by a back-sweep, then a clearly separate recovery.
+const hareRun=[
+ [0,-.17,.08,.063,.76,.34,.09],
+ [.12,-.14,-.02,.058,.54,.10,.35],
+ [.24,.01,-.14,.073,.30,.057,.36],
+ [.36,.24,-.05,.27,.54,.059,-.15],
+ [.46,.23,.14,.37,.73,.11,-.70],
+ [.59,.14,.28,.40,.96,.29,-.65],
+ [.73,-.04,.26,.31,1.00,.48,-.35],
+ [.87,-.16,.19,.16,.91,.50,-.03],
+ [1,-.17,.08,.063,.76,.34,.09]
+];
+const dogRun=[
+ [0,-.12,.06,.06,.73,.29,-.42],
+ [.19,-.10,-.04,.06,.30,.23,.10],
+ [.37,.03,-.06,.20,.02,.06,.05],
+ [.53,.14,.01,.34,.38,.06,-.55],
+ [.66,.12,.19,.28,.65,.14,-.87],
+ [.83,.02,.14,.14,.82,.33,-.77],
+ [1,-.12,.06,.06,.73,.29,-.42]
+];
+const catRun=[
+ [0,-.09,.025,.06,.78,.26,-.36],
+ [.19,-.10,-.055,.06,.32,.28,.14],
+ [.34,.015,-.09,.16,.07,.058,.15],
+ [.53,.075,-.02,.27,.36,.065,-.54],
+ [.70,.04,.12,.19,.91,.18,-.82],
+ [.85,-.045,.075,.09,.96,.30,-.60],
+ [1,-.09,.025,.06,.78,.26,-.36]
+];
+const gaitKeys={hop:hareRun,gallop:dogRun,bound:catRun};
+function stridePhase(x){return x-Math.floor(x);}
+function gaitPose(gait,cycle,moving=true){
+ const steady=[0,0,.065,.37,.065,-.32],keys=gaitKeys[gait];
+ if(!moving)return steady;
+ if(!keys)return [0,.015+.015*Math.cos(cycle*4*Math.PI),.065,.37,.065,-.32];
+ const t=stridePhase(cycle);
+ let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
+ const a=keys[i-1],b=keys[i];let f=(t-a[0])/(b[0]-a[0]);f=f*f*(3-2*f);
+ return a.slice(1).map((v,k)=>v+(b[k+1]-v)*f);
+}
+function tailSway(time,steer,moving,tail){
+ const range=tail==='brush'?.037:tail==='wag'?.053:tail==='curl'?.033:.023;
+ return (moving?Math.sin(time*5.2)*range:0)+Math.max(-1,Math.min(1,steer))*.034;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={leapPose,gaitPose,tailSway};return;}
 const R=window.TierRace,TAU=Math.PI*2;
 const palette=['#284328','#34502a','#486431','#63773a','#827e3c'];
 let seed=482913;
@@ -132,11 +179,12 @@ for(let s=1;s<R.total;s+=2.8){
 }
 function create(canvas){
 const c=canvas.getContext('2d',{alpha:false});
-let W=0,H=0,dpr=1,F=1,CX=0,CY=0,X=0,Z=0,Y=0,sn=0,cs=1,pitch=.12;
+const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
+let W=0,H=0,dpr=1,F=1,CX=0,CY=0,X=0,Z=0,Y=0,sn=0,cs=1,pitchC=previewPC,pitchS=previewPS;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;const ratio=Math.min(window.devicePixelRatio||1,1.65);if(W!==w||H!==h||ratio!==dpr){W=w;H=h;dpr=ratio;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}c.setTransform(dpr,0,0,dpr,0,0);return true;}
-function proj(x,y,z){const dx=x-X,dz=z-Z,dy=y-Y,forward=-sn*dx+cs*dz,zz=forward*Math.cos(pitch)-dy*Math.sin(pitch),vy=dy*Math.cos(pitch)+forward*Math.sin(pitch);
+function proj(x,y,z){const dx=x-X,dz=z-Z,dy=y-Y,forward=-sn*dx+cs*dz,zz=forward*pitchC-dy*pitchS,vy=dy*pitchC+forward*pitchS;
  if(zz<.55)return null;
- return {x:CX+(dx*cs+dz*sn)*F/zz,y:CY-vy*F/zz,k:F/zz,z:zz};}
+ const k=F/zz;return {x:CX+(dx*cs+dz*sn)*k,y:CY-vy*k,k,z:zz};}
 function poly(pts,color){if(pts.some(p=>!p))return;c.fillStyle=color;c.beginPath();for(let i=0;i<pts.length;i++)i?c.lineTo(pts[i].x,pts[i].y):c.moveTo(pts[i].x,pts[i].y);c.closePath();c.fill();}
 function line(p,q,ink,w){if(!p||!q)return;c.strokeStyle=ink;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();}
 function oval(x,y,rx,ry,fill){if(rx<=0||ry<=0)return;c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
@@ -145,11 +193,11 @@ function star(p,time,index){const r=Math.max(2,Math.min(p.k*.33,21)),u=Math.cos(
 const shades={orange:['#b44921','#d2682c','#e38235','#f4a24e'],white:['#9e7d52','#cbb88d','#ead9b5','#fff1d2'],dark:['#342822','#523022','#653d2b','#87563a'],nose:['#120f0c','#211a16','#302523','#483630'],ear:['#743a25','#a3543d','#bc6b52','#dc896b']};
 // These profiles are renderer-only. Race simulation never reads the selected animal.
 const animals=Object.freeze({
- fox:{fur:'orange',chest:'white',feet:'dark',gait:'walk',tail:'brush'},
- hare:{fur:'hare',chest:'cream',feet:'hare',gait:'hop',tail:'bob',size:[.91,1,.84],head:[.85,1,.77],ear:'long'},
- dog:{fur:'dog',chest:'cream',feet:'cream',gait:'gallop',tail:'wag',size:[1.19,1.11,1.06],head:[1.1,1.02,.93],ear:'flop'},
- cat:{fur:'cat',chest:'cream',feet:'cream',gait:'prowl',tail:'curl',size:[.91,.90,1],head:[.94,.97,.72],ear:'point'},
- wildcat:{fur:'wild',chest:'hare',feet:'wild',gait:'prowl',tail:'rings',size:[1.11,.98,1.08],head:[1.08,1,.76],ear:'round'}
+ fox:{fur:'orange',chest:'white',feet:'dark',gait:'trot',tail:'brush'},
+ hare:{fur:'hare',chest:'cream',feet:'hare',gait:'hop',tail:'bob',size:[.90,.97,.94],head:[.79,.93,.73],ear:'long'},
+ dog:{fur:'dog',chest:'cream',feet:'cream',gait:'gallop',tail:'wag',size:[1.20,1.12,1.11],head:[1.12,1.04,1.13],ear:'flop'},
+ cat:{fur:'cat',chest:'cream',feet:'cream',gait:'bound',tail:'curl',size:[.88,.89,1.06],head:[.98,1.05,.64],ear:'point'},
+ wildcat:{fur:'wild',chest:'hare',feet:'wild',gait:'stalk',tail:'rings',size:[1.11,.98,1.08],head:[1.08,1,.76],ear:'round'}
 });
 Object.assign(shades,{
  hare:['#644535','#89624b','#a67f60','#cba57b'],cream:['#907554','#bd9d71','#e8c99a','#ffebc1'],
@@ -157,45 +205,60 @@ Object.assign(shades,{
  wild:['#565047','#807260','#a49678','#bdb192'],stripe:['#302a25','#3b352b','#4d4437','#695d4b'],
  pink:['#694149','#a86a75','#ca8b93','#e4a7aa']
 });
-function animal(player,phase,alive,steer,lift,jumpTime,id){
- const model=animals[id]??animals.fox,[sx,sy,sz]=model.size??[1,1,1],hop=model.gait==='hop',cycle=phase*(hop?.76:1);
- const faces=[],u=Math.sin(phase*Math.PI*2),inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
- const pose=inLeap?leapPose(progress):null,bob=alive&&!inLeap?(hop?Math.pow(.5+.5*Math.sin(cycle*TAU),2)*.14:(Math.cos(phase*Math.PI*4)+1)*.025):0;
- const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pose?.[0]??0),ps=Math.sin(pose?.[0]??0);
- const rig=(x,y,z)=>[x,.60+(y-.60)*pc+z*ps+(pose?.[1]??0),z*pc-(y-.60)*ps];
- const worldPoint=(x,y,z)=>proj(player.x+x*sx*cc-z*sz*ss,y*sy+bob+lift,player.z+x*sx*ss+z*sz*cc);
- const point=(x,y,z)=>worldPoint(...rig(x,y,z));
- function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true){
-  const n=8,m=5,vs=[],C=Math.cos(rot),S=Math.sin(rot);
-  for(let j=0;j<=m;j++){let v=Math.PI*j/m;for(let i=0;i<n;i++){let a=i*TAU/n,x=rx*Math.sin(v)*Math.cos(a),y=ry*Math.cos(v),z=rz*Math.sin(v)*Math.sin(a);vs.push((rigged?point:worldPoint)(cx+x,cy+y*C-z*S,cz+y*S+z*C));}}
-  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
-   let f=[vs[j*n+i],vs[(j+1)*n+i],vs[(j+1)*n+(i+1)%n],vs[j*n+(i+1)%n]];
-   if(f.some(p=>!p))continue;
-   const shade=clampShade(Math.round(1.3+1.25*Math.cos((i+.5)*TAU/n)+.8*Math.cos((j+.5)*Math.PI/m)));
-   faces.push([f,shades[key][shade],f.reduce((sum,p)=>sum+p.z,0)/4]);
+// Reuse trigonometry and face indices: no extra draw calls for the new gait rig.
+const clampShade=(n)=>Math.min(3,Math.max(0,n));
+const mesh=(function(){
+ const vertices=[],faces=[],n=8,m=5;
+ for(let j=0;j<=m;j++){
+  const v=Math.PI*j/m,sv=Math.sin(v),cv=Math.cos(v);
+  for(let i=0;i<n;i++){const a=i*TAU/n;vertices.push([sv*Math.cos(a),cv,sv*Math.sin(a)]);}
+ }
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+  const k=(i+1)%n,shade=clampShade(Math.round(1.3+1.25*Math.cos((i+.5)*TAU/n)+.8*Math.cos((j+.5)*Math.PI/m)));
+  faces.push([j*n+i,(j+1)*n+i,(j+1)*n+k,j*n+k,shade,i,j]);
+ }
+ return {vertices,faces};
+})();
+function animal(player,phase,alive,steer,lift,jumpTime,id,time){
+ const model=animals[id]??animals.fox,[sx,sy,sz]=model.size??[1,1,1],hop=model.gait==='hop';
+ const rate=hop?.30:model.gait==='gallop'?.43:model.gait==='bound'?.48:model.gait==='stalk'?.57:.64,cycle=phase*rate;
+ const faces=[],inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
+ const pose=inLeap?leapPose(progress):null,run=gaitPose(model.gait,cycle,alive);
+ const blend=inLeap?Math.min(1,progress*8,(1-progress)*8):0;
+ const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend);
+ const drop=(pose?.[1]??0)*blend+run[1]*(1-blend);
+ const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
+ const px=player.x,pz=player.z,xx=sx*cc,xz=sx*ss,zx=-sz*ss,zz=sz*cc;
+ const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,y*sy+lift,pz+x*xz+z*zz);
+ const point=(x,y,z)=>worldPoint(x,.60+(y-.60)*pc+z*ps+drop,z*pc-(y-.60)*ps);
+ function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true,pattern){
+  const vs=[],C=Math.cos(rot),S=Math.sin(rot),project=rigged?point:worldPoint,colors=shades[key];
+  for(const [vx,vy,vz] of mesh.vertices){const y=ry*vy,z=rz*vz;vs.push(project(cx+rx*vx,cy+y*C-z*S,cz+y*S+z*C));}
+  for(const [i,j,k,l,shade,sector,band] of mesh.faces){
+   const a=vs[i],b=vs[j],c=vs[k],d=vs[l];if(!a||!b||!c||!d)continue;
+   // The ellipsoid is closed and opaque; its back faces cannot be seen.
+   if((c.x-a.x)*(d.y-b.y)-(c.y-a.y)*(d.x-b.x)>=0)continue;
+   const dark=pattern==='ear'?band===0:pattern==='tabby'&&sector%2===0&&band<3;
+   faces.push([[a,b,c,d],(dark?shades.stripe:colors)[shade],(a.z+b.z+c.z+d.z)*.25]);
   }
  }
  function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ink,p.reduce((a,b)=>a+b.z,0)/3]);}
- let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift>.3?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift>.3?'#3b271326':'#3b27134b');}
- const [hw,hh,hd]=model.head??[1,1,1];
- body(0,.61,-.04,.29,.26,.56,model.fur,.05);
- body(0,.65,.32,.27,.25,.30,model.chest,-.3);
- body(0,.94,.46,.255*hw,.24*hh,.31*hd,model.fur,-.14);
- body(0,.865,.46+.235*hd,.145*hw,.12,.233*hd,model.chest,-.18);
- body(0,.91,.46+.426*hd,.070,.055,.060,'nose');
- if(hop) for(const side of [-1,1]) body(side*.18,.41,-.37,.15,.25,.29,model.fur,-.5);
- if(id==='wildcat'){
-  for(const z of [-.32,-.12,.08])body(0,.804,z,.205,.064,.033,'stripe',-.22);
-  for(const side of [-1,1]) body(side*.19,.68,-.08,.12,.148,.037,'stripe',.38);
- }
+ let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift+drop>.23?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift+drop>.23?'#3b271326':'#3b27134b');}
+ const [hw,hh,hd]=model.head??[1,1,1],cat=model.tail==='curl',wild=model.tail==='rings',dog=model.tail==='wag';
+ body(0,hop?.64:.61,-.04,hop?.275:cat?.245:.29,hop?.245:cat?.22:.26,.56,model.fur,.05,true,wild?'tabby':null);
+ body(0,hop?.57:.65,.32,cat?.225:.27,hop?.205:.25,.30,model.chest,-.3);
+ body(0,hop?.88:.94,.46,.255*hw,.24*hh,.31*hd,model.fur,-.14);
+ body(0,hop?.79:.865,.46+.235*hd,(dog?.172:cat?.118:.145)*hw,.12,(cat?.160:.233)*hd,model.chest,-.18);
+ body(0,hop?.83:.91,.46+(cat?.35:.426)*hd,dog?.081:.063,.054,.060,'nose');
+ if(hop)for(const side of [-1,1])body(side*.175,.47,-.37,.157,.252,.285,model.fur,-.44);
  for(let sign of [-1,1]){
   let x=sign*.165*hw;
   if(model.ear==='long'){
-   const lean=alive?.13*Math.sin(cycle*TAU):0;
-   body(x,1.355,.42,.085,.38,.093,model.fur,lean-.14);
-   body(x,1.365,.475,.051,.292,.061,'pink',lean-.14);
+   const lean=alive?.20*Math.sin(cycle*TAU+.5):0;
+   body(x,1.38,.40,.084,.415,.091,model.fur,lean-.23,true,'ear');
+   body(x,1.37,.458,.049,.309,.055,'pink',lean-.23);
   }else if(model.ear==='flop'){
-   const lean=alive?.19*Math.sin(phase*TAU+sign):0;
+   const lean=alive?.13*Math.sin(cycle*TAU+sign*.45):0;
    body(sign*.255,.985,.42,.108,.263,.143,'stripe',lean-.25);
   }else if(model.ear==='round'){
    body(x,1.18,.43,.105,.147,.089,'stripe',-.17);
@@ -206,50 +269,56 @@ function animal(player,phase,alive,steer,lift,jumpTime,id){
    tri([[x-.10,1.05,.43],[x+sign*.043,peak,.44],[x+.075,1.11,.54]],shades[model.fur][3]);
    tri([[x-.055,1.09,.49],[x+.060,1.10,.50],[x+sign*.038,peak-.085,.463]],cat?'#a16d78':'#6d3e2d');
   }
-  body(sign*.202*hw,1.0,.46+.148*hd,.045,.045,.03,'nose');
+  body(sign*.202*hw,hop?.955:1.0,.46+.148*hd,hop?.052:.041,.040,.028,'nose');
+  const footPose=alive&&!hop&&(dog||cat)?gaitPose(model.gait,cycle-(sign>0?(dog?.14:.085):0),true):run;
   for(let j=0;j<2;j++){
-    const a=cycle*TAU+(sign>0?(hop?0:model.gait==='gallop'?.8:Math.PI):0)+j*(hop?2.45:2.8), front=j===0;
-    const swing=alive?Math.sin(a)*(hop&&!front?.34:model.gait==='prowl'?.27:.23):0,pawLift=alive?Math.max(0,Math.cos(a))*(hop?.20:.13):0,base=front?.34:-.35;
-    if(!pose){
-     body(sign*.197,.405+pawLift*.19,base+swing*.44,.083,.194,.090,model.fur,swing*2.5);
-     body(sign*.199,.203+pawLift,base+swing*.86,.062,.157,.062,model.feet,swing*2);
-     body(sign*.201,.065+pawLift,base+swing+.05,.070,.049,.112,model.feet);
-     continue;
-    }
-    const blend=Math.min(1,progress*8,(1-progress)*8),mix=(walk,leap)=>walk+(leap-walk)*blend;
-    const n=front?2:6,hip=rig(sign*.197,.55,base);
-    const knee=[sign*mix(.199,front?.26:.29),mix(.30+pawLift*.6,pose[n+2]),mix(base+swing*.64,pose[n+3])];
-    const foot=[sign*mix(.201,front?.27:.30),mix(.07+pawLift,pose[n]),mix(base+swing+.05,pose[n+1])];
-    function segment(a,b,r,key){
-     const dy=b[1]-a[1],dz=b[2]-a[2];body((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,Math.hypot(dy,dz)*.57,r, key,Math.atan2(dz,dy),false);
-    }
-    segment(hip,knee,front?.076:.093,model.fur);segment(knee,foot,.061,model.feet);
-    body(...foot,.075,.05,.115,model.feet,front?-.14:.18,false);
+   const front=j===0,base=front?.34:-.35,k=front?2:4,n=front?2:6,xPaw=sign*(hop&&!front?.213:.197);
+   let y=footPose[k],z=footPose[k+1];
+   if(alive&&!gaitKeys[model.gait]){
+    // Fox: diagonal trot. Wildcat: lower, longer and deliberately staggered.
+    const u=stridePhase(cycle+(sign>0?.5:0)+(front?0:wild?.43:.5)),stance=wild?.61:.56;
+    const reach=wild?.29:.21,q=u<=stance?u/stance:(u-stance)/(1-stance);
+    z=base+(u<=stance?1-2*q:-Math.cos(q*Math.PI))*reach;
+    y=.063+(u<=stance?0:Math.sin(q*Math.PI)*(wild?.13:.105));
+   }
+   const hipY=hop?(front?.55:.56):wild?.52:.55;
+   const hip=[xPaw,.60+(hipY-.60)*pc+base*ps+drop,base*pc-(hipY-.60)*ps];
+   const flex=front?-.07:.105;
+   let ky=(hip[1]+y)*.52+.045,kz=(hip[2]+z)*.50+flex;
+   if(pose){
+    const mix=(v,w)=>v+(w-v)*blend;
+    ky=mix(ky,pose[n+2]);kz=mix(kz,pose[n+3]);y=mix(y,pose[n]);z=mix(z,pose[n+1]);
+   }
+   function segment(ay,az,by,bz,r,key){
+    const dy=ay-by,dz=az-bz;
+    body(xPaw,(ay+by)*.5,(az+bz)*.5,r,Math.sqrt(dy*dy+dz*dz)*.58,r,key,Math.atan2(dz,dy),false);
+   }
+   segment(hip[1],hip[2],ky,kz,front?.071:hop?.108:.090,model.fur);
+   segment(ky,kz,y,z,hop&&!front?.071:.057,model.feet);
+   body(xPaw,y,z,.068,.045,hop&&!front?.176:.103,model.feet,front?-.04:hop?.15:.04,false);
   }
  }
- const tail=pose?.[10]??0;
- if(model.tail==='bob'){body(0,.62,-.62,.135,.153,.17,'cream',.24);}
+ const tail=(pose?.[10]??0)*blend,sway=tailSway(time,steer,alive,model.tail);
+ if(hop)body(0,.61,-.605,.102,.107,.116,'cream',.24);
  else if(model.tail==='brush'){
- body(u*.065,.56+tail*.12,-.52,.17,.16,.29,'orange',-.20-tail*.45);
- body(.035+u*.14,.55+tail*.36,-.84,.177,.169,.33,'orange',.09-tail*.8);
- body(.052+u*.20,.52+tail*.61,-1.12,.126,.112,.23,'white',.24-tail*.9);
- body(.075+u*.24,.49+tail*.75,-1.27,.065,.067,.117,'white',.33-tail);
+  body(sway*.18,.55+tail*.12,-.52,.153,.144,.29,'orange',-.18-tail*.40);
+  body(sway*.48,.54+tail*.31,-.84,.177,.169,.33,'orange',.09-tail*.57);
+  body(.012+sway*.8,.50+tail*.49,-1.12,.126,.112,.23,'white',.24-tail*.64);
+  body(.018+sway,.48+tail*.57,-1.27,.065,.067,.117,'white',.33-tail*.70);
  }else{
-  const rings=model.tail==='rings',wag=model.tail==='wag',sway=u*(wag?.19:.09);
-  for(let i=0;i<7;i++){
-   const q=i/6,r=(rings?.113:wag?.090:.076)*(1-.32*q);
-   const y=.58+(wag?.49:model.tail==='curl'?.58:.19)*q+tail*.30*q;
-   const z=-.49-q*(wag?.59:.84);
-   body(sway*q+.12*q*q,y,z,r,r,.134,rings&&i%2===0?'stripe':wag&&i===6?'cream':model.fur,.34);
+  for(let i=0;i<6;i++){
+   const q=i/5,r=wild?.104*(1-.12*q):(dog?.086:.070)*(1-.48*q);
+   const y=.58+(dog?.39:cat?.48:.12)*q*q+tail*.19*q;
+   const z=-.49-q*(dog?.64:.86),rot=(dog?.87:cat?.94:.25)*q;
+   body(sway*q+.05*q*q,y,z,r,r,.143,wild&&(i===1||i===3||i===5)?'stripe':dog&&i===5?'cream':model.fur,rot);
   }
  }
  faces.sort((a,b)=>b[2]-a[2]);for(const f of faces)poly(f[0],f[1]);
 }
-const clampShade=(n)=>Math.min(3,Math.max(0,n));
 function draw(g,frame,steer=0,id='fox'){
  if(!resize())return;
  const runner=R.track(g.s,g.lane), ahead=R.track(g.s+3,g.lane*.64), cam=R.track(g.s-4.9,g.lane*.90);
- const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22;CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitch=.105;
+ const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22;CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cadabb');bg.addColorStop(.22,'#f7dfa1');bg.addColorStop(.47,'#9b9f5d');bg.addColorStop(1,'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const sun=c.createRadialGradient(W*.66,H*.12,0,W*.66,H*.12,H*.59);sun.addColorStop(0,'#ffecb67e');sun.addColorStop(1,'#ffe9a000');c.fillStyle=sun;c.fillRect(0,0,W,H*.59);
  let start=Math.floor(g.s/2)*2;
@@ -279,7 +348,7 @@ function draw(g,frame,steer=0,id='fox'){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='star')star(p,frame,o.i);
-  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime,id);
+  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime,id,frame);
   else if(o.kind==='gate'){
    let a=R.track(o.at,-R.width-.18),b=R.track(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);
@@ -293,8 +362,8 @@ function draw(g,frame,steer=0,id='fox'){
 draw.preview=(id)=>{
  if(!resize())return;
  c.fillStyle='#21392a';c.fillRect(0,0,W,H);
- X=0;Z=-3.48;Y=1.38;sn=0;cs=1;pitch=.12;CX=W*.5;CY=H*.49;F=H*1.52;
- animal({x:0,z:0,a:1.15},0,false,0,0,0,id);
+ X=0;Z=-3.48;Y=1.38;sn=0;cs=1;pitchC=previewPC;pitchS=previewPS;CX=W*.5;CY=H*.49;F=H*1.52;
+ animal({x:0,z:0,a:1.15},0,false,0,0,0,id,0);
 };
 return draw;
 }
