@@ -1,0 +1,31 @@
+# Tierrennen zu zweit
+
+Auf der veröffentlichten Spielseite **Online-Rennen** auswählen. Der Gastgeber
+erstellt den Raum und zeigt den Einladungslink oder den lokal gezeichneten QR-Code.
+Auf Gerät 2 den Link öffnen, ein Tier wählen und dem Raum ausdrücklich beitreten.
+Der Gastgeber startet das Rennen und kann nach beiden Zieleinläufen im selben Raum
+ein weiteres Rennen starten. Die ursprüngliche Rundenzahl bleibt für diesen Raum
+gleich. Das eigene Ergebnis bleibt beim Zuschauen stehen. Mit „Raum verlassen“
+wird die Sitzung beendet. Nach einem Neuladen kann ein alter Raum verworfen werden,
+ein laufendes Rennen wird dadurch nicht wiederhergestellt.
+
+Der Modus nutzt eine direkte Browser-Verbindung. Beide Tabs müssen offen bleiben;
+ein gemeinsames WLAN ist am zuverlässigsten. Nicht jedes getrennte Netz lässt eine
+Direktverbindung zu. Der Host berechnet Bewegung, Kontakt und Reihenfolge für beide.
+Die gemeinsame Spieleschnittstelle dient nur dem verschlüsselten Verbindungsaufbau.
+Es werden weder Profile noch Bestzeiten an den Spieleserver geschickt.
+Der Einladungslink ist ausschließlich für den Mitspieler gedacht.
+Im heruntergeladenen Spiel bleibt der Online-Modus deaktiviert.
+
+## Prüfen
+
+- `node --test test-tierrennen-online.cjs` prüft das Protokoll und die
+  Kollisionsberechnung mit einem simulierten Gegenüber.
+- `node test-tierrennen-online-browser.cjs` prüft zwei Browser-Kontexte,
+  die Einwilligung, exakt dekodierten QR-Link, beide Zieleinläufe, erneuten Start
+  mit demselben Raum und Löschen des Raums. Der Test braucht Playwright,
+  jsQR und Chromium (`CHROMIUM` kann den Pfad vorgeben).
+- Ohne Zusatzoption simuliert der Browsertest Vermittlung und Direkttransport.
+  `TIER_NATIVE_RTC=1` verwendet echtes WebRTC, sofern die Umgebung es unterstützt.
+  `TIER_ACTUAL_RELAY=1` verwendet den öffentlichen Spieleserver zum Test mit
+  flüchtigem, anonymen Spielraum; nur bewusst ausführen.
