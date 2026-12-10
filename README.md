@@ -15,3 +15,9 @@ Dieses Repository ist die Quelle. Solange GitHub Pages hier nicht eigenständig 
 ## Online-Rennen
 
 Im Browser „Online spielen“ wählen, einen Raum für zwei bis acht Personen eröffnen und den Einladungslink teilen oder „Einladung als QR-Code zeigen“ wählen. Auf dem zweiten Gerät mit der Kamera scannen und den Beitritt bestätigen; dasselbe WLAN ist nicht erforderlich. Jede Person läuft auf ihrem Gerät. Die Spielleitung kann ab zwei Beitritten starten; freie Plätze werden geschlossen. Auf Wunsch teilt sie einen getrennten Zuschauerlink mit QR-Code für die anonyme, leicht verzögerte Rennansicht. Positionen werden ungefähr alle paar Sekunden aktualisiert; für die Wertung zählen Laufzeit minus 0,50 Sekunden je Rennpunkt und bei ausgeschiedenen Hamstern die Position. [Daten, Ablauf und Tests](prototype/ONLINE-PROFILE.md)
+
+## Tierrennen
+
+[Tierrennen spielen](https://4m3projects.github.io/rennen-und-springen/tierrennen.html): Waldoval mit vier Linkskurven und ein bis fünf Runden, Einzelspieler gegen die eigene Zeit. Eine Runde ist voreingestellt. Der Fuchs hält das zuletzt erreichte Tempo; optionales Kippen ergänzt Touch-Pfeile und Stick. Keine Sprünge oder Hindernisse. Sterne sind optional und ändern nicht die Zeit.
+
+`node --test test-tierrennen.cjs` prüft Strecke, Tempo, Lenkung, finale Zielüberfahrt und Sterne. `python3 build-tierrennen.py` aktualisiert die Einzeldatei unter `download/`. Online-Lobby und Hamsterrennen-Build sind davon unabhängig. Die statischen Laufzeitdateien werden ebenso wie Hamsterrennen in den öffentlichen Katalog gespiegelt. Die Sammlung nutzt den gemeinsamen 4M3-Spielaufbau.
