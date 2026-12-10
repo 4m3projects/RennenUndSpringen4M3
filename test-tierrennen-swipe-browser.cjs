@@ -40,6 +40,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   await p.clock.runFor(950);a.equal(await p.locator('#jump.airborne').count(),0);
   await p.locator('#jump').tap();await p.clock.runFor(150);a.equal(await p.locator('#jump.airborne').count(),1);
   if(w===390){
+   await p.evaluate(()=>Object.defineProperty(DeviceOrientationEvent,'requestPermission',{value:async()=> 'granted',configurable:true}));
    const tilt=amount=>p.evaluate(v=>{const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:v*Math.sin(angle),gamma:v*Math.cos(angle)}));},amount);
    await p.locator('#steerMode').tap();await p.clock.runFor(80);await tilt(0);await p.clock.runFor(140);
    a.equal(await p.locator('#steerMode').getAttribute('aria-pressed'),'true');
