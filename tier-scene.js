@@ -1,5 +1,26 @@
 (function(){
 'use strict';
+// Pose channels: torso pitch and drop, fore paw and knee, hind paw and hock,
+ // tail pitch. Heights are relative to the body lift from the race model.
+const leapKeys=[
+ [0,    0,    0,    .08,.43,.22,.33, .08,-.28,.25,-.45, 0],
+ [.14, .04,-.16,   .07,.43,.18,.27, .07,-.19,.18,-.46, -.09],
+ [.21, .29,-.06,   .24,.62,.34,.40, .07,-.63,.32,-.53, -.27],
+ [.36, .20, .04,   .32,.75,.40,.48, .22,-.62,.39,-.44, -.33],
+ [.54, .02, .02,   .43,.51,.37,.73, .37,-.10,.44,-.45, .05],
+ [.70,-.16,-.02,   .16,.81,.31,.52, .33,-.12,.42,-.45, .30],
+ [.84,-.23,-.04,   .07,.80,.27,.54, .23,-.31,.41,-.49, .24],
+ [.91,-.08,-.15,   .07,.56,.18,.47, .07,-.34,.19,-.46, .10],
+ [1,    0,    0,   .08,.43,.22,.33, .08,-.28,.25,-.45, 0]
+];
+function leapPose(t){
+ const end=leapKeys.length-1;
+ let i=1;while(i<end&&t>leapKeys[i][0])i++;
+ const a=leapKeys[i-1],b=leapKeys[i];
+ let f=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));f=f*f*(3-2*f);
+ return a.slice(1).map((v,k)=>v+(b[k+1]-v)*f);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={leapPose};return;}
 const R=window.TierRace,TAU=Math.PI*2;
 const palette=['#284328','#34502a','#486431','#63773a','#827e3c'];
 let seed=482913;
@@ -43,13 +64,16 @@ function oval(x,y,rx,ry,fill){if(rx<=0||ry<=0)return;c.fillStyle=fill;c.beginPat
 function strip(a,b,l,r,color){const pts=[[a,l],[a,r],[b,r],[b,l]].map(([s,n])=>{let p=R.track(s,n);return proj(p.x,0,p.z)});poly(pts,color);}
 function star(p,time,index){const r=Math.max(2,Math.min(p.k*.33,21)),u=Math.cos(time*2.7+index)*.25+.75; c.save();c.translate(p.x,p.y);c.scale(u,1);c.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,sz=r*(i%2?.46:1);i?c.lineTo(Math.cos(a)*sz,Math.sin(a)*sz):c.moveTo(Math.cos(a)*sz,Math.sin(a)*sz);}c.closePath();c.shadowColor='#f9c642';c.shadowBlur=Math.min(11,r);c.fillStyle='#ffcb48';c.fill();c.shadowBlur=0;c.strokeStyle='#fff1a7';c.lineWidth=Math.max(1,r*.14);c.stroke();c.restore();}
 const shades={orange:['#b44921','#d2682c','#e38235','#f4a24e'],white:['#9e7d52','#cbb88d','#ead9b5','#fff1d2'],dark:['#342822','#523022','#653d2b','#87563a'],nose:['#120f0c','#211a16','#302523','#483630'],ear:['#743a25','#a3543d','#bc6b52','#dc896b']};
-function fox(player,phase,alive,steer,lift){
- const faces=[],u=Math.sin(phase*Math.PI*2),bob=alive&&!lift?(Math.cos(phase*Math.PI*4)+1)*.025:0;
- const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa);
- const point=(x,y,z)=>proj(player.x+x*cc-z*ss,y+bob+lift,player.z+x*ss+z*cc);
- function body(cx,cy,cz,rx,ry,rz,key,rot=0){
+function fox(player,phase,alive,steer,lift,jumpTime){
+ const faces=[],u=Math.sin(phase*Math.PI*2),inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
+ const pose=inLeap?leapPose(progress):null,bob=alive&&!inLeap?(Math.cos(phase*Math.PI*4)+1)*.025:0;
+ const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pose?.[0]??0),ps=Math.sin(pose?.[0]??0);
+ const rig=(x,y,z)=>[x,.60+(y-.60)*pc+z*ps+(pose?.[1]??0),z*pc-(y-.60)*ps];
+ const worldPoint=(x,y,z)=>proj(player.x+x*cc-z*ss,y+bob+lift,player.z+x*ss+z*cc);
+ const point=(x,y,z)=>worldPoint(...rig(x,y,z));
+ function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true){
   const n=8,m=5,vs=[],C=Math.cos(rot),S=Math.sin(rot);
-  for(let j=0;j<=m;j++){let v=Math.PI*j/m;for(let i=0;i<n;i++){let a=i*TAU/n,x=rx*Math.sin(v)*Math.cos(a),y=ry*Math.cos(v),z=rz*Math.sin(v)*Math.sin(a);vs.push(point(cx+x,cy+y*C-z*S,cz+y*S+z*C));}}
+  for(let j=0;j<=m;j++){let v=Math.PI*j/m;for(let i=0;i<n;i++){let a=i*TAU/n,x=rx*Math.sin(v)*Math.cos(a),y=ry*Math.cos(v),z=rz*Math.sin(v)*Math.sin(a);vs.push((rigged?point:worldPoint)(cx+x,cy+y*C-z*S,cz+y*S+z*C));}}
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){
    let f=[vs[j*n+i],vs[(j+1)*n+i],vs[(j+1)*n+(i+1)%n],vs[j*n+(i+1)%n]];
    if(f.some(p=>!p))continue;
@@ -58,7 +82,7 @@ function fox(player,phase,alive,steer,lift){
   }
  }
  function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ink,p.reduce((a,b)=>a+b.z,0)/3]);}
- let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,'#3b27134b');}
+ let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift>.3?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift>.3?'#3b271326':'#3b27134b');}
  body(0,.61,-.04,.29,.26,.56,'orange',.05);
  body(0,.65,.32,.27,.25,.30,'white',-.3);
  body(0,.94,.46,.255,.24,.31,'orange',-.14);
@@ -69,15 +93,31 @@ function fox(player,phase,alive,steer,lift){
   tri([[x-.10,1.05,.43],[x+sign*.043,1.43,.44],[x+.075,1.11,.54]],'#f38c40');
   tri([[x-.055,1.09,.49],[x+.060,1.10,.50],[x+sign*.038,1.34,.463]],'#6d3e2d');
   body(sign*.202,1.0,.608,.045,.045,.03,'nose');
-  for(let j=0;j<2;j++){let a=phase*TAU+(sign>0?Math.PI:0)+j*2.8;let swing=lift?(j===0?.12:-.12):alive?Math.sin(a)*.23:0;let pawLift=lift?.10:alive?Math.max(0,Math.cos(a))*.13:0;let base=j===0?.34:-.35;
-    body(sign*.197,.405+pawLift*.19,base+swing*.44,.083,.194,.090,'orange',swing*2.5);
-    body(sign*.199,.203+pawLift,base+swing*.86,.062,.157,.062,'dark',swing*2);
-    body(sign*.201,.065+pawLift,base+swing+.05,.070,.049,.112,'dark');}
+  for(let j=0;j<2;j++){
+    const a=phase*TAU+(sign>0?Math.PI:0)+j*2.8, front=j===0;
+    const swing=alive?Math.sin(a)*.23:0,pawLift=alive?Math.max(0,Math.cos(a))*.13:0,base=front?.34:-.35;
+    if(!pose){
+     body(sign*.197,.405+pawLift*.19,base+swing*.44,.083,.194,.090,'orange',swing*2.5);
+     body(sign*.199,.203+pawLift,base+swing*.86,.062,.157,.062,'dark',swing*2);
+     body(sign*.201,.065+pawLift,base+swing+.05,.070,.049,.112,'dark');
+     continue;
+    }
+    const blend=Math.min(1,progress*8,(1-progress)*8),mix=(walk,leap)=>walk+(leap-walk)*blend;
+    const n=front?2:6,hip=rig(sign*.197,.55,base);
+    const knee=[sign*mix(.199,front?.26:.29),mix(.30+pawLift*.6,pose[n+2]),mix(base+swing*.64,pose[n+3])];
+    const foot=[sign*mix(.201,front?.27:.30),mix(.07+pawLift,pose[n]),mix(base+swing+.05,pose[n+1])];
+    function segment(a,b,r,key){
+     const dy=b[1]-a[1],dz=b[2]-a[2];body((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,Math.hypot(dy,dz)*.57,r, key,Math.atan2(dz,dy),false);
+    }
+    segment(hip,knee,front?.076:.093,'orange');segment(knee,foot,.061,'dark');
+    body(...foot,.075,.05,.115,'dark',front?-.14:.18,false);
+  }
  }
- body(u*.065,.56,-.52,.17,.16,.29,'orange',-.20);
- body(.035+u*.14,.55,-.84,.177,.169,.33,'orange',.09);
- body(.052+u*.20,.52,-1.12,.126,.112,.23,'white',.24);
- body(.075+u*.24,.49,-1.27,.065,.067,.117,'white',.33);
+ const tail=pose?.[10]??0;
+ body(u*.065,.56+tail*.12,-.52,.17,.16,.29,'orange',-.20-tail*.45);
+ body(.035+u*.14,.55+tail*.36,-.84,.177,.169,.33,'orange',.09-tail*.8);
+ body(.052+u*.20,.52+tail*.61,-1.12,.126,.112,.23,'white',.24-tail*.9);
+ body(.075+u*.24,.49+tail*.75,-1.27,.065,.067,.117,'white',.33-tail);
  faces.sort((a,b)=>b[2]-a[2]);for(const f of faces)poly(f[0],f[1]);
 }
 const clampShade=(n)=>Math.min(3,Math.max(0,n));
@@ -114,7 +154,7 @@ function draw(g,frame,steer=0){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='star')star(p,frame,o.i);
-  else if(o.kind==='fox')fox(runner,g.stride,g.speed>.1,steer,g.height);
+  else if(o.kind==='fox')fox(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime);
   else if(o.kind==='gate'){
    let a=R.track(o.at,-R.width-.18),b=R.track(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);

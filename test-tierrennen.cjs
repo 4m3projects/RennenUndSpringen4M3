@@ -22,9 +22,18 @@ test('choosing inside lane shortens elapsed time',()=>{
  a.ok(run(-3)<run(3));
 });
 test('jump rises and lands without resetting cruise speed; no midair restart',()=>{
- const g=R.create();g.speed=13;R.step(g,.10,{jump:true});a.ok(g.height>.4);
+ const g=R.create();g.speed=13;R.step(g,.10,{jump:true});a.equal(g.height,0);R.step(g,.10);a.ok(g.height>.2);
  let remaining=g.jumpTime;R.step(g,.10,{jump:true});a.ok(g.jumpTime<remaining);
- for(let i=0;i<8;i++)R.step(g,.1);a.equal(g.height,0);a.equal(g.jumpTime,0);
+ for(let i=0;i<10;i++)R.step(g,.1);a.equal(g.height,0);a.equal(g.jumpTime,0);
  a.equal(g.speed,13);a.ok(g.s>12);
- R.step(g,.1,{jump:true});a.ok(g.height>.4);
+ R.step(g,.1,{jump:true});R.step(g,.1);a.ok(g.height>.2);
+});
+
+test('leap rigs separate crouch, rear push, folded paws and forepaw landing',()=>{
+ const {leapPose:p}=require('./tier-scene.js');
+ a.ok(p(.14)[1]<-.1);
+ a.ok(p(.21)[0]>.2&&p(.21)[2]>p(.21)[6]&&p(.21)[7]<-.6);
+ a.ok(p(.54)[6]>p(.21)[6]+.2&&p(.54)[7]>p(.21)[7]+.4);
+ a.ok(p(.84)[0]<-.2&&p(.84)[2]<p(.84)[6]&&p(.84)[3]>.7);
+ a.deepEqual(p(0),p(1));
 });

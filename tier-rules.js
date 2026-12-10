@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const rad=23, halfTurn=Math.PI*rad/2, lengths=[73,halfTurn,45,halfTurn,73,halfTurn,45,halfTurn], total=lengths.reduce((a,b)=>a+b,0), maxSpeed=20, width=5.1;
+const rad=23, halfTurn=Math.PI*rad/2, lengths=[73,halfTurn,45,halfTurn,73,halfTurn,45,halfTurn], total=lengths.reduce((a,b)=>a+b,0), maxSpeed=20, width=5.1, jumpDuration=.84;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 function track(s,lane=0){
   let z=0,x=0,a=0; s=((s%total)+total)%total;
@@ -17,9 +17,9 @@ function create(laps=1){return{laps:clamp(Math.trunc(Number(laps)||1),1,5),s:0,l
 function step(g,dt,inp={}){
   if(g.done)return g;dt=clamp(Number(dt)||0,0,.1);
   const old=g.s, prevSpeed=g.speed;
-  if(inp.jump&&g.jumpTime<=0)g.jumpTime=.72;
+  if(inp.jump&&g.jumpTime<=0)g.jumpTime=jumpDuration;
   g.jumpTime=Math.max(0,g.jumpTime-dt);
-  const air=g.jumpTime/.72;
+  const air=clamp((jumpDuration-g.jumpTime-.15)/.55,0,1);
   g.height=4*air*(1-air)*1.12;
   g.speed=clamp(g.speed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,maxSpeed);
   const v=(prevSpeed+g.speed)/2;
@@ -32,6 +32,6 @@ function step(g,dt,inp={}){
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
 }
-const api={track,total,stars,maxSpeed,width,create,step,clamp};
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
