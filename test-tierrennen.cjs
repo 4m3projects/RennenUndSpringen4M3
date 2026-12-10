@@ -37,3 +37,10 @@ test('leap rigs separate crouch, rear push, folded paws and forepaw landing',()=
  a.ok(p(.84)[0]<-.2&&p(.84)[2]<p(.84)[6]&&p(.84)[3]>.7);
  a.deepEqual(p(0),p(1));
 });
+
+test('central tap works in portrait and landscape but excludes a buffer above all controls',()=>{
+ a.equal(R.inJumpField(160,160,320,400,327),true);
+ a.equal(R.inJumpField(240,100,480,220,155),true);
+ for(const [x,y] of [[5,160],[160,15],[160,318],[160,350],[305,190]])a.equal(R.inJumpField(x,y,320,400,327),false);
+ a.equal(R.inJumpField(240,141,480,220,155),false);
+});
