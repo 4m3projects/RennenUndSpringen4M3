@@ -35,6 +35,15 @@ function step(g,dt,inp={}){
 function inJumpField(x,y,w,h,controlsTop){
   return x>=w*.14&&x<=w*.86&&y>=h*.17&&y<=Math.min(h*.83,controlsTop-16);
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField};
+function inSwipeField(x,y,w,h,controlsTop){
+  return x>=8&&x<=w-8&&y>=8&&y<=Math.min(h-8,controlsTop-16);
+}
+function verticalSwipe(dx,dy,elapsed,height){
+  const distance=Math.abs(dy),need=clamp(height*.10,24,44);
+  if(elapsed<0||elapsed>850||distance<need||distance<Math.abs(dx)*1.45)return null;
+  const strength=clamp((distance-need)/Math.max(1,height*.36),0,1);
+  return dy<0?{direction:'gas',seconds:.23+.40*strength}:{direction:'brake',seconds:.14+.23*strength};
+}
+const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,verticalSwipe};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
