@@ -12,8 +12,8 @@ function ovalTrack(s,lane=0){
     s-=lengths[i];a=b;
   }
 }
-// Stable IDs are persisted locally and sent in invitations. The open course uses
-// the same distance units and maximum speed, but never wraps at the finish.
+// Stable IDs are persisted and sent in invitations. Point-to-point passes
+// join smoothly at a checkpoint rather than wrapping back to the start.
 const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
 const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
 const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
@@ -42,13 +42,14 @@ function nextUnlock(unlocked,id){
 // a wider pickup radius, stronger shot, or a longer ride.
 const squirrelSpots=Object.freeze([[33,0],[95,-2.1],[148,2.2],[207,0],[276,-2.4],[346,2.25]].map(([s,lane])=>Object.freeze({s,lane})));
 const squirrelRide=4.8,squirrelOff=.62,nutAir=.52,nutImpact=1.8;
-function squirrelSpotsNear(g){return g.course==='squirrels'?squirrelSpots:[];}
+const allSquirrelSpots=Array.from({length:5},(_,i)=>i?squirrelSpots.map(p=>({...p,s:p.s+i*total})):squirrelSpots);
+function squirrelSpotsNear(g){return g.course==='squirrels'?(allSquirrelSpots[clamp(Math.floor(g.s/total),0,4)]):[];}
 function squirrelHint(g){
  if(g.course!=='squirrels')return '';
  if(g.nutTime>0)return 'squirrelToss';
  if(g.squirrelOff>0)return 'squirrelOff';
  if(g.squirrelRide>0)return 'squirrelRide';
- return squirrelSpots.some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
+ return squirrelSpotsNear(g).some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
 }
 function squirrelStep(states,g,oldS,oldLane,dt){
  if(g.done||g.left){g.squirrelRide=g.squirrelOff=g.nutTime=0;return;}
@@ -70,7 +71,7 @@ function squirrelStep(states,g,oldS,oldLane,dt){
   g.squirrelRide=0;g.squirrelOff=squirrelOff;
  }
  if(!oldRide&&!oldOff&&g.s>oldS){
-  const pickup=squirrelSpots.find(p=>p.s>oldS&&p.s<=g.s&&
+  const pickup=squirrelSpotsNear(g).find(p=>p.s>oldS&&p.s<=g.s&&
     Math.abs(oldLane+(g.lane-oldLane)*(p.s-oldS)/(g.s-oldS)-p.lane)<=1.22);
   if(pickup&&g.height<.68){
    g.squirrelRide=squirrelRide;g.nuts=2;g.nutCooldown=.44;
@@ -89,7 +90,7 @@ function squirrelStep(states,g,oldS,oldLane,dt){
   }
  }
 }
-function lapCount(laps,id){return course(id).open?1:clamp(Math.trunc(Number(laps)||1),1,5);}
+function lapCount(laps){return clamp(Math.trunc(Number(laps)||1),1,5);}
 function pathAngle(s,id){
  const base=.67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);
  return id==='squirrels'?.53*Math.sin(s*.027+.3)*Math.sin(s*.010)+.20*Math.sin(s*.039):base;
@@ -102,13 +103,26 @@ function makePath(id){
  return path;
 }
 const path=makePath('ridge'),squirrelPath=makePath('squirrels');
-function track(s,lane=0,id='oval'){
- if(!course(id).open)return ovalTrack(s,lane);
- const line=id==='squirrels'?squirrelPath:path;
+function baseTrack(s,lane,line,id){
  const u=clamp(s,0,line.length-2),i=Math.floor(u),p=line[i],q=line[i+1];
  const a=pathAngle(s,id),curvature=(pathAngle(s+.1,id)-pathAngle(s-.1,id))*5;
  return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
          z:p.z+(q.z-p.z)*(u-i)+Math.sin(a)*lane+(s<0?s*Math.cos(a):0),a,curve:curvature*rad};
+}
+function passOffsets(line,id){
+ const end=baseTrack(total,0,line,id),delta=end.a-pathAngle(0,id),entries=[{x:0,z:0,a:0,co:1,si:0}];
+ for(let i=1;i<=5;i++){
+  const p=entries[i-1],a=p.a+delta;
+  entries.push({x:p.x+end.x*p.co-end.z*p.si,z:p.z+end.x*p.si+end.z*p.co,a,co:Math.cos(a),si:Math.sin(a)});
+ }
+ return entries;
+}
+const openPasses=passOffsets(path,'ridge'),woodPasses=passOffsets(squirrelPath,'squirrels');
+function track(s,lane=0,id='oval'){
+ if(!course(id).open)return ovalTrack(s,lane);
+ const woodland=id==='squirrels',lap=clamp(Math.floor(s/total),0,5);
+ const spot=baseTrack(s-lap*total,lane,woodland?squirrelPath:path,id),o=(woodland?woodPasses:openPasses)[lap];
+ return {x:o.x+spot.x*o.co-spot.z*o.si,z:o.z+spot.x*o.si+spot.z*o.co,a:o.a+spot.a,curve:spot.curve};
 }
 function upcoming(g,min=-1,max=25){
  const c=course(g.course);if(!c.hazards.length)return [];
@@ -136,6 +150,8 @@ const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
 const ferryCycle=7, shoreClearance=.92, raftSafety=.62, raftSplash=.94;
 const deckTop=.34, deckDepth=1.84;
+const raftRescueTime=2.68, rescueSwim=.43, rescueClimb=1.82, rescueTurn=2.33;
+const rescueEase=t=>ease(clamp(t,0,1));
 const boardPose=(s,lane,ferry,index=0)=>({s,lane,y:deckTop,halfDepth:deckDepth,halfWidth:ferry?3.92:1.55,index});
 function ferryPose(h,time){
  const t=((time%ferryCycle)+ferryCycle)%ferryCycle;
@@ -151,7 +167,9 @@ const features=Object.freeze(Object.fromEntries(courses.filter(c=>c.feature).map
  const h=c.hazards.find(h=>h.kind===c.feature);
  return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:-shoreClearance)})];
 })));
-const featureAt=id=>Object.hasOwn(features,id)?features[id]:null;
+const featurePasses=Object.fromEntries(Object.entries(features).map(([id,f])=>[id,Array.from({length:5},(_,i)=>i?
+ Object.freeze({...f,at:f.at+i*total,end:f.end+i*total,gate:f.gate+i*total}):f)]));
+const featureAt=(id,s=0)=>Object.hasOwn(featurePasses,id)?featurePasses[id][clamp(Math.floor(s/total),0,4)]:null;
 function featureRise(h,s){
  if(h?.kind!=='eagle'||s<=h.at||s>=h.end)return 0;
  if(s<=h.gate)return (s-h.at)/9*2.35;
@@ -183,18 +201,31 @@ function raftTransfer(h,t,from,lane,inset=raftSafety){
  const deck=raftPose(h,t+raftJumpTime(from),next);
  return Math.abs(lane-deck.lane)<=deck.halfWidth-inset?'raftJump':'raftWait';
 }
+function raftRescuePose(h,g){
+ const p=g.recoveryTime;
+ if(h?.kind!=='rafts'||!Number.isFinite(p)||p<0||p>=raftRescueTime)return null;
+ const shore=g.s<h.at+1.6,deck=shore?0:deckTop;
+ const climb=rescueEase((p-rescueClimb)/(rescueTurn-rescueClimb));
+ const turn=Math.PI*rescueEase((p-.11)/.34)*(1-rescueEase((p-rescueTurn)/(raftRescueTime-rescueTurn)));
+ const swimming=p>=rescueSwim&&p<rescueClimb,climbing=p>=rescueClimb&&p<rescueTurn;
+ const lift=p<.24?lerp(deckTop,-.34,rescueEase(p/.24)):
+  lerp(-.34,deck,climb)+(swimming?.048*Math.sin((p-rescueSwim)*24)*rescueEase((p-rescueSwim)/.14)*rescueEase((rescueClimb-p)/.14):0);
+ return {p,turn,swimming,climbing,climb,lift,shore};
+}
 function raftWet(h,g){
- return h?.kind==='rafts'&&g.s>=h.at&&g.s<h.end&&g.hit==='pond'&&g.impact>0;
+ const rescue=raftRescuePose(h,g);
+ return !!rescue&&rescue.p<rescueTurn;
 }
 function featureHint(g){
- const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
+ const h=featureAt(g.course,g.s);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
  if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
  if(h.kind==='ferry'){
   if(g.s<h.gate-.1)return 'ferryWait';
   if(g.s>h.at+.1)return 'ferryRide';
   return ferryPose(h,g.time).docked?'ferryJump':'ferryWait';
  }
- if(raftWet(h,g))return 'raftSplash';
+ const rescue=raftRescuePose(h,g);
+ if(rescue)return rescue.p<rescueSwim?'raftSplash':rescue.climbing?'raftClimb':rescue.p<rescueTurn?'raftSwim':'raftTurn';
  if(g.jumpTime>0)return 'raftAir';
  let from=g.feature?.raft??-1;
  if(!g.feature&&g.s>h.at+.1)from=g.s>h.at+16.9?2:g.s>h.at+8?1:0;
@@ -206,11 +237,18 @@ function scripted(g,h,dt,inp){
  const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,0,jumpDuration,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,
   ...(phase==='jump'?{landing:landingPose(h,t+duration,extra.raft,g.lane)}:{}),...extra});
  const target=(s,lane,speed)=>state(s,lane,speed,0,0,null);
- if(f?.phase==='splash'){
-  if(g.impact>dt+1e-6)return state(g.s,g.lane,0,0,0,f);
-  if(f.from<0)return state(h.gate,f.bankLane,0,0,0,null);
-  const deck=raftPose(h,t,f.from);
-  return state(deck.s,deck.lane,0,0,0,{phase:'ride',raft:f.from});
+ if(f?.phase==='rescue'){
+  const elapsed=Math.min(raftRescueTime,f.elapsed+dt);
+  const deck=f.from<0?null:raftPose(h,t,f.from);
+  const lip=deck?deck.s+deck.halfDepth+.17:h.at+.24;
+  const destination=deck?.s??h.gate,lane=deck?.lane??f.bankLane;
+  if(elapsed>=raftRescueTime)return state(destination,lane,0,0,0,deck?{phase:'ride',raft:f.from}:null);
+  const swim=rescueEase((elapsed-rescueSwim)/(rescueClimb-rescueSwim));
+  const climb=rescueEase((elapsed-rescueClimb)/(rescueTurn-rescueClimb));
+  // The climb starts at the same moving lip the paddle path aims for.
+  // From there the runner follows that deck all the way onto its center.
+  return state(lerp(lerp(f.startS,lip,swim),destination,climb),
+   lerp(f.startLane,lane,swim),0,0,0,{...f,elapsed});
  }
  if(f?.phase==='raftJump'){
   const elapsed=Math.min(f.duration,f.elapsed+dt),p=elapsed/f.duration;
@@ -220,7 +258,7 @@ function scripted(g,h,dt,inp){
    if(f.raft===3)return target(to,lane,9);
    const deck=platformAt(h,to,lane,t,raftSafety);
    if(deck?.index===f.raft)return state(to,lane,0,0,0,{phase:'ride',raft:f.raft});
-   return {...state(to,lane,0,0,0,{phase:'splash',from:f.raft-1,bankLane:f.fromLane}),splash:true};
+   return {...state(to,lane,0,0,0,{phase:'rescue',elapsed:0,from:f.raft-1,bankLane:f.fromLane,startS:to,startLane:lane}),splash:true};
   }
   return state(lerp(f.fromS,to,ease(p)),lane,0,Math.sin(Math.PI*p)*1.22,jumpDuration*(1-p),{...f,elapsed});
  }
@@ -253,7 +291,7 @@ function scripted(g,h,dt,inp){
  return state(h.gate,lane,0,0,0,null);
 }
 function motion(g,dt,inp,sideFloor=0){
-  const h=featureAt(g.course),special=h&&scripted(g,h,dt,inp);
+  const h=featureAt(g.course,g.s),special=h&&scripted(g,h,dt,inp);
   if(special)return special;
   if(g.hit==='nut'&&g.impact>0)return {s:g.s,lane:g.lane,speed:0,height:0,jumpTime:0};
   const prevSpeed=g.speed;
@@ -275,6 +313,7 @@ function apply(g,m,dt){
   g.lane=m.lane;g.speed=m.speed;g.height=m.height;g.jumpTime=m.jumpTime;
   g.impact=Math.max(0,g.impact-dt);
   if(m.scripted)g.feature=m.feature;
+  if(g.course==='rafts')g.recoveryTime=m.feature?.phase==='rescue'?m.feature.elapsed:null;
   if(m.splash){g.hit='pond';g.hitSerial++;g.impact=raftSplash;}
   if(ds>0)for(const h of upcoming(g,0,ds)){
    if(g.strikes.has(h.key)||['ferry','rafts','eagle'].includes(h.kind))continue;
@@ -287,6 +326,7 @@ function apply(g,m,dt){
   g.s=Math.min(finish,m.scripted?m.s:old+ds);
   g.time+=ds>0?dt*Math.min(1,(finish-old)/ds):dt;
   if(!m.scripted)g.stride+=ds*(1+curve*m.lane/rad)*.61;
+  else if(g.recoveryTime!=null)g.stride+=Math.hypot(m.s-old,m.lane-oldLane)*.48;
   for(let j=0;j<stars.length;j++){let st=stars[j],l=Math.floor((old+1.2)/total);for(let n=Math.max(0,l-1);n<=Math.min(g.laps-1,l+1);n++){let at=n*total+st.at,key=n+':'+j;if(old<=at+1.2&&g.s>=at-1.2&&Math.abs(g.lane-st.lane)<=1.18&&!g.seen.has(key)){g.seen.add(key);g.stars++;}}}
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
@@ -379,15 +419,16 @@ function botInput(g,states,i){
     }
   }
   if(g.course==='squirrels'&&!g.squirrelRide&&!g.squirrelOff){
-   const pickup=squirrelSpots.find(p=>p.s-g.s>0&&p.s-g.s<23);
+   const pickup=squirrelSpotsNear(g).find(p=>p.s-g.s>0&&p.s-g.s<23);
    if(pickup&&clearance(pickup.lane)>3)wanted=pickup.lane;
   }
   let jump=false;
-  const crossing=featureAt(g.course);
+  const crossing=featureAt(g.course,g.s);
   if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
    const f=g.feature;
    if(crossing.kind==='rafts'){
-    const from=f?.raft??-1,cue=f?.phase==='splash'?'raftSplash':raftTransfer(crossing,g.time,from,g.lane,raftSafety+.27);
+    if(f?.phase==='rescue')return {};
+    const from=f?.raft??-1,cue=raftTransfer(crossing,g.time,from,g.lane,raftSafety+.27);
     const next=from+1,source=from<0?null:raftPose(crossing,g.time,from);
     const future=next===3?g.lane:raftPose(crossing,g.time+raftJumpTime(from),next).lane;
     const aim=source?clamp(future,source.lane-source.halfWidth+raftSafety,source.lane+source.halfWidth-raftSafety):future;
@@ -442,6 +483,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

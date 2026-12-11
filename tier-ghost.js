@@ -10,12 +10,14 @@
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v2':'')+':'+laps);}
- function put(out,offset,s,lane,speed,stride,jump){
+ function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v3':'')+':'+laps);}
+ const firstRescue=Math.round(R.jumpDuration*200)+1,steps=255-firstRescue;
+ const unrescue=code=>code<firstRescue?null:Math.min((code-firstRescue)/steps*R.raftRescueTime,R.raftRescueTime-1e-4);
+ function put(out,offset,s,lane,speed,stride,jump,rescue=null){
   const u=q(s,20,65535),v=q(stride,40,65535);
   out[offset]=u&255;out[offset+1]=u>>>8;
   out[offset+2]=clamp(Math.round(lane*25)+128,0,255);
-  out[offset+3]=q(speed,10,255);out[offset+4]=q(jump,200,255);
+  out[offset+3]=q(speed,10,255);out[offset+4]=rescue==null?q(jump,200,255):firstRescue+q(rescue,steps/R.raftRescueTime,steps);
   out[offset+5]=v&255;out[offset+6]=v>>>8;
  }
  function u16(a,n){return a[n]+a[n+1]*256;}
@@ -34,7 +36,7 @@
   if(!validLaps(laps)||laps!==R.lapCount(laps,id)||!animals.has(animal))return null;
   const data=new Uint8Array((maxSamples+1)*bytes);
   put(data,0,0,0,0,0,0);
-  return {laps,id,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0}};
+  return {laps,id,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0,recoveryTime:null}};
  }
  function shrink(rec){
   for(let i=2;i<rec.count;i+=2)rec.data.copyWithin((i/2)*bytes,i*bytes,(i+1)*bytes);
@@ -53,6 +55,7 @@
  function record(rec,g){
   if(!rec?.valid)return;
   const {time,s,lane,speed,stride,jumpTime}=g,prev=rec.previous;
+  const recoveryTime=rec.id==='rafts'?(g.recoveryTime??null):null;
   if(![time,s,lane,speed,stride,jumpTime].every(finite)||time<prev.time-1e-6||time>maxTime){rec.valid=false;return;}
   if(time<=prev.time+1e-9){
    if(time===0){put(rec.data,0,s,lane,speed,stride,jumpTime);Object.assign(prev,{s,lane,speed,stride,jumpTime});}
@@ -65,9 +68,12 @@
    }
    const at=ms*.001,f=clamp((at-prev.time)/(time-prev.time),0,1);
    put(rec.data,rec.count++*bytes,prev.s+(s-prev.s)*f,prev.lane+(lane-prev.lane)*f,
-    prev.speed+(speed-prev.speed)*f,prev.stride+(stride-prev.stride)*f,jumps(prev.jumpTime,jumpTime,at,prev.time,time));
+    prev.speed+(speed-prev.speed)*f,prev.stride+(stride-prev.stride)*f,jumps(prev.jumpTime,jumpTime,at,prev.time,time),
+    recoveryTime!=null&&prev.recoveryTime!=null?prev.recoveryTime+(recoveryTime-prev.recoveryTime)*f:
+    recoveryTime!=null&&time-at<=recoveryTime+.002?Math.max(0,recoveryTime-(time-at)):
+    prev.recoveryTime!=null&&prev.recoveryTime+at-prev.time<R.raftRescueTime?prev.recoveryTime+at-prev.time:null);
   }
-  Object.assign(prev,{time,s,lane,speed,stride,jumpTime});
+  Object.assign(prev,{time,s,lane,speed,stride,jumpTime,recoveryTime});
  }
  function save(storage,rec,time){
   if(!rec?.valid||!finite(time)||time<=0||Math.abs(rec.previous.time-time)>.001||
@@ -96,11 +102,11 @@
    const data=decode(obj.frames),count=data.length/bytes-1,last=(count-1)*obj.period;
    if(!Number.isInteger(count)||count<1||count>maxSamples||last>obj.time+1||last+obj.period<obj.time-1)return null;
    const finish=Math.round(R.total*laps*20);
-   const river=id==='rafts'?R.featureAt(id):null;
+   const rafts=id==='rafts';
    let s=0;for(let i=0;i<data.length;i+=bytes){
-    const d=u16(data,i);
+    const d=u16(data,i),river=rafts?R.featureAt(id,d/20):null;
     if((i===0&&d>1)||(d<s&&!(river&&d>=Math.floor(river.gate*20)-1&&s<=river.end*20&&s-d<=165))||d>finish+1||Math.abs(data[i+2]-128)>Math.ceil(R.width*25)||
-     data[i+3]>Math.ceil(R.maxSpeed*10)||data[i+4]>Math.ceil(R.jumpDuration*200))return null;
+     data[i+3]>Math.ceil(R.maxSpeed*10)||(data[i+4]>=firstRescue&&!(river&&d>=Math.floor(river.gate*20)-1&&d<=river.end*20&&data[i+3]===0)))return null;
     s=d;
    }
    if(Math.abs(s-finish)>1)return null;
@@ -115,9 +121,12 @@
   const x=(n,m,scale)=>((1-f)*n+f*m)/scale;
   const s=x(u16(data,a),u16(data,b),20),lane=x(data[a+2]-128,data[b+2]-128,25);
   const speed=x(data[a+3],data[b+3],10),stride=x(u16(data,a+5),u16(data,b+5),40);
-  const jumpTime=jumps(data[a+4]/200,data[b+4]/200,time,ta,tb);
+  const u=unrescue(data[a+4]),v=unrescue(data[b+4]);
+  const recoveryTime=u!=null&&v!=null?u+(v-u)*f:u!=null&&u+time-ta<R.raftRescueTime?u+time-ta:
+   v!=null&&tb-time<=v+.015?Math.max(0,v-(tb-time)):null;
+  const jumpTime=recoveryTime!=null?0:jumps(u==null?data[a+4]/200:0,v==null?data[b+4]/200:0,time,ta,tb);
   const air=clamp((R.jumpDuration-jumpTime-.15)/.55,0,1);
-  return {s,lane,speed,height:4*air*(1-air)*1.12,stride,jumpTime,animal:replay.animal};
+  return {s,lane,speed,height:4*air*(1-air)*1.12,stride,jumpTime,recoveryTime,animal:replay.animal};
  }
  return Object.freeze({create,record,save,load,at});
 });

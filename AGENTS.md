@@ -68,7 +68,7 @@ Im Mehrkammernhaus bleiben Übersicht, Wiegen und Füttern in der festen Kopflei
 
 Für Praxistipps zur Haltung von Heimhamstern zuerst die veröffentlichten Empfehlungen spezialisierter Hamster-Pflegestellen vergleichen und direkt verlinken (z. B. Lucy-Seelenhamster, Hamsterpfötchen Oldenburg und Hamsternest Nordwest). Vermittlungsgrenzen sind keine Idealmaße. Empfehle zusammenhängende Grundfläche und Platz zum Buddeln; vermeide 0,5 m² als Gehegeempfehlung und senke keine großzügigeren Planungswerte. Tiermedizinische Daten und Artenschutz separat aus Fachquellen belegen. Deutsche und englische Hinweise sowie Offline-Fassung gemeinsam pflegen.
 
-Tierrennen: Strecken-IDs, Rennregeln, Warnhinweise und Zeichnung des Hindernisses müssen zusammenpassen. Das Waldoval bleibt ohne Hindernisse; im Höhenpfad wird nicht gewickelt und es gibt nur einen Start und ein separates Ziel. Nach einem Zieleinlauf erst die direkt nächste Strecke freigeben, nie durch einen Gastbeitritt Strecken überspringen. Bestzeiten und Geister je Strecke und Rundenzahl speichern; alte Waldoval-Schlüssel weiter lesen. Online gilt die ausgewählte Strecke der Spielleitung unverändert für den Raum und Gäste. Die eigenständige Offline-Datei nach Änderungen mit `python3 build-tierrennen.py` erneuern. Baumstämme und Wasser kosten Tempo, kein Tier wird verletzt.
+Tierrennen: Strecken-IDs, Rennregeln, Warnhinweise und Zeichnung des Hindernisses müssen zusammenpassen. Das Waldoval bleibt ohne Hindernisse; im Höhenpfad wird nicht gewickelt und es gibt einen Start, Zwischenbögen bei mehreren Durchläufen und ein separates Endziel. Nach einem Zieleinlauf erst die direkt nächste Strecke freigeben, nie durch einen Gastbeitritt Strecken überspringen. Bestzeiten und Geister je Strecke und Rundenzahl speichern; alte Waldoval-Schlüssel weiter lesen. Online gilt die ausgewählte Strecke der Spielleitung unverändert für den Raum und Gäste. Die eigenständige Offline-Datei nach Änderungen mit `python3 build-tierrennen.py` erneuern. Baumstämme und Wasser kosten Tempo, kein Tier wird verletzt.
 
 Im besonders schmalen Hamsterrennen-Hochformat (bis 350 CSS-Pixel) ersetzt eine
 Ansichtsauswahl die zweite Leiste. Die Tasten bleiben mindestens 44 Pixel hoch
@@ -108,9 +108,14 @@ Floßfähre bleibt unverändert. Bei den Floßsprüngen sind die Decks schmaler,
 pendeln über die ganze Breite und haben keine Absprungmarken. Jeder Punkt
 der sicheren Standfläche erlaubt den Absprung. Erst die Position bei der
 Landung bestimmt, ob das Tier das nächste Deck trifft. Bei einem
-Wassertreffer zur letzten sicheren Stelle zurücksetzen, ohne das Rennen
-abzubrechen. Zeit und Deckbewegung laufen weiter; neue Floßsprung-Bestzeiten
-getrennt halten. Alte Floßsprung-Einladungen nicht als neue Regeln auslegen.
+Wassertreffer zur letzten sicheren Stelle zurückpaddeln und ans Ufer oder
+auf die bewegliche Kante klettern, ohne Teleport oder Rennabbruch. Die Figur
+dreht davor und danach sichtbar. Steuerung erst danach freigeben, Sprünge
+nicht puffern. Zeit und Deckbewegung laufen weiter; Floßsprung-Bestzeiten und
+Einladungen wegen der neuen Rückkehrzeit als Version 3 getrennt halten.
+Alle Strecken erlauben ein bis fünf Runden bzw. Durchläufe. Bei getrenntem
+Start und Ziel folgt nach jedem Zwischenbogen dieselbe Hindernisfolge in
+einem geometrisch lückenlos angeschlossenen Streckenabschnitt.
 Die Adlerrampe bleibt ein deckendes Holzdeck. Fuchs bis Wildschwein an beiden
 Ufern und auf allen Plattformen prüfen.
 

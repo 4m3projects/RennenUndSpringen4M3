@@ -170,8 +170,9 @@ function treeArt(k){
  return a;
 }
 const trees=Array.from({length:8},(_,k)=>treeArt(k));
-function makeProps(id){const props=[];
-for(let s=1;s<R.total;s+=2.8){
+function makeProps(id,lap=0){const props=[];
+for(let local=1;local<R.total;local+=2.8){
+ const s=local+lap*R.total;
  for(let side of [-1,1]){
   const off=side*(8+rnd()*11), p=R.track(s+rnd()*2,off,id);
   props.push({...p,kind:'tree',art:Math.floor(rnd()*trees.length),h:5+rnd()*7});
@@ -182,7 +183,7 @@ for(let s=1;s<R.total;s+=2.8){
 }
 return props;}
 const roundProps=makeProps('oval');
-let openProps,autumnProps,autumnTrees;
+const openProps=[],autumnProps=[];let autumnTrees;
 function create(canvas){
 const c=canvas.getContext('2d',{alpha:false});
 const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
@@ -257,13 +258,13 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
  const faces=[],inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
  const pose=inLeap?leapPose(progress):null,run=gaitPose(model.gait,cycle,alive);
  const blend=inLeap?Math.min(1,progress*8,(1-progress)*8):0;
- const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend);
+ const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend)+(footing?.climbPitch??0);
  const drop=(pose?.[1]??0)*blend+run[1]*(1-blend);
  const aa=player.a-steer*.17+(footing?.turn??0),ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
  const px=player.x,pz=player.z,xx=sx*cc,xz=sx*ss,zx=-sz*ss,zz=sz*cc;
  // The squirrel's paws follow this actual back anchor, including the runner's bound.
  if(footing&&courseId==='squirrels')footing.saddle=lift+sy*(.60+.235*pc-.14*ps+drop);
- const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,y*sy+lift,pz+x*xz+z*zz);
+ const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,footing?.inWater?Math.max(.018,y*sy+lift):y*sy+lift,pz+x*xz+z*zz);
  const point=(x,y,z)=>worldPoint(x,.60+(y-.60)*pc+z*ps+drop,z*pc-(y-.60)*ps);
  function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true,pattern,roll=0){
   const vs=[],C=Math.cos(rot),S=Math.sin(rot),cr=roll?Math.cos(roll):1,sr=roll?Math.sin(roll):0,project=rigged?point:worldPoint,colors=shades[key];
@@ -329,6 +330,11 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
     const reach=wild?.29:.21,q=u<=stance?u/stance:(u-stance)/(1-stance);
     z=base+(u<=stance?1-2*q:-Math.cos(q*Math.PI))*reach;
     y=.063+(u<=stance?0:Math.sin(q*Math.PI)*(wild?.13:.105));
+   }
+   if(footing?.climbing){
+    const p=footing.climbProgress,reach=Math.sin(Math.PI*p);
+    y+=reach*(front?.22:.11);
+    z+=reach*(front?.31:-.16);
    }
    const hipY=hop?(front?.55:.56):wild?.52:deer?.64:boar?.43:.55;
    const hip=[xPaw,.60+(hipY-.60)*pc+base*ps+drop,base*pc-(hipY-.60)*ps];
@@ -573,10 +579,19 @@ function raftArt(o,frame){
 }
 
 function waterLanding(h,g){
- if(!R.raftWet(h,g))return;
- const t=R.clamp(1-g.impact/R.raftSplash,0,1),s=g.s;
+ const rescue=R.raftRescuePose(h,g);
+ if(!rescue||rescue.p>=2.12)return;
+ const t=R.clamp(rescue.p/.67,0,1),s=g.s;
  const p=vertex(s,g.lane,.045);if(!p)return;
- c.save();c.globalAlpha=.92*(1-t);
+ c.save();
+ if(t>=1){
+  for(let i=0;i<3;i++){
+   const q=vertex(s+.17+i*.27,g.lane+Math.sin(rescue.p*18+i)*.17,.028);
+   if(q){c.globalAlpha=(.46-i*.11)*(rescue.climbing?.66:1);oval(q.x,q.y,q.k*(.20+i*.12),q.k*.055,'#b8e3f2');}
+  }
+  c.restore();return;
+ }
+ c.globalAlpha=.92*(1-t);
  for(let i=0;i<2;i++){
   const radius=p.k*(.37+t*1.35+i*.27);
   c.beginPath();c.ellipse(p.x,p.y+2,radius,radius*.32,0,0,TAU);c.strokeStyle=i?'#77bfde':'#e5faff';c.lineWidth=2;c.stroke();
@@ -659,19 +674,23 @@ function eagleArt(o,frame){
  if(head){oval(head.x,head.y,head.k*.23,head.k*.22,'#f3dbb1');const bill=P(.03,.31,.78);if(bill)oval(bill.x,bill.y,Math.max(1,k*.12),Math.max(1,k*.085),'#eab23e');}
 }
 function landingRender(h,g,clock){
- const missed=R.raftWet(h,g),rise=missed?-.18:R.crossingSurface(h,g.s),float=missed?null:R.platformAt(h,g.s,g.lane,clock);
+ const rescue=R.raftRescuePose(h,g),rise=R.crossingSurface(h,g.s);
+ const float=rescue?.p<2.33?null:R.platformAt(h,g.s,g.lane,clock);
  const wet=h&&h.kind!=='eagle'&&g.s>=h.at&&g.s<h.end;
  const slope=h?.kind==='eagle'&&g.s>=h.at&&g.s<=h.gate&&!g.jumpTime?
   z=>R.featureRise(h,Math.min(h.gate,g.s+z))-rise:null;
  // Shadow belongs on the deck, never at the water plane below its planks.
  const shadow=float?float.y+.008:wet?null:
   h?.kind==='eagle'&&g.s>h.gate&&g.s<h.end?null:rise+.012;
+ if(rescue)return {lift:rescue.lift,shadow:rescue.p<2.33?null:shadow,slope:null,
+  turn:rescue.turn,inWater:rescue.lift<0,swimming:rescue.swimming,climbing:rescue.climbing,
+  climbProgress:rescue.climb,climbPitch:rescue.climbing?.47*Math.sin(rescue.climb*Math.PI):0};
  return {lift:g.height+rise,shadow,slope};
 }
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  if(courseId!==g.course){courseId=g.course||'oval';lastFrame=-1;}
- const special=R.featureAt(courseId),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
+ const special=R.featureAt(courseId,g.s),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
  if(lastFrame<0||dt<0||g.s<lastDistance){renderBend=0;lastLane=g.lane;}
  else if(dt>0){
@@ -700,14 +719,14 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  }
  const hazards=R.upcoming(g,-8,94);
  for(const h of hazards)if(h.kind!=='log'){
-  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt(special);}
+  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt({...h,gate:h.at+9});}
   else{
    water(h,frame,g.s);
-   if(h.kind==='ferry'||h.kind==='rafts')riverBank(special);
+   if(h.kind==='ferry'||h.kind==='rafts')riverBank({...h,gate:h.at-(special.at-special.gate)});
   }
  }
- const end=open?(g.s<22?0:R.total):Math.round((g.s+22)/R.total)*R.total;
- if(end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
+ const end=Math.round((g.s+22)/R.total)*R.total;
+ if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
  const objects=[];
  if(special&&special.end>=g.s-10&&special.at<=g.s+94){
   const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
@@ -742,18 +761,23 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  for(const h of hazards)if(h.kind==='log'){
   const p=vertex((h.at+h.end)*.5,(h.left+h.right)*.5);if(p)objects.push({kind:'log',p,h});
  }
- if(open&&!openProps)openProps=makeProps('ridge');
- if(woodland&&!autumnProps){
-  autumnProps=makeProps('squirrels');
+ if(woodland&&!autumnTrees){
   autumnTrees=trees.map(tree=>{
    const a=document.createElement('canvas');a.width=tree.width;a.height=tree.height;
    const ctx=a.getContext('2d');ctx.filter='hue-rotate(-29deg) saturate(1.42)';ctx.drawImage(tree,0,0);return a;
   });
  }
- for(const a of woodland?autumnProps:open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
- const loop=Math.floor(g.s/R.total);
+ const loop=Math.floor(g.s/R.total),propGroups=open?[]:[roundProps];
+ if(open){
+  const pool=woodland?autumnProps:openProps;
+  for(let i=Math.max(0,loop-1);i<=Math.min(g.laps-1,loop+1);i++){
+   if(!pool[i])pool[i]=makeProps(woodland?'squirrels':'ridge',i);
+   propGroups.push(pool[i]);
+  }
+ }
+ for(const group of propGroups)for(const a of group){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
  for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i)||special&&at>=special.at&&at<=special.end)return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
- if(end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
+ if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
  for(const rival of rivals){
   if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s,courseId))>86)continue;
   const pos=road(rival.s,rival.lane),p=proj(pos.x,0,pos.z);
@@ -778,14 +802,14 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
-   const support=landingRender(special,r,worldClock);
+   const otherFeature=R.featureAt(courseId,r.s),support=landingRender(otherFeature,r,worldClock);
    nutReaction(r,support);
-   animal(o.pos,r.stride,r.speed>.1,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
+   animal(o.pos,r.stride,r.speed>.1||support.swimming,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
    if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame);nutBubble(r,support,r.animal);}
-   waterLanding(special,r);
+   waterLanding(otherFeature,r);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1||support.swimming,support.turn?0:steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
    if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
    waterLanding(special,g);
   }
@@ -794,7 +818,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);
    line(al,ah,'#6d472a',Math.max(2,k*.22));line(bl,bh,'#6d472a',Math.max(2,k*.22));
    let at=proj(a.x,3.28,a.z),bt=proj(b.x,3.28,b.z);poly([ah,bh,bt,at],'#234b32');
-   if(at&&bt&&ah&&bh){let x=(at.x+bt.x)/2,y=(at.y+bt.y+ah.y+bh.y)/4;c.save();c.translate(x,y);c.rotate(Math.atan2(bt.y-at.y,bt.x-at.x));c.fillStyle='#ffeab4';c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.min(25,Math.max(5,k*.36))+'px system-ui';c.fillText(document.documentElement.lang==='en'?(open?(end?'FINISH':'START'):'START / FINISH'):(open?(end?'ZIEL':'START'):'START / ZIEL'),0,0);c.restore();}
+   if(at&&bt&&ah&&bh){let x=(at.x+bt.x)/2,y=(at.y+bt.y+ah.y+bh.y)/4;c.save();c.translate(x,y);c.rotate(Math.atan2(bt.y-at.y,bt.x-at.x));c.fillStyle='#ffeab4';c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.min(25,Math.max(5,k*.36))+'px system-ui';c.fillText(document.documentElement.lang==='en'?(open?(end===0?'START':end>=g.laps*R.total?'FINISH':'PASS '+(Math.round(end/R.total)+1)):'START / FINISH'):(open?(end===0?'START':end>=g.laps*R.total?'ZIEL':'LAUF '+(Math.round(end/R.total)+1)):'START / ZIEL'),0,0);c.restore();}
   }
  }
  const fade=c.createLinearGradient(0,0,0,H);fade.addColorStop(0,'#fff0a512');fade.addColorStop(.55,'#ffffff00');fade.addColorStop(1,'#20361a14');c.fillStyle=fade;c.fillRect(0,0,W,H);

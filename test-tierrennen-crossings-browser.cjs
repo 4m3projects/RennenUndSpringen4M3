@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  const url='file://'+path.join(__dirname,'download','tierrennen.html');
  try{
-  for(const [id,w,h,name,count] of [['ferry',320,480,/Floß am Ufer/,1],['rafts',480,320,/Warte, bis das Floß vor dir ist/,4],['eagle',390,844,/Rampe hochlaufen/,1]]){
+  for(const [id,w,h,name,count] of [['ferry',320,480,/Floß am Ufer/,1],['rafts',Number(process.env.TIER_RAFT_WIDTH)||480,Number(process.env.TIER_RAFT_HEIGHT)||320,/Warte, bis das Floß vor dir ist/,4],['eagle',390,844,/Rampe hochlaufen/,1]]){
    const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,offline:true});
    const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    await c.addInitScript(id=>{
@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
        g.time=0;if(id==='rafts')g.lane=-4.25;
       }
       const result=step(g,dt,inp);
-      window.tierCrossing={s:g.s,lane:g.lane,time:g.time,phase:g.feature?.phase??null,deck:r.platformAt(r.featureAt(g.course),g.s,g.lane,g.time,.59)!==null,raft:g.feature?.raft??null,over:g.s>r.featureAt(g.course).end};
+      window.tierCrossing={s:g.s,lane:g.lane,time:g.time,phase:g.feature?.phase??null,deck:r.platformAt(r.featureAt(g.course),g.s,g.lane,g.time,.59)!==null,raft:g.feature?.raft??null,rescue:r.raftRescuePose(r.featureAt(g.course,g.s),g),over:g.s>r.featureAt(g.course).end};
       return result;
      };
     }});
@@ -36,10 +36,21 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
    if(id==='rafts'){
     const justJump=async()=>{await p.locator('#jump').tap();await p.clock.runFor(730);};
     await justJump();
-    a.equal((await p.evaluate(()=>tierCrossing)).phase,'splash');
+    a.equal((await p.evaluate(()=>tierCrossing)).phase,'rescue');
     a.match(await p.locator('#obstacleHint').innerText(),/Platsch/);
     if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/rafts-splash.png'});
-    await p.clock.runFor(1030);
+    const fall=await p.evaluate(()=>tierCrossing.s);
+    await p.clock.runFor(800);
+    let recovery=await p.evaluate(()=>tierCrossing);
+    a.ok(recovery.s<fall&&recovery.rescue.swimming&&recovery.rescue.turn>3);
+    a.match(await p.locator('#obstacleHint').innerText(),/paddelt zurück/);
+    if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/rafts-swim.png'});
+    await p.clock.runFor(1080);
+    recovery=await p.evaluate(()=>tierCrossing);
+    a.ok(recovery.rescue.climbing);
+    a.match(await p.locator('#obstacleHint').innerText(),/klettert/);
+    if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/rafts-climb.png'});
+    await p.clock.runFor(850);
     a.equal((await p.evaluate(()=>tierCrossing)).phase,null);
     // Actual touch arrows move the runner, time advances against the real moving decks.
     const cdp=await c.newCDPSession(p);

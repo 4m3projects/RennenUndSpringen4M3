@@ -39,7 +39,7 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 <body><div id="app">
 <header class="bar" id="top"><div class="group"><nav class="brand" id="brand"><a id="crumb" href="./">Rennen und Springen</a> › <strong id="name">Tierrennen</strong></nav><button id="leave" hidden><span class="wide" data-t="leave">Beenden</span><span class="compact" aria-hidden="true">×</span></button><button id="pause" class="icon" hidden aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div><div class="hud" id="hud" hidden><span id="lap"></span><span id="timer">0:00,00</span><span id="stars">★ 0</span><span id="place" hidden></span></div><div class="group"><select id="lang" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option></select><button id="exitFull" class="icon" hidden aria-label="Vollbild beenden">⤡</button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
 <main id="stage"><canvas id="scene" aria-hidden="true"></canvas><div id="swipeArrow" aria-hidden="true" hidden></div><div class="speed" id="speed" hidden>Tempo 0 %</div><small id="obstacleHint" hidden></small><small id="onlineRoute" role="status" hidden></small><div class="toast" id="toast" hidden aria-live="polite"></div><div class="controls" id="controls" hidden><div class="steer-switch" id="steerSwitch" hidden><button type="button" class="control" id="steerMode" aria-pressed="false">Kippen</button><span id="steerHint" role="status" hidden></span></div><div class="raceControls"><div class="leftControls" id="touchSteering"><div id="stick" class="control stick" tabindex="0" role="group" aria-label="Joystick"><i></i></div><button class="control arrow" data-input="left" aria-label="Links">←</button><button class="control arrow" data-input="right" aria-label="Rechts">→</button></div><div class="rightControls"><button id="brake" class="control" data-input="brake" data-t="brake">Bremse</button><button id="jump" type="button" class="control" data-t="jump">Springen</button><button id="gas" class="control primary" data-input="gas" data-t="gas">Gas</button></div></div></div>
-<div class="shade" id="setup"><div class="cardbox"><p class="eyebrow" data-t="eyebrow">4M3 · RENNEN UND SPRINGEN</p><h1 data-t="name">Tierrennen</h1><canvas id="animalPreview" aria-hidden="true"></canvas><p data-t="intro">Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.</p><div class="variantRow"><label><span data-t="variant">Spielvariante</span><select id="variant"><option value="trial" data-t="trial">Zeitrennen</option><option value="cpu" data-t="cpu">Gegen Computer</option><option id="onlineOption" value="online" data-t="onlineBeta" disabled hidden>Online-Rennen (Beta)</option></select></label><label><span data-t="course">Strecke</span><select id="course" aria-describedby="courseHint"></select></label><small id="courseHint"></small><small id="bestInfo"></small></div><div class="launch"><label class="species"><span data-t="animal">Tier</span><select id="animal"><option value="fox" data-t="fox">Fuchs</option><option value="hare" data-t="hare">Hase</option><option value="dog" data-t="dog">Hund</option><option value="cat" data-t="cat">Katze</option><option value="wildcat" data-t="wildcat">Wildkatze</option><option value="deer" data-t="deer">Reh</option><option value="boar" data-t="boar">Wildschwein</option></select></label><label><span data-t="laps">Runden</span><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="start" class="primary" data-t="start">Start</button></div></div></div>
+<div class="shade" id="setup"><div class="cardbox"><p class="eyebrow" data-t="eyebrow">4M3 · RENNEN UND SPRINGEN</p><h1 data-t="name">Tierrennen</h1><canvas id="animalPreview" aria-hidden="true"></canvas><p data-t="intro">Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.</p><div class="variantRow"><label><span data-t="variant">Spielvariante</span><select id="variant"><option value="trial" data-t="trial">Zeitrennen</option><option value="cpu" data-t="cpu">Gegen Computer</option><option id="onlineOption" value="online" data-t="onlineBeta" disabled hidden>Online-Rennen (Beta)</option></select></label><label><span data-t="course">Strecke</span><select id="course" aria-describedby="courseHint"></select></label><small id="courseHint"></small><small id="bestInfo"></small></div><div class="launch"><label class="species"><span data-t="animal">Tier</span><select id="animal"><option value="fox" data-t="fox">Fuchs</option><option value="hare" data-t="hare">Hase</option><option value="dog" data-t="dog">Hund</option><option value="cat" data-t="cat">Katze</option><option value="wildcat" data-t="wildcat">Wildkatze</option><option value="deer" data-t="deer">Reh</option><option value="boar" data-t="boar">Wildschwein</option></select></label><label><span id="lapCountLabel">Runden</span><select id="count" aria-labelledby="lapCountLabel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="start" class="primary" data-t="start">Start</button></div></div></div>
 <div id="spectator" hidden><label><span data-t="following">Kamera folgt</span><select id="watchTarget"></select></label><div id="watchProgress" aria-live="off"></div><button id="watchResults" type="button" data-t="resultView">Ergebnis anzeigen</button></div>
 <div class="shade" id="result" hidden><div class="cardbox"><p class="eyebrow" data-t="eyebrow">4M3 · RENNEN UND SPRINGEN</p><h1 data-t="finish">Im Ziel!</h1><p id="resultText"></p><p id="unlockNote" role="status" hidden></p><ol id="standings" hidden></ol><p id="onlineRaceStatus" hidden></p><div class="launch"><button id="again" class="primary" data-t="again">Nochmal</button><button id="nextCourse" type="button" class="primary" data-t="nextCourse" hidden>Nächste Strecke</button><button id="menu" data-t="menu">Zur Auswahl</button></div></div></div>
 </main>
@@ -85,8 +85,8 @@ function ovalTrack(s,lane=0){
     s-=lengths[i];a=b;
   }
 }
-// Stable IDs are persisted locally and sent in invitations. The open course uses
-// the same distance units and maximum speed, but never wraps at the finish.
+// Stable IDs are persisted and sent in invitations. Point-to-point passes
+// join smoothly at a checkpoint rather than wrapping back to the start.
 const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
 const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
 const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
@@ -115,13 +115,14 @@ function nextUnlock(unlocked,id){
 // a wider pickup radius, stronger shot, or a longer ride.
 const squirrelSpots=Object.freeze([[33,0],[95,-2.1],[148,2.2],[207,0],[276,-2.4],[346,2.25]].map(([s,lane])=>Object.freeze({s,lane})));
 const squirrelRide=4.8,squirrelOff=.62,nutAir=.52,nutImpact=1.8;
-function squirrelSpotsNear(g){return g.course==='squirrels'?squirrelSpots:[];}
+const allSquirrelSpots=Array.from({length:5},(_,i)=>i?squirrelSpots.map(p=>({...p,s:p.s+i*total})):squirrelSpots);
+function squirrelSpotsNear(g){return g.course==='squirrels'?(allSquirrelSpots[clamp(Math.floor(g.s/total),0,4)]):[];}
 function squirrelHint(g){
  if(g.course!=='squirrels')return '';
  if(g.nutTime>0)return 'squirrelToss';
  if(g.squirrelOff>0)return 'squirrelOff';
  if(g.squirrelRide>0)return 'squirrelRide';
- return squirrelSpots.some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
+ return squirrelSpotsNear(g).some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
 }
 function squirrelStep(states,g,oldS,oldLane,dt){
  if(g.done||g.left){g.squirrelRide=g.squirrelOff=g.nutTime=0;return;}
@@ -143,7 +144,7 @@ function squirrelStep(states,g,oldS,oldLane,dt){
   g.squirrelRide=0;g.squirrelOff=squirrelOff;
  }
  if(!oldRide&&!oldOff&&g.s>oldS){
-  const pickup=squirrelSpots.find(p=>p.s>oldS&&p.s<=g.s&&
+  const pickup=squirrelSpotsNear(g).find(p=>p.s>oldS&&p.s<=g.s&&
     Math.abs(oldLane+(g.lane-oldLane)*(p.s-oldS)/(g.s-oldS)-p.lane)<=1.22);
   if(pickup&&g.height<.68){
    g.squirrelRide=squirrelRide;g.nuts=2;g.nutCooldown=.44;
@@ -162,7 +163,7 @@ function squirrelStep(states,g,oldS,oldLane,dt){
   }
  }
 }
-function lapCount(laps,id){return course(id).open?1:clamp(Math.trunc(Number(laps)||1),1,5);}
+function lapCount(laps){return clamp(Math.trunc(Number(laps)||1),1,5);}
 function pathAngle(s,id){
  const base=.67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);
  return id==='squirrels'?.53*Math.sin(s*.027+.3)*Math.sin(s*.010)+.20*Math.sin(s*.039):base;
@@ -175,13 +176,26 @@ function makePath(id){
  return path;
 }
 const path=makePath('ridge'),squirrelPath=makePath('squirrels');
-function track(s,lane=0,id='oval'){
- if(!course(id).open)return ovalTrack(s,lane);
- const line=id==='squirrels'?squirrelPath:path;
+function baseTrack(s,lane,line,id){
  const u=clamp(s,0,line.length-2),i=Math.floor(u),p=line[i],q=line[i+1];
  const a=pathAngle(s,id),curvature=(pathAngle(s+.1,id)-pathAngle(s-.1,id))*5;
  return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
          z:p.z+(q.z-p.z)*(u-i)+Math.sin(a)*lane+(s<0?s*Math.cos(a):0),a,curve:curvature*rad};
+}
+function passOffsets(line,id){
+ const end=baseTrack(total,0,line,id),delta=end.a-pathAngle(0,id),entries=[{x:0,z:0,a:0,co:1,si:0}];
+ for(let i=1;i<=5;i++){
+  const p=entries[i-1],a=p.a+delta;
+  entries.push({x:p.x+end.x*p.co-end.z*p.si,z:p.z+end.x*p.si+end.z*p.co,a,co:Math.cos(a),si:Math.sin(a)});
+ }
+ return entries;
+}
+const openPasses=passOffsets(path,'ridge'),woodPasses=passOffsets(squirrelPath,'squirrels');
+function track(s,lane=0,id='oval'){
+ if(!course(id).open)return ovalTrack(s,lane);
+ const woodland=id==='squirrels',lap=clamp(Math.floor(s/total),0,5);
+ const spot=baseTrack(s-lap*total,lane,woodland?squirrelPath:path,id),o=(woodland?woodPasses:openPasses)[lap];
+ return {x:o.x+spot.x*o.co-spot.z*o.si,z:o.z+spot.x*o.si+spot.z*o.co,a:o.a+spot.a,curve:spot.curve};
 }
 function upcoming(g,min=-1,max=25){
  const c=course(g.course);if(!c.hazards.length)return [];
@@ -209,6 +223,8 @@ const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
 const ferryCycle=7, shoreClearance=.92, raftSafety=.62, raftSplash=.94;
 const deckTop=.34, deckDepth=1.84;
+const raftRescueTime=2.68, rescueSwim=.43, rescueClimb=1.82, rescueTurn=2.33;
+const rescueEase=t=>ease(clamp(t,0,1));
 const boardPose=(s,lane,ferry,index=0)=>({s,lane,y:deckTop,halfDepth:deckDepth,halfWidth:ferry?3.92:1.55,index});
 function ferryPose(h,time){
  const t=((time%ferryCycle)+ferryCycle)%ferryCycle;
@@ -224,7 +240,9 @@ const features=Object.freeze(Object.fromEntries(courses.filter(c=>c.feature).map
  const h=c.hazards.find(h=>h.kind===c.feature);
  return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:-shoreClearance)})];
 })));
-const featureAt=id=>Object.hasOwn(features,id)?features[id]:null;
+const featurePasses=Object.fromEntries(Object.entries(features).map(([id,f])=>[id,Array.from({length:5},(_,i)=>i?
+ Object.freeze({...f,at:f.at+i*total,end:f.end+i*total,gate:f.gate+i*total}):f)]));
+const featureAt=(id,s=0)=>Object.hasOwn(featurePasses,id)?featurePasses[id][clamp(Math.floor(s/total),0,4)]:null;
 function featureRise(h,s){
  if(h?.kind!=='eagle'||s<=h.at||s>=h.end)return 0;
  if(s<=h.gate)return (s-h.at)/9*2.35;
@@ -256,18 +274,31 @@ function raftTransfer(h,t,from,lane,inset=raftSafety){
  const deck=raftPose(h,t+raftJumpTime(from),next);
  return Math.abs(lane-deck.lane)<=deck.halfWidth-inset?'raftJump':'raftWait';
 }
+function raftRescuePose(h,g){
+ const p=g.recoveryTime;
+ if(h?.kind!=='rafts'||!Number.isFinite(p)||p<0||p>=raftRescueTime)return null;
+ const shore=g.s<h.at+1.6,deck=shore?0:deckTop;
+ const climb=rescueEase((p-rescueClimb)/(rescueTurn-rescueClimb));
+ const turn=Math.PI*rescueEase((p-.11)/.34)*(1-rescueEase((p-rescueTurn)/(raftRescueTime-rescueTurn)));
+ const swimming=p>=rescueSwim&&p<rescueClimb,climbing=p>=rescueClimb&&p<rescueTurn;
+ const lift=p<.24?lerp(deckTop,-.34,rescueEase(p/.24)):
+  lerp(-.34,deck,climb)+(swimming?.048*Math.sin((p-rescueSwim)*24)*rescueEase((p-rescueSwim)/.14)*rescueEase((rescueClimb-p)/.14):0);
+ return {p,turn,swimming,climbing,climb,lift,shore};
+}
 function raftWet(h,g){
- return h?.kind==='rafts'&&g.s>=h.at&&g.s<h.end&&g.hit==='pond'&&g.impact>0;
+ const rescue=raftRescuePose(h,g);
+ return !!rescue&&rescue.p<rescueTurn;
 }
 function featureHint(g){
- const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
+ const h=featureAt(g.course,g.s);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
  if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
  if(h.kind==='ferry'){
   if(g.s<h.gate-.1)return 'ferryWait';
   if(g.s>h.at+.1)return 'ferryRide';
   return ferryPose(h,g.time).docked?'ferryJump':'ferryWait';
  }
- if(raftWet(h,g))return 'raftSplash';
+ const rescue=raftRescuePose(h,g);
+ if(rescue)return rescue.p<rescueSwim?'raftSplash':rescue.climbing?'raftClimb':rescue.p<rescueTurn?'raftSwim':'raftTurn';
  if(g.jumpTime>0)return 'raftAir';
  let from=g.feature?.raft??-1;
  if(!g.feature&&g.s>h.at+.1)from=g.s>h.at+16.9?2:g.s>h.at+8?1:0;
@@ -279,11 +310,18 @@ function scripted(g,h,dt,inp){
  const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,0,jumpDuration,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,
   ...(phase==='jump'?{landing:landingPose(h,t+duration,extra.raft,g.lane)}:{}),...extra});
  const target=(s,lane,speed)=>state(s,lane,speed,0,0,null);
- if(f?.phase==='splash'){
-  if(g.impact>dt+1e-6)return state(g.s,g.lane,0,0,0,f);
-  if(f.from<0)return state(h.gate,f.bankLane,0,0,0,null);
-  const deck=raftPose(h,t,f.from);
-  return state(deck.s,deck.lane,0,0,0,{phase:'ride',raft:f.from});
+ if(f?.phase==='rescue'){
+  const elapsed=Math.min(raftRescueTime,f.elapsed+dt);
+  const deck=f.from<0?null:raftPose(h,t,f.from);
+  const lip=deck?deck.s+deck.halfDepth+.17:h.at+.24;
+  const destination=deck?.s??h.gate,lane=deck?.lane??f.bankLane;
+  if(elapsed>=raftRescueTime)return state(destination,lane,0,0,0,deck?{phase:'ride',raft:f.from}:null);
+  const swim=rescueEase((elapsed-rescueSwim)/(rescueClimb-rescueSwim));
+  const climb=rescueEase((elapsed-rescueClimb)/(rescueTurn-rescueClimb));
+  // The climb starts at the same moving lip the paddle path aims for.
+  // From there the runner follows that deck all the way onto its center.
+  return state(lerp(lerp(f.startS,lip,swim),destination,climb),
+   lerp(f.startLane,lane,swim),0,0,0,{...f,elapsed});
  }
  if(f?.phase==='raftJump'){
   const elapsed=Math.min(f.duration,f.elapsed+dt),p=elapsed/f.duration;
@@ -293,7 +331,7 @@ function scripted(g,h,dt,inp){
    if(f.raft===3)return target(to,lane,9);
    const deck=platformAt(h,to,lane,t,raftSafety);
    if(deck?.index===f.raft)return state(to,lane,0,0,0,{phase:'ride',raft:f.raft});
-   return {...state(to,lane,0,0,0,{phase:'splash',from:f.raft-1,bankLane:f.fromLane}),splash:true};
+   return {...state(to,lane,0,0,0,{phase:'rescue',elapsed:0,from:f.raft-1,bankLane:f.fromLane,startS:to,startLane:lane}),splash:true};
   }
   return state(lerp(f.fromS,to,ease(p)),lane,0,Math.sin(Math.PI*p)*1.22,jumpDuration*(1-p),{...f,elapsed});
  }
@@ -326,7 +364,7 @@ function scripted(g,h,dt,inp){
  return state(h.gate,lane,0,0,0,null);
 }
 function motion(g,dt,inp,sideFloor=0){
-  const h=featureAt(g.course),special=h&&scripted(g,h,dt,inp);
+  const h=featureAt(g.course,g.s),special=h&&scripted(g,h,dt,inp);
   if(special)return special;
   if(g.hit==='nut'&&g.impact>0)return {s:g.s,lane:g.lane,speed:0,height:0,jumpTime:0};
   const prevSpeed=g.speed;
@@ -348,6 +386,7 @@ function apply(g,m,dt){
   g.lane=m.lane;g.speed=m.speed;g.height=m.height;g.jumpTime=m.jumpTime;
   g.impact=Math.max(0,g.impact-dt);
   if(m.scripted)g.feature=m.feature;
+  if(g.course==='rafts')g.recoveryTime=m.feature?.phase==='rescue'?m.feature.elapsed:null;
   if(m.splash){g.hit='pond';g.hitSerial++;g.impact=raftSplash;}
   if(ds>0)for(const h of upcoming(g,0,ds)){
    if(g.strikes.has(h.key)||['ferry','rafts','eagle'].includes(h.kind))continue;
@@ -360,6 +399,7 @@ function apply(g,m,dt){
   g.s=Math.min(finish,m.scripted?m.s:old+ds);
   g.time+=ds>0?dt*Math.min(1,(finish-old)/ds):dt;
   if(!m.scripted)g.stride+=ds*(1+curve*m.lane/rad)*.61;
+  else if(g.recoveryTime!=null)g.stride+=Math.hypot(m.s-old,m.lane-oldLane)*.48;
   for(let j=0;j<stars.length;j++){let st=stars[j],l=Math.floor((old+1.2)/total);for(let n=Math.max(0,l-1);n<=Math.min(g.laps-1,l+1);n++){let at=n*total+st.at,key=n+':'+j;if(old<=at+1.2&&g.s>=at-1.2&&Math.abs(g.lane-st.lane)<=1.18&&!g.seen.has(key)){g.seen.add(key);g.stars++;}}}
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
@@ -452,15 +492,16 @@ function botInput(g,states,i){
     }
   }
   if(g.course==='squirrels'&&!g.squirrelRide&&!g.squirrelOff){
-   const pickup=squirrelSpots.find(p=>p.s-g.s>0&&p.s-g.s<23);
+   const pickup=squirrelSpotsNear(g).find(p=>p.s-g.s>0&&p.s-g.s<23);
    if(pickup&&clearance(pickup.lane)>3)wanted=pickup.lane;
   }
   let jump=false;
-  const crossing=featureAt(g.course);
+  const crossing=featureAt(g.course,g.s);
   if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
    const f=g.feature;
    if(crossing.kind==='rafts'){
-    const from=f?.raft??-1,cue=f?.phase==='splash'?'raftSplash':raftTransfer(crossing,g.time,from,g.lane,raftSafety+.27);
+    if(f?.phase==='rescue')return {};
+    const from=f?.raft??-1,cue=raftTransfer(crossing,g.time,from,g.lane,raftSafety+.27);
     const next=from+1,source=from<0?null:raftPose(crossing,g.time,from);
     const future=next===3?g.lane:raftPose(crossing,g.time+raftJumpTime(from),next).lane;
     const aim=source?clamp(future,source.lane-source.halfWidth+raftSafety,source.lane+source.halfWidth-raftSafety):future;
@@ -515,7 +556,7 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
 
@@ -692,8 +733,9 @@ function treeArt(k){
  return a;
 }
 const trees=Array.from({length:8},(_,k)=>treeArt(k));
-function makeProps(id){const props=[];
-for(let s=1;s<R.total;s+=2.8){
+function makeProps(id,lap=0){const props=[];
+for(let local=1;local<R.total;local+=2.8){
+ const s=local+lap*R.total;
  for(let side of [-1,1]){
   const off=side*(8+rnd()*11), p=R.track(s+rnd()*2,off,id);
   props.push({...p,kind:'tree',art:Math.floor(rnd()*trees.length),h:5+rnd()*7});
@@ -704,7 +746,7 @@ for(let s=1;s<R.total;s+=2.8){
 }
 return props;}
 const roundProps=makeProps('oval');
-let openProps,autumnProps,autumnTrees;
+const openProps=[],autumnProps=[];let autumnTrees;
 function create(canvas){
 const c=canvas.getContext('2d',{alpha:false});
 const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
@@ -779,13 +821,13 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
  const faces=[],inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
  const pose=inLeap?leapPose(progress):null,run=gaitPose(model.gait,cycle,alive);
  const blend=inLeap?Math.min(1,progress*8,(1-progress)*8):0;
- const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend);
+ const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend)+(footing?.climbPitch??0);
  const drop=(pose?.[1]??0)*blend+run[1]*(1-blend);
  const aa=player.a-steer*.17+(footing?.turn??0),ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
  const px=player.x,pz=player.z,xx=sx*cc,xz=sx*ss,zx=-sz*ss,zz=sz*cc;
  // The squirrel's paws follow this actual back anchor, including the runner's bound.
  if(footing&&courseId==='squirrels')footing.saddle=lift+sy*(.60+.235*pc-.14*ps+drop);
- const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,y*sy+lift,pz+x*xz+z*zz);
+ const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,footing?.inWater?Math.max(.018,y*sy+lift):y*sy+lift,pz+x*xz+z*zz);
  const point=(x,y,z)=>worldPoint(x,.60+(y-.60)*pc+z*ps+drop,z*pc-(y-.60)*ps);
  function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true,pattern,roll=0){
   const vs=[],C=Math.cos(rot),S=Math.sin(rot),cr=roll?Math.cos(roll):1,sr=roll?Math.sin(roll):0,project=rigged?point:worldPoint,colors=shades[key];
@@ -851,6 +893,11 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
     const reach=wild?.29:.21,q=u<=stance?u/stance:(u-stance)/(1-stance);
     z=base+(u<=stance?1-2*q:-Math.cos(q*Math.PI))*reach;
     y=.063+(u<=stance?0:Math.sin(q*Math.PI)*(wild?.13:.105));
+   }
+   if(footing?.climbing){
+    const p=footing.climbProgress,reach=Math.sin(Math.PI*p);
+    y+=reach*(front?.22:.11);
+    z+=reach*(front?.31:-.16);
    }
    const hipY=hop?(front?.55:.56):wild?.52:deer?.64:boar?.43:.55;
    const hip=[xPaw,.60+(hipY-.60)*pc+base*ps+drop,base*pc-(hipY-.60)*ps];
@@ -1095,10 +1142,19 @@ function raftArt(o,frame){
 }
 
 function waterLanding(h,g){
- if(!R.raftWet(h,g))return;
- const t=R.clamp(1-g.impact/R.raftSplash,0,1),s=g.s;
+ const rescue=R.raftRescuePose(h,g);
+ if(!rescue||rescue.p>=2.12)return;
+ const t=R.clamp(rescue.p/.67,0,1),s=g.s;
  const p=vertex(s,g.lane,.045);if(!p)return;
- c.save();c.globalAlpha=.92*(1-t);
+ c.save();
+ if(t>=1){
+  for(let i=0;i<3;i++){
+   const q=vertex(s+.17+i*.27,g.lane+Math.sin(rescue.p*18+i)*.17,.028);
+   if(q){c.globalAlpha=(.46-i*.11)*(rescue.climbing?.66:1);oval(q.x,q.y,q.k*(.20+i*.12),q.k*.055,'#b8e3f2');}
+  }
+  c.restore();return;
+ }
+ c.globalAlpha=.92*(1-t);
  for(let i=0;i<2;i++){
   const radius=p.k*(.37+t*1.35+i*.27);
   c.beginPath();c.ellipse(p.x,p.y+2,radius,radius*.32,0,0,TAU);c.strokeStyle=i?'#77bfde':'#e5faff';c.lineWidth=2;c.stroke();
@@ -1181,19 +1237,23 @@ function eagleArt(o,frame){
  if(head){oval(head.x,head.y,head.k*.23,head.k*.22,'#f3dbb1');const bill=P(.03,.31,.78);if(bill)oval(bill.x,bill.y,Math.max(1,k*.12),Math.max(1,k*.085),'#eab23e');}
 }
 function landingRender(h,g,clock){
- const missed=R.raftWet(h,g),rise=missed?-.18:R.crossingSurface(h,g.s),float=missed?null:R.platformAt(h,g.s,g.lane,clock);
+ const rescue=R.raftRescuePose(h,g),rise=R.crossingSurface(h,g.s);
+ const float=rescue?.p<2.33?null:R.platformAt(h,g.s,g.lane,clock);
  const wet=h&&h.kind!=='eagle'&&g.s>=h.at&&g.s<h.end;
  const slope=h?.kind==='eagle'&&g.s>=h.at&&g.s<=h.gate&&!g.jumpTime?
   z=>R.featureRise(h,Math.min(h.gate,g.s+z))-rise:null;
  // Shadow belongs on the deck, never at the water plane below its planks.
  const shadow=float?float.y+.008:wet?null:
   h?.kind==='eagle'&&g.s>h.gate&&g.s<h.end?null:rise+.012;
+ if(rescue)return {lift:rescue.lift,shadow:rescue.p<2.33?null:shadow,slope:null,
+  turn:rescue.turn,inWater:rescue.lift<0,swimming:rescue.swimming,climbing:rescue.climbing,
+  climbProgress:rescue.climb,climbPitch:rescue.climbing?.47*Math.sin(rescue.climb*Math.PI):0};
  return {lift:g.height+rise,shadow,slope};
 }
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  if(courseId!==g.course){courseId=g.course||'oval';lastFrame=-1;}
- const special=R.featureAt(courseId),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
+ const special=R.featureAt(courseId,g.s),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
  if(lastFrame<0||dt<0||g.s<lastDistance){renderBend=0;lastLane=g.lane;}
  else if(dt>0){
@@ -1222,14 +1282,14 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  }
  const hazards=R.upcoming(g,-8,94);
  for(const h of hazards)if(h.kind!=='log'){
-  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt(special);}
+  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt({...h,gate:h.at+9});}
   else{
    water(h,frame,g.s);
-   if(h.kind==='ferry'||h.kind==='rafts')riverBank(special);
+   if(h.kind==='ferry'||h.kind==='rafts')riverBank({...h,gate:h.at-(special.at-special.gate)});
   }
  }
- const end=open?(g.s<22?0:R.total):Math.round((g.s+22)/R.total)*R.total;
- if(end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
+ const end=Math.round((g.s+22)/R.total)*R.total;
+ if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
  const objects=[];
  if(special&&special.end>=g.s-10&&special.at<=g.s+94){
   const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
@@ -1264,18 +1324,23 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  for(const h of hazards)if(h.kind==='log'){
   const p=vertex((h.at+h.end)*.5,(h.left+h.right)*.5);if(p)objects.push({kind:'log',p,h});
  }
- if(open&&!openProps)openProps=makeProps('ridge');
- if(woodland&&!autumnProps){
-  autumnProps=makeProps('squirrels');
+ if(woodland&&!autumnTrees){
   autumnTrees=trees.map(tree=>{
    const a=document.createElement('canvas');a.width=tree.width;a.height=tree.height;
    const ctx=a.getContext('2d');ctx.filter='hue-rotate(-29deg) saturate(1.42)';ctx.drawImage(tree,0,0);return a;
   });
  }
- for(const a of woodland?autumnProps:open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
- const loop=Math.floor(g.s/R.total);
+ const loop=Math.floor(g.s/R.total),propGroups=open?[]:[roundProps];
+ if(open){
+  const pool=woodland?autumnProps:openProps;
+  for(let i=Math.max(0,loop-1);i<=Math.min(g.laps-1,loop+1);i++){
+   if(!pool[i])pool[i]=makeProps(woodland?'squirrels':'ridge',i);
+   propGroups.push(pool[i]);
+  }
+ }
+ for(const group of propGroups)for(const a of group){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
  for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i)||special&&at>=special.at&&at<=special.end)return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
- if(end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
+ if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
  for(const rival of rivals){
   if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s,courseId))>86)continue;
   const pos=road(rival.s,rival.lane),p=proj(pos.x,0,pos.z);
@@ -1300,14 +1365,14 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
-   const support=landingRender(special,r,worldClock);
+   const otherFeature=R.featureAt(courseId,r.s),support=landingRender(otherFeature,r,worldClock);
    nutReaction(r,support);
-   animal(o.pos,r.stride,r.speed>.1,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
+   animal(o.pos,r.stride,r.speed>.1||support.swimming,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
    if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame);nutBubble(r,support,r.animal);}
-   waterLanding(special,r);
+   waterLanding(otherFeature,r);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1||support.swimming,support.turn?0:steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
    if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
    waterLanding(special,g);
   }
@@ -1316,7 +1381,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);
    line(al,ah,'#6d472a',Math.max(2,k*.22));line(bl,bh,'#6d472a',Math.max(2,k*.22));
    let at=proj(a.x,3.28,a.z),bt=proj(b.x,3.28,b.z);poly([ah,bh,bt,at],'#234b32');
-   if(at&&bt&&ah&&bh){let x=(at.x+bt.x)/2,y=(at.y+bt.y+ah.y+bh.y)/4;c.save();c.translate(x,y);c.rotate(Math.atan2(bt.y-at.y,bt.x-at.x));c.fillStyle='#ffeab4';c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.min(25,Math.max(5,k*.36))+'px system-ui';c.fillText(document.documentElement.lang==='en'?(open?(end?'FINISH':'START'):'START / FINISH'):(open?(end?'ZIEL':'START'):'START / ZIEL'),0,0);c.restore();}
+   if(at&&bt&&ah&&bh){let x=(at.x+bt.x)/2,y=(at.y+bt.y+ah.y+bh.y)/4;c.save();c.translate(x,y);c.rotate(Math.atan2(bt.y-at.y,bt.x-at.x));c.fillStyle='#ffeab4';c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.min(25,Math.max(5,k*.36))+'px system-ui';c.fillText(document.documentElement.lang==='en'?(open?(end===0?'START':end>=g.laps*R.total?'FINISH':'PASS '+(Math.round(end/R.total)+1)):'START / FINISH'):(open?(end===0?'START':end>=g.laps*R.total?'ZIEL':'LAUF '+(Math.round(end/R.total)+1)):'START / ZIEL'),0,0);c.restore();}
   }
  }
  const fade=c.createLinearGradient(0,0,0,H);fade.addColorStop(0,'#fff0a512');fade.addColorStop(.55,'#ffffff00');fade.addColorStop(1,'#20361a14');c.fillStyle=fade;c.fillRect(0,0,W,H);
@@ -1345,12 +1410,14 @@ window.TierScene={create};
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v2':'')+':'+laps);}
- function put(out,offset,s,lane,speed,stride,jump){
+ function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v3':'')+':'+laps);}
+ const firstRescue=Math.round(R.jumpDuration*200)+1,steps=255-firstRescue;
+ const unrescue=code=>code<firstRescue?null:Math.min((code-firstRescue)/steps*R.raftRescueTime,R.raftRescueTime-1e-4);
+ function put(out,offset,s,lane,speed,stride,jump,rescue=null){
   const u=q(s,20,65535),v=q(stride,40,65535);
   out[offset]=u&255;out[offset+1]=u>>>8;
   out[offset+2]=clamp(Math.round(lane*25)+128,0,255);
-  out[offset+3]=q(speed,10,255);out[offset+4]=q(jump,200,255);
+  out[offset+3]=q(speed,10,255);out[offset+4]=rescue==null?q(jump,200,255):firstRescue+q(rescue,steps/R.raftRescueTime,steps);
   out[offset+5]=v&255;out[offset+6]=v>>>8;
  }
  function u16(a,n){return a[n]+a[n+1]*256;}
@@ -1369,7 +1436,7 @@ window.TierScene={create};
   if(!validLaps(laps)||laps!==R.lapCount(laps,id)||!animals.has(animal))return null;
   const data=new Uint8Array((maxSamples+1)*bytes);
   put(data,0,0,0,0,0,0);
-  return {laps,id,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0}};
+  return {laps,id,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0,recoveryTime:null}};
  }
  function shrink(rec){
   for(let i=2;i<rec.count;i+=2)rec.data.copyWithin((i/2)*bytes,i*bytes,(i+1)*bytes);
@@ -1388,6 +1455,7 @@ window.TierScene={create};
  function record(rec,g){
   if(!rec?.valid)return;
   const {time,s,lane,speed,stride,jumpTime}=g,prev=rec.previous;
+  const recoveryTime=rec.id==='rafts'?(g.recoveryTime??null):null;
   if(![time,s,lane,speed,stride,jumpTime].every(finite)||time<prev.time-1e-6||time>maxTime){rec.valid=false;return;}
   if(time<=prev.time+1e-9){
    if(time===0){put(rec.data,0,s,lane,speed,stride,jumpTime);Object.assign(prev,{s,lane,speed,stride,jumpTime});}
@@ -1400,9 +1468,12 @@ window.TierScene={create};
    }
    const at=ms*.001,f=clamp((at-prev.time)/(time-prev.time),0,1);
    put(rec.data,rec.count++*bytes,prev.s+(s-prev.s)*f,prev.lane+(lane-prev.lane)*f,
-    prev.speed+(speed-prev.speed)*f,prev.stride+(stride-prev.stride)*f,jumps(prev.jumpTime,jumpTime,at,prev.time,time));
+    prev.speed+(speed-prev.speed)*f,prev.stride+(stride-prev.stride)*f,jumps(prev.jumpTime,jumpTime,at,prev.time,time),
+    recoveryTime!=null&&prev.recoveryTime!=null?prev.recoveryTime+(recoveryTime-prev.recoveryTime)*f:
+    recoveryTime!=null&&time-at<=recoveryTime+.002?Math.max(0,recoveryTime-(time-at)):
+    prev.recoveryTime!=null&&prev.recoveryTime+at-prev.time<R.raftRescueTime?prev.recoveryTime+at-prev.time:null);
   }
-  Object.assign(prev,{time,s,lane,speed,stride,jumpTime});
+  Object.assign(prev,{time,s,lane,speed,stride,jumpTime,recoveryTime});
  }
  function save(storage,rec,time){
   if(!rec?.valid||!finite(time)||time<=0||Math.abs(rec.previous.time-time)>.001||
@@ -1431,11 +1502,11 @@ window.TierScene={create};
    const data=decode(obj.frames),count=data.length/bytes-1,last=(count-1)*obj.period;
    if(!Number.isInteger(count)||count<1||count>maxSamples||last>obj.time+1||last+obj.period<obj.time-1)return null;
    const finish=Math.round(R.total*laps*20);
-   const river=id==='rafts'?R.featureAt(id):null;
+   const rafts=id==='rafts';
    let s=0;for(let i=0;i<data.length;i+=bytes){
-    const d=u16(data,i);
+    const d=u16(data,i),river=rafts?R.featureAt(id,d/20):null;
     if((i===0&&d>1)||(d<s&&!(river&&d>=Math.floor(river.gate*20)-1&&s<=river.end*20&&s-d<=165))||d>finish+1||Math.abs(data[i+2]-128)>Math.ceil(R.width*25)||
-     data[i+3]>Math.ceil(R.maxSpeed*10)||data[i+4]>Math.ceil(R.jumpDuration*200))return null;
+     data[i+3]>Math.ceil(R.maxSpeed*10)||(data[i+4]>=firstRescue&&!(river&&d>=Math.floor(river.gate*20)-1&&d<=river.end*20&&data[i+3]===0)))return null;
     s=d;
    }
    if(Math.abs(s-finish)>1)return null;
@@ -1450,9 +1521,12 @@ window.TierScene={create};
   const x=(n,m,scale)=>((1-f)*n+f*m)/scale;
   const s=x(u16(data,a),u16(data,b),20),lane=x(data[a+2]-128,data[b+2]-128,25);
   const speed=x(data[a+3],data[b+3],10),stride=x(u16(data,a+5),u16(data,b+5),40);
-  const jumpTime=jumps(data[a+4]/200,data[b+4]/200,time,ta,tb);
+  const u=unrescue(data[a+4]),v=unrescue(data[b+4]);
+  const recoveryTime=u!=null&&v!=null?u+(v-u)*f:u!=null&&u+time-ta<R.raftRescueTime?u+time-ta:
+   v!=null&&tb-time<=v+.015?Math.max(0,v-(tb-time)):null;
+  const jumpTime=recoveryTime!=null?0:jumps(u==null?data[a+4]/200:0,v==null?data[b+4]/200:0,time,ta,tb);
   const air=clamp((R.jumpDuration-jumpTime-.15)/.55,0,1);
-  return {s,lane,speed,height:4*air*(1-air)*1.12,stride,jumpTime,animal:replay.animal};
+  return {s,lane,speed,height:4*air*(1-air)*1.12,stride,jumpTime,recoveryTime,animal:replay.animal};
  }
  return Object.freeze({create,record,save,load,at});
 });
@@ -1462,8 +1536,8 @@ window.TierScene={create};
 'use strict';
 const $=id=>document.getElementById(id),R=window.TierRace,draw=TierScene.create($('scene')),preview=TierScene.create($('animalPreview')),base='https://4m3projects.github.io/rennen-und-springen/',offline=location.protocol==='file:'||document.documentElement.dataset.offline==='true';
 const copy={
-de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.',animal:'Tier',variant:'Spielvariante',trial:'Zeitrennen',cpu:'Gegen Computer',online:'Online-Rennen',onlineBeta:'Online-Rennen (Beta)',onlineInvite:'Online-Einladung',onlineSetup:'Online-Raum für zwei',createRoom:'Raum erstellen',joinRoom:'Rennen beitreten',joinLink:'Einladungslink einfügen',inviteLink:'Einladungslink',copyInvite:'Link kopieren',showQr:'Einladung als QR-Code zeigen',hideQr:'QR-Code ausblenden',qrHelp:'Scanne den Code mit der Kamera des zweiten Geräts.',leaveRoom:'Raum verlassen',onlineWaiting:'Warte, bis dein Mitspieler dem Raum beitritt.',onlineConnecting:'Verbindung zum Mitspieler wird gesucht …',onlineReady:'Verbunden. Der Gastgeber kann starten.',onlineAgain:'Nächstes Rennen starten',onlineWaitNext:'Der Gastgeber startet das nächste Rennen.',onlineConsent:'Ich möchte online spielen und eine Direktverbindung versuchen.',onlineNotice:'Zu zweit versuchen die Geräte zuerst eine Direktverbindung. Dein Mitspieler kann dabei deine technische Netzwerkadresse sehen. Falls das nicht klappt, überträgt Game4M3 die Bewegungen verschlüsselt. Lass beide Spiel-Tabs offen.',onlineStun:'Kostenlose Verbindungshilfe (Cloudflare STUN) nutzen',onlineStunHint:'Nur wenn du das auswählst, erhält Cloudflare technische Verbindungsdaten wie deine IP-Adresse. Cloudflare überträgt keine Rennbewegungen.',onlineDirect:'Direkt verbunden',onlineLive:'Server-Live',onlineRecover:'Verbindung wird gesucht …',onlinePrivacy:'Datenschutzhinweise',onlineUnavailable:'Online-Rennen sind hier nicht verfügbar. Öffne das Spiel über die 4M3-Webseite.',onlineWorking:'Einen Moment …',onlineInvalid:'Das ist kein gültiger Einladungslink für dieses Tierrennen.',onlineFailed:'Die Rennverbindung ist nicht verfügbar oder wurde unterbrochen. Öffnet beide die aktuelle Spielversion und versucht es erneut.',onlineOpenRoom:'Es ist noch ein Raum offen. Du kannst ihn hier verlassen.',onlineLinkReady:'Einladung erkannt. Wähle dein Tier und bestätige den Beitritt.',onlinePending:'Die anderen laufen noch oder das Ergebnis wird übertragen.',onlineRoomGone:'Dieser Raum wurde beendet oder existiert nicht mehr.',onlineError:'Der Spieleserver konnte nicht antworten. Versuche es erneut.',onlineLeft:'Raum verlassen.',bestGhost:'Dein Bestzeit-Geist',ghostMissing:'Für diese Bestzeit gibt es noch keine Aufzeichnung.',firstGhost:'Fahre eine Runde zu Ende, um deinen Geist zu speichern.',savedGhost:'Neue Bestfahrt gespeichert.',ghostDetails:'Der graue Geist zeigt deine beste aufgezeichnete Fahrt und das damalige Tier. Er kann dich nicht blockieren. Gegen Computer zählen Platz und Zielzeit. Tiere können sich berühren und seitlich abdrängen.',record:'Aufzeichnung',place:'Platz',you:'Du',cpuShort:'Computer',racing:'Noch unterwegs',watch:'Zuschauen',following:'Kamera folgt',resultView:'Ergebnis anzeigen',remaining:'bis zum Ziel',raceOver:'Alle im Ziel',fox:'Fuchs',hare:'Hase',dog:'Hund',cat:'Katze',wildcat:'Wildkatze',deer:'Reh',boar:'Wildschwein',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremse',jump:'Springen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Durch Kippen lenken',leftHand:'Linkshänder: Fahrsteuerung links',toTilt:'Kippen',toTouch:'Steuerkreuz',waiting:'Sensor wird geprüft …',fallback:'Kein Sensorzugriff. Steuerkreuz ist an.',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt deinem Tier. Alle Tiere haben dieselbe Geschwindigkeit, Beschleunigung und Sprungweite. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: Zum Lenken leicht kippen. Der einzelne Knopf unten wechselt zwischen Kippen und Steuerkreuz. In den Einstellungen kannst du die Seiten tauschen. Beim Kippen nutzt du Gas und Bremse; mit dem Stick gibst du nach vorn Gas und bremst nach hinten. Links und rechts gehen auch mit den Pfeiltasten im Bild. Beim Loslassen hält dein Tier sein Tempo. Wische auf der freien Strecke nach links oder rechts zum Lenken, nach oben für Gas oder nach unten zum Bremsen. Lass den Finger auf dem Bildschirm, um die Richtung zu halten. Du kannst direkt in die Gegenrichtung wischen, ohne den Finger abzuheben. Die Pfeile zeigen auch die aktive Kipprichtung. Beim Abheben endet die Geste. Tippe kurz in die Streckenmitte, um zu springen. Beim Start geht das Spiel ins Vollbild, wenn der Browser es unterstützt. Auf dem Computer: Pfeile oder WASD, Leertaste zum Springen.',options:'Auf Rundkursen kannst du eine bis fünf Runden wählen. Die Uhr stoppt in der letzten Runde. Der Höhenpfad hat eine eigene Ziellinie.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
-en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Four left turns through the forest. All animals are equally fast.',animal:'Animal',variant:'Race mode',trial:'Time trial',cpu:'Computer opponents',online:'Online race',onlineBeta:'Online race (beta)',onlineInvite:'Online invitation',onlineSetup:'Online room for two',createRoom:'Create room',joinRoom:'Join race',joinLink:'Paste invitation link',inviteLink:'Invitation link',copyInvite:'Copy link',showQr:'Show invitation QR code',hideQr:'Hide QR code',qrHelp:'Scan with the camera of the other device.',leaveRoom:'Leave room',onlineWaiting:'Waiting for the other player to join.',onlineConnecting:'Connecting to your opponent …',onlineReady:'Connected. The host can start.',onlineAgain:'Start next race',onlineWaitNext:'The host starts the next race.',onlineConsent:'I want to play online and try a direct connection.',onlineNotice:'The two devices try a direct connection first. Your opponent may see your technical network address. If that does not work, Game4M3 transmits encrypted race movements. Keep both game tabs open.',onlineStun:'Use free connection help (Cloudflare STUN)',onlineStunHint:'Only if you select this, Cloudflare receives technical connection data such as your IP address. Cloudflare does not relay race movements.',onlineDirect:'Direct connection',onlineLive:'Live via server',onlineRecover:'Reconnecting …',onlinePrivacy:'Privacy notice',onlineUnavailable:'Online races are not available here. Open the game on the 4M3 website.',onlineWorking:'One moment …',onlineInvalid:'This is not a valid invitation for this race.',onlineFailed:'The race connection is unavailable or interrupted. Open the latest game version on both devices and try again.',onlineOpenRoom:'A room is still open. You can leave it here.',onlineLinkReady:'Invitation recognized. Choose an animal and confirm to join.',onlinePending:'Another player is still racing or confirming the result.',onlineRoomGone:'This room has ended or no longer exists.',onlineError:'The game server did not respond. Please try again.',onlineLeft:'Left the room.',bestGhost:'Your best-run ghost',ghostMissing:'There is no recording for this best time yet.',firstGhost:'Finish a race to record your ghost.',savedGhost:'New best run saved.',ghostDetails:'The gray ghost replays your best recorded run using the animal you chose then. It cannot block you. Against the computer, place and finish time count. Animals can touch and nudge each other sideways.',record:'Replay',place:'Place',you:'You',cpuShort:'CPU',racing:'Still racing',watch:'Watch',following:'Camera follows',resultView:'Show results',remaining:'to the finish',raceOver:'Everyone has finished',fox:'Fox',hare:'Hare',dog:'Dog',cat:'Cat',wildcat:'Wildcat',deer:'Roe deer',boar:'Wild boar',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',jump:'Jump',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Steer by tilting',leftHand:'Left-handed: race controls on the left',toTilt:'Tilt',toTouch:'Touch',waiting:'Checking sensor …',fallback:'No motion data. Touch steering is on.',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows your animal. They all have the same speed, acceleration and jump distance. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: tilt to steer. Use the separate button at the bottom to switch between Touch and Tilt. You can mirror the layout in Settings. In Tilt mode use the pedals. With Touch, push the stick forward to accelerate or back to brake; steer with the stick or arrows. Let go to keep your speed. Swipe left or right on the open track to steer, up to accelerate or down to brake. Hold your finger on the screen to keep that input active or reverse the swipe without lifting. Arrows also show the current tilt direction. Lift to release. Tap the center of the track to jump. The race starts in fullscreen when the browser supports it. Desktop: arrows or WASD and Space to jump.',options:'On circuits, choose one to five laps. Your time stops on your final crossing. Ridge Run has its own finish line.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
+de:{eyebrow:'4M3 · RENNEN UND SPRINGEN',name:'Tierrennen',crumb:'Rennen und Springen',intro:'Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.',animal:'Tier',variant:'Spielvariante',trial:'Zeitrennen',cpu:'Gegen Computer',online:'Online-Rennen',onlineBeta:'Online-Rennen (Beta)',onlineInvite:'Online-Einladung',onlineSetup:'Online-Raum für zwei',createRoom:'Raum erstellen',joinRoom:'Rennen beitreten',joinLink:'Einladungslink einfügen',inviteLink:'Einladungslink',copyInvite:'Link kopieren',showQr:'Einladung als QR-Code zeigen',hideQr:'QR-Code ausblenden',qrHelp:'Scanne den Code mit der Kamera des zweiten Geräts.',leaveRoom:'Raum verlassen',onlineWaiting:'Warte, bis dein Mitspieler dem Raum beitritt.',onlineConnecting:'Verbindung zum Mitspieler wird gesucht …',onlineReady:'Verbunden. Der Gastgeber kann starten.',onlineAgain:'Nächstes Rennen starten',onlineWaitNext:'Der Gastgeber startet das nächste Rennen.',onlineConsent:'Ich möchte online spielen und eine Direktverbindung versuchen.',onlineNotice:'Zu zweit versuchen die Geräte zuerst eine Direktverbindung. Dein Mitspieler kann dabei deine technische Netzwerkadresse sehen. Falls das nicht klappt, überträgt Game4M3 die Bewegungen verschlüsselt. Lass beide Spiel-Tabs offen.',onlineStun:'Kostenlose Verbindungshilfe (Cloudflare STUN) nutzen',onlineStunHint:'Nur wenn du das auswählst, erhält Cloudflare technische Verbindungsdaten wie deine IP-Adresse. Cloudflare überträgt keine Rennbewegungen.',onlineDirect:'Direkt verbunden',onlineLive:'Server-Live',onlineRecover:'Verbindung wird gesucht …',onlinePrivacy:'Datenschutzhinweise',onlineUnavailable:'Online-Rennen sind hier nicht verfügbar. Öffne das Spiel über die 4M3-Webseite.',onlineWorking:'Einen Moment …',onlineInvalid:'Das ist kein gültiger Einladungslink für dieses Tierrennen.',onlineFailed:'Die Rennverbindung ist nicht verfügbar oder wurde unterbrochen. Öffnet beide die aktuelle Spielversion und versucht es erneut.',onlineOpenRoom:'Es ist noch ein Raum offen. Du kannst ihn hier verlassen.',onlineLinkReady:'Einladung erkannt. Wähle dein Tier und bestätige den Beitritt.',onlinePending:'Die anderen laufen noch oder das Ergebnis wird übertragen.',onlineRoomGone:'Dieser Raum wurde beendet oder existiert nicht mehr.',onlineError:'Der Spieleserver konnte nicht antworten. Versuche es erneut.',onlineLeft:'Raum verlassen.',bestGhost:'Dein Bestzeit-Geist',ghostMissing:'Für diese Bestzeit gibt es noch keine Aufzeichnung.',firstGhost:'Fahre eine Runde zu Ende, um deinen Geist zu speichern.',savedGhost:'Neue Bestfahrt gespeichert.',ghostDetails:'Der graue Geist zeigt deine beste aufgezeichnete Fahrt und das damalige Tier. Er kann dich nicht blockieren. Gegen Computer zählen Platz und Zielzeit. Tiere können sich berühren und seitlich abdrängen.',record:'Aufzeichnung',place:'Platz',you:'Du',cpuShort:'Computer',racing:'Noch unterwegs',watch:'Zuschauen',following:'Kamera folgt',resultView:'Ergebnis anzeigen',remaining:'bis zum Ziel',raceOver:'Alle im Ziel',fox:'Fuchs',hare:'Hase',dog:'Hund',cat:'Katze',wildcat:'Wildkatze',deer:'Reh',boar:'Wildschwein',laps:'Runden',start:'Start',leave:'Beenden',gas:'Gas',brake:'Bremse',jump:'Springen',finish:'Im Ziel!',again:'Nochmal',menu:'Zur Auswahl',pause:'Pause',resume:'Weiterlaufen',settings:'Einstellungen',help:'Hilfe',download:'Download',full:'Vollbild',exitFull:'Vollbild beenden',share:'Teilen',close:'Schließen',lang:'Sprache',stick:'Joystick',left:'Links',right:'Rechts',lap:'Runde',speed:'Tempo',go:'Los!',tilt:'Durch Kippen lenken',leftHand:'Linkshänder: Fahrsteuerung links',toTilt:'Kippen',toTouch:'Steuerkreuz',waiting:'Sensor wird geprüft …',fallback:'Kein Sensorzugriff. Steuerkreuz ist an.',cal:'Geradeaus neu einstellen',ready:'Halte das Handy so, wie du geradeaus laufen willst.',sensor:'Keine Sensordaten. Du kannst weiterhin mit den Pfeilen und dem Joystick lenken.',denied:'Der Bewegungssensor ist nicht verfügbar oder wurde nicht freigegeben.',how:'Die Kamera folgt deinem Tier. Alle Tiere haben dieselbe Geschwindigkeit, Beschleunigung und Sprungweite. Die Strecke führt von selbst durch die Kurven; du wählst die Spur. Außen ist der Weg länger. Sterne sind freiwillig und ändern deine Zeit nicht.',input:'Handy: Zum Lenken leicht kippen. Der einzelne Knopf unten wechselt zwischen Kippen und Steuerkreuz. In den Einstellungen kannst du die Seiten tauschen. Beim Kippen nutzt du Gas und Bremse; mit dem Stick gibst du nach vorn Gas und bremst nach hinten. Links und rechts gehen auch mit den Pfeiltasten im Bild. Beim Loslassen hält dein Tier sein Tempo. Wische auf der freien Strecke nach links oder rechts zum Lenken, nach oben für Gas oder nach unten zum Bremsen. Lass den Finger auf dem Bildschirm, um die Richtung zu halten. Du kannst direkt in die Gegenrichtung wischen, ohne den Finger abzuheben. Die Pfeile zeigen auch die aktive Kipprichtung. Beim Abheben endet die Geste. Tippe kurz in die Streckenmitte, um zu springen. Beim Start geht das Spiel ins Vollbild, wenn der Browser es unterstützt. Auf dem Computer: Pfeile oder WASD, Leertaste zum Springen.',options:'Wähle auf jeder Strecke ein bis fünf Runden oder Durchläufe. Bei getrenntem Start und Ziel führt jeder Zwischenbogen direkt in den nächsten Durchlauf. Die Uhr stoppt erst am Ende.',dl:'Die HTML-Datei kannst du herunterladen und ohne Internet im Browser öffnen.',dlNow:'Jetzt downloaden',shareHelp:'Kopiere den Link zur Waldrunde.',copied:'Link kopiert',quit:'Diesen Lauf beenden?',cancel:'Zurück',time:'Zeit',best:'Bestzeit',one:'Runde',many:'Runden',starWord:'Sterne'},
+en:{eyebrow:'4M3 · RUN AND JUMP',name:'Animal Race',crumb:'Run and Jump',intro:'Four left turns through the forest. All animals are equally fast.',animal:'Animal',variant:'Race mode',trial:'Time trial',cpu:'Computer opponents',online:'Online race',onlineBeta:'Online race (beta)',onlineInvite:'Online invitation',onlineSetup:'Online room for two',createRoom:'Create room',joinRoom:'Join race',joinLink:'Paste invitation link',inviteLink:'Invitation link',copyInvite:'Copy link',showQr:'Show invitation QR code',hideQr:'Hide QR code',qrHelp:'Scan with the camera of the other device.',leaveRoom:'Leave room',onlineWaiting:'Waiting for the other player to join.',onlineConnecting:'Connecting to your opponent …',onlineReady:'Connected. The host can start.',onlineAgain:'Start next race',onlineWaitNext:'The host starts the next race.',onlineConsent:'I want to play online and try a direct connection.',onlineNotice:'The two devices try a direct connection first. Your opponent may see your technical network address. If that does not work, Game4M3 transmits encrypted race movements. Keep both game tabs open.',onlineStun:'Use free connection help (Cloudflare STUN)',onlineStunHint:'Only if you select this, Cloudflare receives technical connection data such as your IP address. Cloudflare does not relay race movements.',onlineDirect:'Direct connection',onlineLive:'Live via server',onlineRecover:'Reconnecting …',onlinePrivacy:'Privacy notice',onlineUnavailable:'Online races are not available here. Open the game on the 4M3 website.',onlineWorking:'One moment …',onlineInvalid:'This is not a valid invitation for this race.',onlineFailed:'The race connection is unavailable or interrupted. Open the latest game version on both devices and try again.',onlineOpenRoom:'A room is still open. You can leave it here.',onlineLinkReady:'Invitation recognized. Choose an animal and confirm to join.',onlinePending:'Another player is still racing or confirming the result.',onlineRoomGone:'This room has ended or no longer exists.',onlineError:'The game server did not respond. Please try again.',onlineLeft:'Left the room.',bestGhost:'Your best-run ghost',ghostMissing:'There is no recording for this best time yet.',firstGhost:'Finish a race to record your ghost.',savedGhost:'New best run saved.',ghostDetails:'The gray ghost replays your best recorded run using the animal you chose then. It cannot block you. Against the computer, place and finish time count. Animals can touch and nudge each other sideways.',record:'Replay',place:'Place',you:'You',cpuShort:'CPU',racing:'Still racing',watch:'Watch',following:'Camera follows',resultView:'Show results',remaining:'to the finish',raceOver:'Everyone has finished',fox:'Fox',hare:'Hare',dog:'Dog',cat:'Cat',wildcat:'Wildcat',deer:'Roe deer',boar:'Wild boar',laps:'Laps',start:'Start',leave:'Quit',gas:'Speed up',brake:'Brake',jump:'Jump',finish:'Finished!',again:'Race again',menu:'Race setup',pause:'Pause',resume:'Resume',settings:'Settings',help:'Help',download:'Download',full:'Fullscreen',exitFull:'Exit fullscreen',share:'Share',close:'Close',lang:'Language',stick:'Joystick',left:'Left',right:'Right',lap:'Lap',speed:'Speed',go:'Go!',tilt:'Steer by tilting',leftHand:'Left-handed: race controls on the left',toTilt:'Tilt',toTouch:'Touch',waiting:'Checking sensor …',fallback:'No motion data. Touch steering is on.',cal:'Recalibrate straight ahead',ready:'Hold your phone where you want straight ahead to be.',sensor:'No sensor readings. You can still steer with the arrows and joystick.',denied:'Motion sensors are unavailable or permission was not granted.',how:'The camera follows your animal. They all have the same speed, acceleration and jump distance. The track guides you through the corners; you control your lane. The outside line is longer. Stars are optional and do not change your time.',input:'Phone: tilt to steer. Use the separate button at the bottom to switch between Touch and Tilt. You can mirror the layout in Settings. In Tilt mode use the pedals. With Touch, push the stick forward to accelerate or back to brake; steer with the stick or arrows. Let go to keep your speed. Swipe left or right on the open track to steer, up to accelerate or down to brake. Hold your finger on the screen to keep that input active or reverse the swipe without lifting. Arrows also show the current tilt direction. Lift to release. Tap the center of the track to jump. The race starts in fullscreen when the browser supports it. Desktop: arrows or WASD and Space to jump.',options:'Choose one to five laps or passes on every course. On point-to-point courses the checkpoint leads straight into the next pass. The clock stops at the final finish.',dl:'Download the HTML file and open it in a browser to play without internet.',dlNow:'Download now',shareHelp:'Copy the link to the forest oval.',copied:'Link copied',quit:'End this race?',cancel:'Back',time:'Time',best:'Best',one:'lap',many:'laps',starWord:'Stars'}
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:tierrennen:'+k))??f;}catch{return f;}};
 const save=(k,v)=>{try{localStorage.setItem('rennen4m3:tierrennen:'+k,JSON.stringify(v));}catch{}};
@@ -1483,17 +1557,17 @@ animalPick.addEventListener('change',()=>{
 });
 const courseCopy={
  de:{
-  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',
+  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',
   oval:['Waldoval','Vier Linkskurven, keine Hindernisse.'],
   logs:['Baumstammpfad','Spring über die Stämme oder lauf seitlich vorbei.'],
   pond:['Seeufer','Weiche dem Wasser auf dem trockenen Teil des Weges aus.'],
   ditch:['Grabenrunde','Spring mit Anlauf über Gräben, die den ganzen Weg kreuzen.'],
   ridge:['Höhenpfad','Kurven nach links und rechts, bekannte Hindernisse und ein eigenes Ziel.'],
   ferry:['Floßfähre','Warte am Ufer, spring auf das Floß und lass dich hinüberbringen.'],
-  rafts:['Floßsprünge','Spring von jeder Stelle aus. Ziele auf das nächste Floß, sonst landest du im Wasser.'],
+  rafts:['Floßsprünge','Spring von jeder Stelle aus. Verfehlst du das Floß, paddelt dein Tier zur letzten sicheren Stelle zurück.'],
   eagle:['Adlerrampe','Lauf die Rampe hoch und spring. Der Adler trägt dich sicher hinüber.'],
   ferryJump:'Floß am Ufer: Jetzt springen!',ferryWait:'Am Ufer aufs Floß warten',ferryRide:'Das Floß bringt dich hinüber',
-  raftJump:'Das nächste Floß ist nah: Spring!',raftWait:'Warte, bis das Floß vor dir ist',raftSplash:'Platsch! Zurück zur letzten sicheren Stelle.',raftAir:'Sprung zum nächsten Floß',raftShore:'Spring ans andere Ufer!',
+  raftJump:'Das nächste Floß ist nah: Spring!',raftWait:'Warte, bis das Floß vor dir ist',raftSplash:'Platsch! Dein Tier dreht um.',raftSwim:'Dein Tier paddelt zurück.',raftClimb:'Dein Tier klettert wieder hoch.',raftTurn:'Gleich kannst du erneut springen.',raftAir:'Sprung zum nächsten Floß',raftShore:'Spring ans andere Ufer!',
   eagleJump:'Rampe hochlaufen und oben springen!',eagleCarry:'Der Adler trägt dich hinüber',
   squirrels:['Eichhörnchenwald','Lauf nah an Eichhörnchen vorbei. Sie springen auf deinen Rücken, werfen Nüsse auf vorauslaufende Gegner und hüpfen wieder ab.'],
   squirrelNear:'Lauf dicht am Eichhörnchen vorbei!',squirrelRide:'Eichhörnchen reitet mit!',squirrelOff:'Das Eichhörnchen hüpft ab',squirrelToss:'Nuss unterwegs!',nutAua:'Aua!',nutStop:'Lass das!',
@@ -1503,17 +1577,17 @@ const courseCopy={
   courseHelp:'Sobald du ins Ziel kommst, schaltest du die nächste Strecke frei. Baumstämme und Wasser bremsen dich, aber dein Tier läuft weiter. Bestzeiten und Geister bleiben pro Strecke und Rundenzahl getrennt.'
  },
  en:{
-  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',
+  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',
   oval:['Forest Oval','Four left turns, no obstacles.'],
   logs:['Timber Trail','Jump over logs or run around them.'],
   pond:['Lakeside','Stay on the dry side of the trail to avoid the water.'],
   ditch:['Ditch Circuit','Build up speed and jump the ditches that cross the whole trail.'],
   ridge:['Ridge Run','Left and right turns, familiar obstacles, and a separate finish.'],
   ferry:['Raft Ferry','Wait at the bank, jump onto the raft and ride to the other side.'],
-  rafts:['Raft Hops','Jump from anywhere. Aim for the next raft or you will land in the water.'],
+  rafts:['Raft Hops','Jump from anywhere on the raft. If you miss, your animal paddles back to the last safe spot.'],
   eagle:['Eagle Ramp','Run up the ramp and jump. The eagle carries you safely across.'],
   ferryJump:'Raft at the bank: jump now!',ferryWait:'Wait for the raft at the bank',ferryRide:'The raft takes you across',
-  raftJump:'The next raft is close: jump!',raftWait:'Wait until the next raft is in front',raftSplash:'Splash! Back to the last safe spot.',raftAir:'Jumping to the next raft',raftShore:'Jump to the far bank!',
+  raftJump:'The next raft is close: jump!',raftWait:'Wait until the next raft is in front',raftSplash:'Splash! Your animal turns around.',raftSwim:'Your animal paddles back.',raftClimb:'Your animal climbs back up.',raftTurn:'Get ready to jump again.',raftAir:'Jumping to the next raft',raftShore:'Jump to the far bank!',
   eagleJump:'Run up the ramp and jump at the top!',eagleCarry:'The eagle carries you across',
   squirrels:['Squirrel Woods','Run close to a squirrel. It rides on your back, tosses nuts at racers ahead, then hops back off.'],
   squirrelNear:'Run close to the squirrel!',squirrelRide:'A squirrel is riding along!',squirrelOff:'The squirrel hops off',squirrelToss:'Nut incoming!',nutAua:'Ouch!',nutStop:'Cut it out!',
@@ -1531,7 +1605,7 @@ let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlock
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
 let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=null;
-const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v2':'')+':'+laps;
+const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v3':'')+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}
@@ -1588,7 +1662,7 @@ function setupInfo(){
  coursePick.value=chosen;
  const c=R.course(chosen),next=R.courses[unlocked];
  $('courseHint').textContent=t(c.id)[1]+(next?' '+t('finishPrevious')+' „'+titleOf(R.courses[unlocked-1].id)+'“ → '+titleOf(next.id)+'.':'');
- const laps=R.lapCount(chosenLaps,chosen);countPick.value=String(laps);countPick.disabled=!!c.open;
+ const laps=R.lapCount(chosenLaps,chosen);countPick.value=String(laps);$('lapCountLabel').textContent=t(c.open?'passes':'laps');
  const record=G?.load(storage(),laps,undefined,chosen),best=read(bestKey(chosen,laps),Infinity);
  const note=$('bestInfo');note.hidden=variant.value!=='trial';
  if(!note.hidden)note.textContent=(Number.isFinite(best)?t('best')+': '+time(best)+' · ':'')+
@@ -1620,10 +1694,11 @@ function start(){
 function status(){
  const l=Math.min(g.laps,1+Math.floor(g.s/R.total));
  const open=R.course(g.course).open,p=R.raceProgress(g).percent;
- $('lap').dataset.short=open?p+' %':l+'/'+g.laps;$('lap').textContent=open?p+' %':t('lap')+' '+l+'/'+g.laps;
+ $('lap').dataset.short=open&&g.laps===1?p+' %':l+'/'+g.laps;
+ $('lap').textContent=open?(g.laps===1?p+' %':l+'/'+g.laps+' · '+p+' %'):t('lap')+' '+l+'/'+g.laps;
  const hint=$('obstacleHint'),near=phase==='run'&&R.upcoming(g,0,19).find(h=>h.at>=g.s-.3&&!g.strikes?.has(h.key));
  const special=phase==='run'&&R.featureHint(g),squirrel=phase==='run'&&R.squirrelHint(g);
- const msg=phase==='run'&&g.impact>0?t(g.hit==='nut'?(g.impact>R.nutImpact-.65?'nutAua':'nutStop'):g.hit==='log'?'hitLog':special==='raftSplash'?'raftSplash':'hitWater'):
+ const msg=phase==='run'&&g.impact>0?t(g.hit==='nut'?(g.impact>R.nutImpact-.65?'nutAua':'nutStop'):g.hit==='log'?'hitLog':special.startsWith('raft')&&g.recoveryTime!=null?special:'hitWater'):
   special?t(special):near?t(near.kind==='log'?'warningLog':near.kind==='pond'?'warningPond':'warningDitch'):squirrel?t(squirrel):'';
  if(hint.textContent!==msg)hint.textContent=msg;hint.hidden=!msg;hint.dataset.hit=String(g.impact>0);
  $('timer').textContent=time(g.time);$('stars').textContent='★ '+g.stars;$('stars').hidden=raceMode!=='trial';
@@ -1666,7 +1741,7 @@ function watchRacer(index){
 }
 function updateStandings(){
  const order=$('standings');order.hidden=raceMode==='trial';
- let msg=titleOf(g.course)+' · '+t('time')+': '+time(g.time)+' · '+(R.course(g.course).open?t('pointToPoint'):g.laps+' '+t(g.laps===1?'one':'many'));
+ let msg=titleOf(g.course)+' · '+t('time')+': '+time(g.time)+' · '+(R.course(g.course).open?(g.laps===1?t('pointToPoint'):g.laps+' '+t('passes')):g.laps+' '+t(g.laps===1?'one':'many'));
  if(raceMode==='trial')msg+=' · '+t('starWord')+': '+g.stars+' / '+(g.laps*R.stars.length)+' · '+t('best')+': '+time(read(bestKey(g.course,g.laps),g.time))+(savedGhost?' · '+t('savedGhost'):'');
  else{
   const entries=R.ordered(pack),key=entries.join(',');
@@ -1851,7 +1926,7 @@ $('nextCourse').onclick=()=>{
  if(!unlockedNow||phase!=='done'||raceMode==='online')return;
  chosen=unlockedNow;save('course',chosen);phaseTo('setup');setupInfo();start();
 };
-countPick.onchange=()=>{if(!R.course(chosen).open){chosenLaps=R.lapCount(countPick.value,chosen);save('laps',chosenLaps);}setupInfo();};variant.onchange=()=>{save('mode',variant.value);setupInfo();};
+countPick.onchange=()=>{chosenLaps=R.lapCount(countPick.value,chosen);save('laps',chosenLaps);setupInfo();};variant.onchange=()=>{save('mode',variant.value);setupInfo();};
 let requestingFull=false,lastFullRequest=-Infinity;
 function fullUI(){
  const active=!!document.fullscreenElement;

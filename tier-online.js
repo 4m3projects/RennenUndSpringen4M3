@@ -3,16 +3,20 @@
    a reliable path. The shared Game4M3Relay and Game4M3Invite stay unchanged. */
 ;((root)=>{
 'use strict';
+const RaceRules=root.TierRace??require('./tier-rules.js');
 const animals=new Set(['fox','hare','dog','cat','wildcat','deer','boar']);
 const animal=v=>animals.has(v)?v:'fox';
 const rules=v=>{
- if(Array.isArray(v)&&v.length===3&&v[0]===2&&v[1]===1&&v[2]==='rafts')return [2,1,'rafts'];
+ if(Array.isArray(v)&&v.length===3&&v[0]===3&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5){
+  const c=RaceRules.course(v[2]);
+  return c?.id===v[2]&&c.open&&(c.id==='rafts'||v[1]>1)?[3,v[1],c.id]:null;
+ }
  if(!Array.isArray(v)||v[0]!==1||!Number.isInteger(v[1])||v[1]<1||v[1]>5)return null;
  if(v.length===2)return [1,v[1]];
- const c=root.TierRace?.course(v[2]);
+ const c=RaceRules.course(v[2]);
  return v.length===3&&c&&c.id===v[2]&&!['oval','rafts'].includes(c.id)&&(!c.open||v[1]===1)?[1,v[1],c.id]:null;
 };
-const roomRules=(laps,id)=>id==='rafts'?[2,1,id]:id&&id!=='oval'?[1,laps,id]:[1,laps];
+const roomRules=(laps,id)=>id==='rafts'||laps>1&&RaceRules.course(id).open?[3,laps,id]:id&&id!=='oval'?[1,laps,id]:[1,laps];
 const onCourse=(a,n,id)=>id==='oval'?a.length===n:a.length===n+1&&a[n]===id;
 const withCourse=(a,id)=>id==='oval'?a:[...a,id];
 const codec=()=>root.Game4M3Invite?.create({prefix:'tier-online',rules});
@@ -157,12 +161,19 @@ const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch','nut'], C
 // The new course has no legacy rooms. Pack its visual timers in one optional
 // integer (10 ms units), without changing existing tracks or the relay API.
 const RIDE_RADIX=64,RIDE_OFF=480,RIDE_MAX=542,NUT_MAX=52;
+// 10 ms rescue elapsed, plus one so zero means no marker. One extra number
+// only on Raft Hops; the host still owns position and the return trajectory.
+const RESCUE_MAX=Math.round(RaceRules.raftRescueTime*100)+1;
 function encodePack(states,withCue=false){
  return states.map(g=>{
   const a=[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true];
   if((withCue||g.course==='squirrels'||g.course==='rafts')&&!g.done){
    const kind=CUE_KINDS.indexOf(g.hit),ms=Math.round(g.impact*1000);
    if(kind>=0&&Number.isInteger(ms)&&ms>0&&ms<=CUE_LIMIT[kind])a.push(kind*CUE_STEP+ms);
+  }
+  if(g.course==='rafts'&&!g.done&&Number.isFinite(g.recoveryTime)){
+   if(a.length===9)a.push(0);
+   a.push(clamp(Math.round(g.recoveryTime*100)+1,1,RESCUE_MAX));
   }
   if(g.course==='squirrels'&&!g.done){
    const ride=g.squirrelOff>0?RIDE_OFF+clamp(Math.round(g.squirrelOff*100),1,62):clamp(Math.round((g.squirrelRide||0)*100),0,RIDE_OFF);
@@ -177,9 +188,9 @@ function decodePack(raw,r,current){
  const limits=[[-12,r.total*5+.02],[-r.width-.1,r.width+.1],[0,r.maxSpeed+.02],[0,3600],[0,1000],[0,24000],[0,2],[0,r.jumpDuration+.001]];
  const out=[];
  for(const [index,a] of raw.entries()){
-  const hasSquirrels=current[index]?.course==='squirrels';
-  if(!Array.isArray(a)||!(hasSquirrels?[9,10,11]:[9,10]).includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
-  let impact=0,hit=null,squirrelRide=0,squirrelOff=0,nutTime=0;
+  const hasSquirrels=current[index]?.course==='squirrels',hasRafts=current[index]?.course==='rafts';
+  if(!Array.isArray(a)||!(hasSquirrels||hasRafts?[9,10,11]:[9,10]).includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
+  let impact=0,hit=null,squirrelRide=0,squirrelOff=0,nutTime=0,recoveryTime=null;
   if(a.length>9){
    if(a[8]||!Number.isSafeInteger(a[9])||a[9]<(a.length===11?0:1))return null;
    if(a[9]){
@@ -188,7 +199,12 @@ function decodePack(raw,r,current){
     hit=CUE_KINDS[kind];impact=ms/1000;
    }
   }
-  if(a.length===11){
+  if(hasRafts&&a.length===11){
+   if(!Number.isSafeInteger(a[10])||a[10]<1||a[10]>RESCUE_MAX)return null;
+   recoveryTime=Math.min((a[10]-1)/100,r.raftRescueTime-1e-4);
+   const h=r.featureAt('rafts',a[0]);
+   if(a[0]<h.gate-.01||a[0]>h.end||a[2]>.01||a[6]>.01||a[7]>.01||(hit&&hit!=='pond'))return null;
+  }else if(a.length===11){
    if(!Number.isSafeInteger(a[10])||a[10]<=0)return null;
    const ride=Math.floor(a[10]/RIDE_RADIX),nut=a[10]%RIDE_RADIX;
    if(ride>RIDE_MAX||nut>NUT_MAX)return null;
@@ -196,14 +212,14 @@ function decodePack(raw,r,current){
    nutTime=nut/100;
   }
   out.push({...Object.fromEntries(STATE_FIELDS.map((k,i)=>[k,a[i]])),done:a[8],impact,hit,
-   ...(hasSquirrels?{squirrelRide,squirrelOff,nutTime,nutTarget:nutTime>0?1-index:-1}:{})});
+   ...(hasRafts?{recoveryTime}:{}),...(hasSquirrels?{squirrelRide,squirrelOff,nutTime,nutTarget:nutTime>0?1-index:-1}:{})});
  }
  if(out.some((p,i)=>p.time<current[i].time-.10||p.s>current[i].laps*r.total+.02))return null;
  return out;
 }
 function create(options={}){
  const {onState=()=>{},onStart=()=>{},onFinish=()=>{},onClosed=()=>{},onError=()=>{},
-  clock=nowDefault,race=root.TierRace,rtc=config=>new RTCPeerConnection(config),
+  clock=nowDefault,race=RaceRules,rtc=config=>new RTCPeerConnection(config),
   transportFactory=createTransport,background=()=>root.document?.hidden===true,
   liveFactory=root.Game4M3Live?.create,liveFetch=undefined,
   auto=true,relay=root.Game4M3Relay?.createClient({storageKey:'4m3-game4m3-tierrennen-preview-v1'})}=options;
@@ -454,10 +470,17 @@ function create(options={}){
    }
    if(race.course?.(room.course).feature&&!g.done){
     value.time=a.time+(g.time-a.time)*mix;
-    const h=race.featureAt?.(room.course);
+    const h=race.featureAt?.(room.course,g.s);
     // Both samples are standing on the same board. Evaluate its position at
     // the same smoothed clock the canvas uses instead of lagging behind it.
-    if(h&&h.kind!=='eagle'&&!a.jumpTime&&!g.jumpTime&&!a.speed&&!g.speed&&!race.raftWet?.(h,a)&&!race.raftWet?.(h,g)){
+    if(h?.kind==='rafts'){
+     const x=a.recoveryTime,y=g.recoveryTime;
+     const max=race.raftRescueTime-1e-4;
+     if(x!=null&&y!=null)value.recoveryTime=x+(y-x)*mix;
+     else if(y!=null)value.recoveryTime=Math.max(0,y-(g.time-value.time));
+     else if(x!=null&&mix<1)value.recoveryTime=Math.min(max,x+(value.time-a.time));
+    }
+    if(h&&h.kind!=='eagle'&&a.recoveryTime==null&&g.recoveryTime==null&&!a.jumpTime&&!g.jumpTime&&!a.speed&&!g.speed&&!race.raftWet?.(h,a)&&!race.raftWet?.(h,g)){
      const first=race.platformAt?.(h,a.s,a.lane,a.time),last=race.platformAt?.(h,g.s,g.lane,g.time);
      if(first&&last&&first.index===last.index){
       const deck=h.kind==='ferry'?race.ferryPose(h,value.time):race.raftPose(h,value.time,last.index);

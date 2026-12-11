@@ -32,14 +32,19 @@ Im heruntergeladenen Spiel bleibt der Online-Modus deaktiviert.
   `TIER_ACTUAL_RELAY=1` verwendet den öffentlichen Spieleserver zum Test mit
   flüchtigem, anonymen Spielraum; nur bewusst ausführen.
 
-## Strecken ab Version 17
+## Strecken und Durchläufe
 
-Die ersten vier Strecken sind Rundkurse, der Höhenpfad führt einmal vom Start
-zum eigenen Ziel. Die Host-Auswahl bestimmt Strecke und Rundenzahl für den
+Die ersten vier Strecken sind Rundkurse. Alle anderen führen mit einem bis
+fünf nahtlos verbundenen Durchläufen vom Start zum eigenen Ziel. Die Host-Auswahl bestimmt Strecke und Rundenzahl für den
 Raum, auch beim Wiederholen. Gäste brauchen die Strecke nicht freigeschaltet
 zu haben. Das Waldoval verwendet weiterhin die alten Regeln `[1, Runden]`;
 neue Strecken ergänzen eine stabile Strecken-ID. Die Angabe wird beim Start
-zwischen den beiden Geräten abgeglichen. Der Servertransport bleibt gleich.
+zwischen den beiden Geräten abgeglichen. Für Floßsprünge und mehrere
+Durchläufe auf Punkt-zu-Punkt-Strecken gibt es ab Version 23 Regeln
+`[3, Durchläufe, Strecke]`. Alte Floßsprung-Räume behalten ihre bisherige
+Fassung; für die neue Variante beide Geräte neu laden und neu einladen.
+Der Servertransport bleibt gleich. Der Floß-Rettungszustand wird als ein
+zusätzlicher Zeitwert übertragen; Rennzeit und Deckbewegung laufen weiter.
 
 ### Hindernishinweise auf beiden Geräten
 
