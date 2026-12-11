@@ -256,6 +256,44 @@ async function wait(pred,label,ms=35000){
   assert.ok(status.x+status.width<=stick.x,'race status clears joystick');
   assert.equal(await g.locator('#race-compare > span').count(),3);
  }
+ if(process.env.HAMSTER_TEST_SMALL_HUD==='1'){
+  await g.locator('#views [data-view="3d"]').tap();
+  for(const [width,height] of [[250,410],[280,420],[320,480],[390,635]]){
+   await g.setViewportSize({width,height});
+   await g.waitForFunction(()=>!document.getElementById('duel-spectator').hidden);
+   const layout=await g.evaluate(()=>{
+    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height};};
+    const byId=id=>rect(document.getElementById(id));
+    const actions=[...document.querySelectorAll('.race-tools>.icon:not([hidden]),#compact-view,#views button')].map(rect).filter(r=>r.w>0);
+    return {scene:byId('scene'),stick:byId('thumbstick'),timing:byId('clock'),network:byId('online-race-status'),camera:byId('camera-pad'),
+     reset:byId('camera-reset'),rank:byId('race-compare'),opponents:byId('duel-spectator'),runners:byId('runners'),actions,scroll:document.documentElement.scrollWidth};
+   });
+   const {scene,stick,timing,network,camera,reset,rank,opponents,runners,actions,scroll}=layout;
+   const overlap=(a,b)=>a.x<b.right-.25&&a.right>b.x+.25&&a.y<b.bottom-.25&&a.bottom>b.y+.25;
+   assert.ok(scene.h>=126&&scroll<=width,'clear scene '+JSON.stringify(layout));
+   assert.ok(actions.every(a=>a.h>=44&&a.w>=44&&a.x>=0&&a.right<=width&&!overlap(a,timing)&&!overlap(a,network)),'clock and connection never under icon '+width);
+   assert.ok([stick,camera,reset].every(a=>a.h>=44&&a.w>=44&&a.y>=scene.bottom-.5&&a.right<=width),'controls below scene '+JSON.stringify(layout));
+   assert.ok(opponents.h>=40&&runners.bottom<=height,'opponent and status fit '+width);
+   assert.ok(![stick,camera,reset].some(a=>overlap(a,rank)),'ranking does not cover controls '+width);
+   const d=await g.context().newCDPSession(g);
+   const touch=(type,points)=>d.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+   await touch('touchStart',[{x:Math.floor(stick.right-9),y:Math.round((stick.y+stick.bottom)/2),id:1}]);
+   assert.equal(await g.locator('#thumbstick').getAttribute('data-direction'),'right');
+   await touch('touchEnd',[]);await d.detach();
+   if(process.env.HAMSTER_SMALL_SHOT&&width===250)await g.screenshot({path:process.env.HAMSTER_SMALL_SHOT});
+  }
+  await g.setViewportSize({width:250,height:410});
+  const toggle=g.locator('#compact-replay'), replay=g.locator('#replay-scene');
+  assert.equal(await replay.isVisible(),false);
+  await toggle.tap();assert.ok(await replay.isVisible());
+  await toggle.tap();assert.equal(await replay.isVisible(),false);
+  await g.locator('#compact-view').selectOption('top');
+  assert.equal(await g.locator('#game').getAttribute('data-view'),'top');
+  await g.locator('#touch-toggle').tap();
+  assert.ok(await g.locator('[data-drive=right]').first().isVisible(),'arrow buttons remain available');
+  await g.locator('#touch-toggle').tap();
+  await g.locator('#compact-view').selectOption('side');
+ }
  await g.setViewportSize(devices['Pixel 7'].viewport);
  for(const p of [h,g])await p.keyboard.down('ArrowRight');
  await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.10,'host moves');
