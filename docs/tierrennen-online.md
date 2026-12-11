@@ -40,3 +40,17 @@ Raum, auch beim Wiederholen. Gäste brauchen die Strecke nicht freigeschaltet
 zu haben. Das Waldoval verwendet weiterhin die alten Regeln `[1, Runden]`;
 neue Strecken ergänzen eine stabile Strecken-ID. Die Angabe wird beim Start
 zwischen den beiden Geräten abgeglichen. Der Servertransport bleibt gleich.
+
+### Hindernishinweise auf beiden Geräten
+
+V18 zeigt den vom Host berechneten Hindernistreffer auch beim Gast. Nach einer
+freiwilligen Versionsmeldung des Gasts kann der bisherige Bewegungszustand pro
+Tier ein zusätzliches kompaktes Feld für Hindernisart und Restdauer enthalten.
+Ohne Meldung bleiben die bisherigen Pakete unverändert. Die Gastanzeige läuft
+auch bei fehlender Folgeprobe ab; weder Simulation noch Zeitmessung ändern sich.
+Keine zusätzlichen Live-Anfragen und keine Änderungen an der Server-API.
+
+Den Hinweis mit `TIER_CHECK_CUE=1 TIER_COURSE=logs` im Online-Browsertest
+prüfen; für den Server-Ersatzweg `TIER_LIVE_FALLBACK=1 TIER_COURSE=ditch`
+verwenden. Beide Tests prüfen auf dem Gastgerät Anzeige, Ende der Anzeige und
+Wiederholung im gleichen Raum.
