@@ -74,16 +74,21 @@ test('ferry requires a jump while docked and then carries the rider all the way'
  for(let i=0;i<260;i++){R.step(g,1/60,{});boarded||=g.feature?.phase==='ride';travelled||=g.s>h.at+8&&g.s<h.end;}
  a.ok(boarded&&travelled&&g.s>h.end&&g.hitSerial===0);
 });
-test('rafts have three separate platforms, reject an early jump and require a final jump to shore',()=>{
+test('a water miss returns to the previous safe location without ending the race',()=>{
  const g=R.create(1,'rafts'),h=R.featureAt(g.course);
- g.s=h.gate;g.lane=-4;g.time=.9;
- R.step(g,1/60,{jump:true});a.equal(g.s,h.gate);
+ Object.assign(g,{s:h.gate,lane:-4,time:.9});
+ R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'raftJump');
+ for(let i=0;i<60&&!R.raftWet(h,g);i++)R.step(g,1/60,{});
+ a.ok(R.raftWet(h,g));a.equal(g.feature.phase,'splash');a.equal(R.featureHint(g),'raftSplash');
+ const missed=g.time;
+ for(let i=0;i<70&&g.feature;i++)R.step(g,1/60,{});
+ a.equal(g.s,h.gate);a.ok(g.time>missed+.85);a.equal(g.done,false);
  const stages=[];
- for(let i=0;i<1300&&g.s<=h.end;i++){
+ for(let i=0;i<2000&&g.s<=h.end;i++){
   R.step(g,1/60,R.botInput(g,[g],1));
   if(g.feature?.phase==='ride'&&!stages.includes(g.feature.raft))stages.push(g.feature.raft);
  }
- a.deepEqual(stages,[0,1,2]);a.ok(g.s>h.end);a.equal(g.hitSerial,0);
+ a.deepEqual(stages,[0,1,2]);a.ok(g.s>h.end);a.equal(g.hitSerial,1);
 });
 test('eagle requires jumping at the ramp, follows a visible arc and returns the runner safely',()=>{
  const g=R.create(1,'eagle'),h=R.featureAt(g.course);
@@ -117,10 +122,10 @@ test('all animals land securely on the moving deck from either side or center',(
     const target=id==='ferry'?R.ferryPose(h,g.time):next===3?{lane:g.lane}:R.raftPose(h,g.time,next);
     const inputs=id==='ferry'?{gas:1,jump:!g.jumpTime&&g.s===h.gate&&target.docked}:R.botInput(g,[g],1);
     const before=g.s;R.step(g,1/60,inputs);
-    a.ok(g.s+1e-7>=before,'distance must not go backwards');
+    a.ok(g.s+1e-7>=before,'a good jump never slides backwards');
     if(g.feature?.phase==='ride'){
      rides++;names.add(g.feature.raft);
-     const deck=R.platformAt(h,g.s,g.lane,g.time,.84);
+     const deck=R.platformAt(h,g.s,g.lane,g.time,id==='ferry'?.84:.59);
      a.ok(deck,animal+' misses '+id+' after starting at '+origin);
      a.ok(Math.abs(g.s-deck.s)<.035,'all paws are centered lengthwise');
      a.equal(R.crossingSurface(h,g.s),deck.y,'foot height equals deck height');
@@ -134,23 +139,44 @@ test('all animals land securely on the moving deck from either side or center',(
 });
 
 
-test('straight jumps cannot clear the moving rafts; alternate side markers and wait for alignment',()=>{
- const g=R.create(1,'rafts'),h=R.featureAt(g.course);
- Object.assign(g,{s:h.gate,lane:R.raftPose(h,.6,0).lane});
- R.step(g,1/60,{jump:true});
- for(let i=0;i<42;i++)R.step(g,1/60,{});
- a.equal(g.feature.raft,0);
- for(let i=0;i<600;i++){
-  a.equal(R.featureHint(g),'raftRight');
-  R.step(g,1/60,{jump:true});
-  a.equal(g.feature.phase,'ride');a.equal(g.feature.raft,0);
+test('free raft jumps land from either edge or the center, with narrower fully moving decks',()=>{
+ const h=R.featureAt('rafts');
+ a.ok(R.raftPose(h,1,0).halfWidth<R.ferryPose(h,1).halfWidth*.5);
+ a.ok(R.raftPose(h,1.35,0).lane-R.raftPose(h,4.1,0).lane>6.5);
+ for(const from of [0,1,2])for(const offset of [-.9,0,.9]){
+  const g=R.create(1,'rafts');
+  for(let t=0;t<25;t+=.01){
+   const deck=R.raftPose(h,t,from);
+   Object.assign(g,{time:t,lane:deck.lane+offset,s:deck.s,feature:{phase:'ride',raft:from}});
+   if(R.featureHint(g)==='raftShore'||from<2&&Math.abs(g.lane-R.raftPose(h,t+.65,from+1).lane)<.5)break;
+  }
+  a.ok(g.time<24.99);
+  R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'raftJump');
+  for(let i=0;i<48&&g.feature?.phase==='raftJump';i++)R.step(g,1/60,{});
+  a.equal(g.hitSerial,0);
+  if(from<2)a.equal(g.feature.raft,from+1);else a.ok(g.s>h.end);
  }
- for(let i=0;i<19;i++)R.step(g,1/60,{steer:1});
- a.ok(Math.abs(g.lane-R.raftPose(h,g.time,0).lane-R.raftMarker(0))<.08);
- let cue=R.featureHint(g);
- for(let i=0;i<450&&cue!=='raftJump';i++){R.step(g,1/60,{});cue=R.featureHint(g);}
- a.equal(cue,'raftJump');
- for(let i=0;i<50;i++)R.step(g,1/60,{jump:i<4});
- a.equal(g.feature.raft,1);
- a.equal(R.featureHint(g),'raftLeft');
+});
+test('after a second-deck miss only the last safe deck is lost as time, not race progress',()=>{
+ const h=R.featureAt('rafts'),t=2.2,deck=R.raftPose(h,t,0);
+ const g=Object.assign(R.create(1,'rafts'),{s:deck.s,lane:deck.lane,time:t,feature:{phase:'ride',raft:0}});
+ a.equal(R.featureHint(g),'raftWait');
+ R.step(g,1/60,{jump:true});
+ for(let i=0;i<50&&!R.raftWet(h,g);i++)R.step(g,1/60,{});
+ a.ok(R.raftWet(h,g));
+ for(let i=0;i<70&&g.feature?.phase==='splash';i++)R.step(g,1/60,{});
+ a.equal(g.feature?.raft,0);a.equal(g.feature?.phase,'ride');a.equal(g.s,deck.s);
+ a.ok(R.platformAt(h,g.s,g.lane,g.time,.60));
+});
+test('a best-time ghost can preserve a raft water retry without using the legacy best',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},id='rafts';
+ const g=R.create(1,id),rec=G.create(1,'fox',id),h=R.featureAt(id);let forced=false;
+ for(let tick=0;tick<7500&&!g.done;tick++){
+  let inp=R.botInput(g,[g],1);
+  if(!forced&&g.s===h.gate){g.lane=R.raftPose(h,g.time+.6,0).lane>0?-4.5:4.5;inp={jump:true};forced=true;}
+  R.step(g,1/60,inp);G.record(rec,g);
+ }
+ a.ok(forced&&g.done&&g.hitSerial>0);
+ a.ok(G.save(storage,rec,g.time));a.ok(G.load(storage,1,g.time,id));
+ a.ok([...map.keys()].every(k=>k.endsWith('rafts:v2:1')));
 });
