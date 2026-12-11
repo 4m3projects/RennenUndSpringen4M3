@@ -71,7 +71,7 @@ let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlock
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
 let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=null;
-const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v3':'')+':'+laps;
+const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v4':'')+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}

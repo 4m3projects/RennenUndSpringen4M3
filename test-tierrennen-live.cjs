@@ -178,7 +178,7 @@ test('two full online raft passes replay a genuine second-pass miss on the remot
  const n=network({course:'rafts',laps:2});
  await n.enter();
  const invite=n.guest.parseInvite(n.host.view().invite);
- assert.deepEqual(invite.rules,[3,2,'rafts']);
+ assert.deepEqual(invite.rules,[4,2,'rafts']);
  await n.start();
  assert.equal(n.guest.view().laps,2);
  let missed=false,back=false,climb=false,remoteSwim=false,lastS=0;

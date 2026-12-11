@@ -112,7 +112,11 @@ Wassertreffer zur letzten sicheren Stelle zurückpaddeln und ans Ufer oder
 auf die bewegliche Kante klettern, ohne Teleport oder Rennabbruch. Die Figur
 dreht davor und danach sichtbar. Steuerung erst danach freigeben, Sprünge
 nicht puffern. Zeit und Deckbewegung laufen weiter; Floßsprung-Bestzeiten und
-Einladungen wegen der neuen Rückkehrzeit als Version 3 getrennt halten.
+Einladungen wegen der Kantenphysik als Version 4 getrennt halten.
+Fehlsprünge landen vor dem ganzen Bewegungsbereich des nächsten Floßes.
+Das Floß bleibt für die Mitspieler in Bewegung. Bei Erfolg und beim Rückweg
+Vorderpfoten sichtbar an die Brettkante setzen, bevor der Körper aufs Deck
+kommt. Alle Arten auf Landung, Klettern und knappem Fehlsprung prüfen.
 Alle Strecken erlauben ein bis fünf Runden bzw. Durchläufe. Bei getrenntem
 Start und Ziel folgt nach jedem Zwischenbogen dieselbe Hindernisfolge in
 einem geometrisch lückenlos angeschlossenen Streckenabschnitt.

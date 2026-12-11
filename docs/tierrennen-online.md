@@ -39,12 +39,12 @@ fünf nahtlos verbundenen Durchläufen vom Start zum eigenen Ziel. Die Host-Ausw
 Raum, auch beim Wiederholen. Gäste brauchen die Strecke nicht freigeschaltet
 zu haben. Das Waldoval verwendet weiterhin die alten Regeln `[1, Runden]`;
 neue Strecken ergänzen eine stabile Strecken-ID. Die Angabe wird beim Start
-zwischen den beiden Geräten abgeglichen. Für Floßsprünge und mehrere
-Durchläufe auf Punkt-zu-Punkt-Strecken gibt es ab Version 23 Regeln
-`[3, Durchläufe, Strecke]`. Alte Floßsprung-Räume behalten ihre bisherige
+zwischen den beiden Geräten abgeglichen. Für mehrere Durchläufe auf Punkt-zu-Punkt-Strecken gibt es ab Version 23
+Regeln `[3, Durchläufe, Strecke]`; Floßsprünge nutzen ab Version 24
+`[4, Durchläufe, rafts]`. Alte Floßsprung-Räume behalten ihre bisherige
 Fassung; für die neue Variante beide Geräte neu laden und neu einladen.
-Der Servertransport bleibt gleich. Der Floß-Rettungszustand wird als ein
-zusätzlicher Zeitwert übertragen; Rennzeit und Deckbewegung laufen weiter.
+Der Servertransport bleibt gleich. Die Floßrettung und der Kantengriff teilen sich ein kompaktes Zeitfeld.
+Rennzeit und Deckbewegung laufen für beide Spieler weiter.
 
 ### Hindernishinweise auf beiden Geräten
 

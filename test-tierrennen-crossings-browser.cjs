@@ -34,8 +34,8 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
     if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/eagle-ramp.png'});
    }
    if(id==='rafts'){
-    const justJump=async()=>{await p.locator('#jump').tap();await p.clock.runFor(730);};
-    await justJump();
+    const justJump=async(ms=1050)=>{await p.locator('#jump').tap();await p.clock.runFor(ms);};
+    await justJump(730);
     a.equal((await p.evaluate(()=>tierCrossing)).phase,'rescue');
     a.match(await p.locator('#obstacleHint').innerText(),/Platsch/);
     if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/rafts-splash.png'});
