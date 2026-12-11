@@ -23,7 +23,7 @@ animalPick.addEventListener('change',()=>{
 });
 const courseCopy={
  de:{
-  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',pass:'Durchlauf',
+  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',pass:'Durchlauf',sound:'Spielgeräusche',
   oval:['Waldoval','Vier Linkskurven, keine Hindernisse.'],
   logs:['Baumstammpfad','Spring über die Stämme oder lauf seitlich vorbei.'],
   pond:['Seeufer','Weiche dem Wasser auf dem trockenen Teil des Weges aus.'],
@@ -43,7 +43,7 @@ const courseCopy={
   courseHelp:'Sobald du ins Ziel kommst, schaltest du die nächste Strecke frei. Baumstämme und Wasser bremsen dich, aber dein Tier läuft weiter. Bestzeiten und Geister bleiben pro Strecke und Rundenzahl getrennt.'
  },
  en:{
-  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',pass:'Pass',
+  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',pass:'Pass',sound:'Race sounds',
   oval:['Forest Oval','Four left turns, no obstacles.'],
   logs:['Timber Trail','Jump over logs or run around them.'],
   pond:['Lakeside','Stay on the dry side of the trail to avoid the water.'],
@@ -78,6 +78,15 @@ function storage(){try{return window.localStorage;}catch{return null;}}
 let runoutAt=null;
 let raceMode='trial',pack=[],localIndex=0,ghost=null,recorder=null,savedGhost=false,watchIndex=-1,standingsKey='',watchOptionsKey='',nextProgress=0;
 const standingNodes=new Map();
+// The race stays playable if an optional effect script could not load.
+const raceSound=typeof RaceSound==='undefined'?{arm(){},play(){},setEnabled(){}}:RaceSound.create();
+const effects=window.TierEffects?.create(R,raceSound,$('tier-confetti'),matchMedia('(prefers-reduced-motion: reduce)'))??
+ {reset(){},countdown(){},go(){},step(){},finish(){}};
+let soundEnabled=read('sound',true)===true;
+raceSound.setEnabled(soundEnabled);
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
+ if(soundEnabled&&e.isTrusted&&(e.type==='keydown'||e.target?.closest?.('button,input,[data-input],#stick')))raceSound.arm();
+},true);
 const initialMode=read('mode','trial');
 let online=null,invite=null,lobbyBusy=false,lobbyError='',qrValue='',onlineHadStart=false,lobbyCopyUntil=0;
 if(!offline&&window.TierOnline){
@@ -136,7 +145,7 @@ function setupInfo(){
  (record?t('bestGhost')+': '+t(record.animal)+' ('+time(record.time)+')':Number.isFinite(best)?t('ghostMissing'):t('firstGhost'));
 }
 function beginRace(mode,states,index=0,seconds=3){
- runoutAt=null;resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
+ effects.reset();runoutAt=null;resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
  ghost=mode==='trial'?(G?.load(storage(),g.laps,undefined,g.course)||null):null;
  recorder=mode==='trial'?G?.create(g.laps,animalId,g.course):null;
  if(recorder)G.record(recorder,g);
@@ -144,6 +153,7 @@ function beginRace(mode,states,index=0,seconds=3){
  if(wantTilt)enableTilt(false);enterFull();
 }
 function start(){
+ if(soundEnabled)raceSound.arm();
  if(phase!=='setup'&&phase!=='done')return;
  if(phase==='done'&&raceMode==='online'){
   if(online?.view()?.canStart){enterFull();online.start();}
@@ -250,6 +260,7 @@ function finishAfterLine(){
  return matchMedia('(prefers-reduced-motion: reduce)').matches||frame-runoutAt>=R.finishRunoutTime;
 }
 function finished(){
+ const won=raceMode==='trial'||R.ordered(pack)[0]===localIndex;
  if(raceMode==='trial'){
   const key=bestKey(g.course,g.laps);
   if(g.time<read(key,Infinity))save(key,g.time);
@@ -257,7 +268,7 @@ function finished(){
  }
  const value=raceMode==='online'?unlocked:R.nextUnlock(unlocked,g.course);
  if(value>unlocked){animalUnlockedNow=R.animals.find(a=>R.animalUnlock[a]===value);unlocked=value;save('unlocked',value);unlockedNow=R.courses[value-1].id;}
- resetInput();phaseTo('done');nextProgress=0;updateStandings();updateUnlock();$('again').focus();
+ resetInput();phaseTo('done');nextProgress=0;updateStandings();updateUnlock();effects.finish(won);$('again').focus();
 }
 function mapOnlineError(code){
  if(['direct_lost','direct_unavailable','peer_timeout','clock_unreliable'].includes(code))return 'onlineFailed';
@@ -372,6 +383,11 @@ function openModal(kind,el){
  if(kind==='pause'){p(t('input'));button(t('resume'),()=>{$('modal').close();enterFull();}).className='primary';}
  if(kind==='leave'){p(t('quit'));button(t('leave'),()=>{$('modal').close();if(raceMode==='online'){leaveOnline();return;}g=R.create(chosenLaps,chosen);raceMode='trial';pack=[];ghost=null;recorder=null;phaseTo('setup');setupInfo();$('start').focus();});button(t('cancel'),()=>$('modal').close());}
  if(kind==='settings'){
+   const soundLabel=document.createElement('label'),soundBox=document.createElement('input');
+   soundBox.type='checkbox';soundBox.id='raceSoundEnabled';soundBox.checked=soundEnabled;
+   soundLabel.append(soundBox,document.createTextNode(t('sound')));b.append(soundLabel);
+   soundBox.onchange=()=>{soundEnabled=soundBox.checked;save('sound',soundEnabled);raceSound.setEnabled(soundEnabled);
+    if(soundEnabled)raceSound.arm();};
    let hand=document.createElement('label'), handBox=document.createElement('input');handBox.type='checkbox';handBox.id='leftHand';handBox.checked=leftHand;hand.append(handBox,document.createTextNode(t('leftHand')));b.append(hand);
    handBox.onchange=()=>{leftHand=handBox.checked;save('leftHand',leftHand);modeUI();};
    let label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.checked=wantTilt;label.append(box,document.createTextNode(t('tilt')));b.append(label);const msg=p(t('ready'));
@@ -567,8 +583,8 @@ function tick(now){
   if(raceMode==='online'&&view?.racers){
    pack=view.racers;localIndex=view.index;g=pack[localIndex];
    if(phase==='count'&&view.phase==='count'){
-    $('toast').textContent=String(view.countdown||1);$('toast').hidden=false;
-   }else if(phase==='count'&&view.phase==='run'){phase='run';go=.65;$('toast').textContent=t('go');}
+    $('toast').textContent=String(view.countdown||1);$('toast').hidden=false;effects.countdown(view.countdown||1);
+   }else if(phase==='count'&&view.phase==='run'){phase='run';go=.65;$('toast').textContent=t('go');effects.go(g);}
    if(phase==='run'){
     $('jump').classList.toggle('airborne',g.jumpTime>0);
     if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}
@@ -583,7 +599,7 @@ function tick(now){
    onlineHadStart=false;resetInput();raceMode='trial';g=R.create(chosenLaps,chosen);pack=[];phaseTo('setup');showLobby();
   }
  }
- if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='count'){countdown-=dt;if(countdown>0){$('toast').textContent=Math.ceil(countdown);$('toast').hidden=false;}else{phase='run';go=.65;$('toast').textContent=t('go');}}
+ if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='count'){countdown-=dt;if(countdown>0){$('toast').textContent=Math.ceil(countdown);$('toast').hidden=false;effects.countdown(Math.ceil(countdown));}else{phase='run';go=.65;$('toast').textContent=t('go');effects.go(g);}}
  else if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='run'){let v=getInput(dt);steer=v.steer;
  if(raceMode==='cpu')R.stepPack(pack,dt,pack.map((r,i)=>i===localIndex?v:R.botInput(r,pack,i)));
  else{R.step(g,dt,v);if(recorder)G.record(recorder,g);}
@@ -593,6 +609,7 @@ function tick(now){
   if(now>=nextProgress||!pack.some((_,i)=>stillRunning(i))){updateStandings();syncSpectator();nextProgress=now+180;}
  }
  if(phase!=='run')$('obstacleHint').hidden=true;
+ else if(!modal&&!document.hidden)effects.step(g);
  if(now-lastPaint>29){const replay=raceMode==='trial'&&ghost&&(phase==='run'||phase==='count')?G.at(ghost,g.time):null;
  const focusIndex=phase==='done'&&watchIndex>=0?watchIndex:localIndex,camera=phase==='done'&&watchIndex>=0?pack[focusIndex]:g;
  const rivals=phase==='run'||phase==='count'||watchIndex>=0?(raceMode!=='trial'?pack.filter((_,i)=>i!==focusIndex):replay?[{...replay,ghost:true}]:[]):[];
