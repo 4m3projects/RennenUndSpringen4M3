@@ -64,9 +64,9 @@ test('fox first locally, one animal after each of levels 1–6, every animal onl
 });
 test('ferry requires a jump while docked and then carries the rider all the way',()=>{
  const g=R.create(1,'ferry'),h=R.featureAt(g.course);
- Object.assign(g,{s:h.at-.2,speed:14,time:3});
+ Object.assign(g,{s:h.gate-.2,speed:14,time:3});
  for(let i=0;i<5;i++)R.step(g,1/60,{gas:1});
- a.equal(g.s,h.at);a.equal(R.featureHint(g),'ferryWait');
+ a.equal(g.s,h.gate);a.equal(R.featureHint(g),'ferryWait');
  R.step(g,1/60,{jump:true});a.equal(g.feature,null);
  while(!R.ferryPose(h,g.time).docked)R.step(g,1/60,{gas:1});
  R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'jump');
@@ -76,8 +76,8 @@ test('ferry requires a jump while docked and then carries the rider all the way'
 });
 test('rafts have three separate platforms, reject an early jump and require a final jump to shore',()=>{
  const g=R.create(1,'rafts'),h=R.featureAt(g.course);
- g.s=h.at;g.lane=-4;g.time=.9;
- R.step(g,1/60,{jump:true});a.equal(g.s,h.at);
+ g.s=h.gate;g.lane=-4;g.time=.9;
+ R.step(g,1/60,{jump:true});a.equal(g.s,h.gate);
  const stages=[];
  for(let i=0;i<1300&&g.s<=h.end;i++){
   const cue=R.featureHint(g);
@@ -103,5 +103,34 @@ test('advanced replay keeps samples and its original animal through assisted cro
   for(let i=0;i<4600&&!g.done;i++){R.step(g,1/60,R.botInput(g,[g],1));G.record(rec,g);}
   a.ok(g.done,id);a.ok(G.save(storage,rec,g.time),id);
   a.equal(G.load(storage,1,g.time,id).animal,'deer');
+ }
+});
+
+test('all animals land securely on the moving deck from either side or center',()=>{
+ for(const id of ['ferry','rafts']){
+  const h=R.featureAt(id);
+  for(const animal of R.animals)for(const origin of [-4.6,-2.5,0,2.5,4.6]){
+   const g=Object.assign(R.create(1,id),{animal,s:h.gate,lane:origin,time:id==='ferry'?1.31:origin>0?1.32:3.88});
+   const names=new Set();let rides=0,steps=0;
+   while(g.s<h.end+.8&&steps++<1200){
+    const from=g.feature?.raft;
+    const next=from==null?0:from+1;
+    const target=id==='ferry'?R.ferryPose(h,g.time):next===3?{lane:g.lane}:R.raftPose(h,g.time,next);
+    const jump=!g.jumpTime&&(id==='ferry'?g.s===h.gate&&target.docked:Math.abs(target.lane-g.lane)<=3.53);
+    const steer=!g.feature&&id==='rafts'?R.clamp((target.lane-g.lane)*.78,-1,1):0;
+    const before=g.s;R.step(g,1/60,{gas:1,jump,steer});
+    a.ok(g.s+1e-7>=before,'distance must not go backwards');
+    if(g.feature?.phase==='ride'){
+     rides++;names.add(g.feature.raft);
+     const deck=R.platformAt(h,g.s,g.lane,g.time,.84);
+     a.ok(deck,animal+' misses '+id+' after starting at '+origin);
+     a.ok(Math.abs(g.s-deck.s)<.035,'all paws are centered lengthwise');
+     a.equal(R.crossingSurface(h,g.s),deck.y,'foot height equals deck height');
+    }
+    if(!g.feature&&g.s===h.gate)a.equal(R.crossingSurface(h,g.s),0,'paws wait on dry bank');
+   }
+   a.ok(rides>0&&g.s>=h.end+.8&&g.hitSerial===0,animal+' finishes '+id+' from '+origin);
+   a.deepEqual([...names],id==='ferry'?[0]:[0,1,2]);
+  }
  }
 });

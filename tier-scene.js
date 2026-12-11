@@ -186,7 +186,7 @@ const mesh=(function(){
  return {vertices,faces};
 })();
 const ghostShades=['#474c51','#777c81','#9ca1a5','#c6cbcf'];
-function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=false){
+function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=false,footing=null){
  const model=animals[id]??animals.fox,[sx,sy,sz]=model.size??[1,1,1],hop=model.gait==='hop';
  const rate=hop?.30:model.gait==='gallop'?.43:model.gait==='bound'?.48:model.gait==='stalk'?.57:model.gait==='spring'?.33:model.gait==='canter'?.53:.64,cycle=phase*rate;
  const faces=[],inLeap=jumpTime>0,progress=inLeap?1-jumpTime/R.jumpDuration:0;
@@ -210,7 +210,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
   }
  }
  function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ghost?ghostShades[2]:ink,p.reduce((a,b)=>a+b.z,0)/3]);}
- let shadow=proj(player.x,.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift+drop>.23?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift+drop>.23?'#3b271326':'#3b27134b');}
+ let shadow=footing?.shadow===null?null:proj(player.x,footing?.shadow??.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift+drop>.23?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift+drop>.23?'#3b271326':'#3b27134b');}
  const [hw,hh,hd]=model.head??[1,1,1],cat=model.tail==='curl',wild=model.tail==='rings',dog=model.tail==='wag',deer=id==='deer',boar=id==='boar';
  const headLift=deer?.24:boar?-.09:0,bodyY=deer?.68:boar?.52:hop?.64:.61;
  body(0,bodyY,-.04,hop?.275:cat?.245:deer?.235:boar?.34:.29,hop?.245:cat?.22:boar?.315:.26,boar?.64:.56,model.fur,.05,true,wild?'tabby':boar?'bristles':null);
@@ -270,6 +270,13 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
    if(pose){
     const mix=(v,w)=>v+(w-v)*blend;
     ky=mix(ky,pose[n+2]);kz=mix(kz,pose[n+3]);y=mix(y,pose[n]);z=mix(z,pose[n+1]);
+   }
+   // Mesh feet are centered above the sole. On the sloped ramp raise each
+   // sole independently rather than tipping the entire rig through the wood.
+   if(footing?.slope){
+    const floor=footing.slope(z*sz)/sy;
+    const min=(deer?.055:.061)+floor;
+    if(y<min){ky+=(min-y)*.34;y=min;}
    }
    function segment(ay,az,by,bz,r,key){
     const dy=ay-by,dz=az-bz;
@@ -333,34 +340,90 @@ function logArt(h){
  faces.push([rings[0],'#d49c60'],[rings[1],'#d49c60']);
  faces.filter(f=>f[0].every(Boolean)).sort((a,b)=>b[0].reduce((r,x)=>r+x.z,0)/b[0].length-a[0].reduce((r,x)=>r+x.z,0)/a[0].length).forEach(f=>poly(...f));
 }
-function raftArt(o){
- const {s,lane}=o.deck,w=o.ferry?4.05:2.73,d=1.55,y=.22;
+function raftArt(o,frame){
+ const {s,lane,y,halfWidth:w,halfDepth:d}=o.deck;
  const a=s-d,b=s+d,l=lane-w,r=lane+w;
- slab(a,b,l-.10,r+.10,l-.10,r+.10,'#233c41',.035);
- poly([vertex(a,l,.03),vertex(a,r,.03),vertex(a,r,y),vertex(a,l,y)],'#643d2a');
- for(let i=0;i<8;i++){
-  const n=l+(r-l)*i/8,m=l+(r-l)*(i+1)/8;
-  slab(a+.03,b-.03,n+.025,m-.025,n+.025,m-.025,i%2?'#a46b38':'#bf8c52',y);
+ // Low floating logs, beveled hardwood deck, rope lashing and brass corners.
+ for(const side of [l+.38,r-.38]){
+  slab(a-.21,b+.22,side-.46,side+.46,side-.46,side+.46,'#304955',.038);
+  slab(a-.13,b+.14,side-.35,side+.35,side-.35,side+.35,'#825238',.092);
+  const nose=vertex(a-.18,side,.11);
+  if(nose)oval(nose.x,nose.y,nose.k*.34,nose.k*.11,'#ce9e56');
+  for(let j=0;j<3;j++){
+   const shift=(j*.35+frame*.72)%1.05,from=a-.42-shift;
+   line(vertex(from,side+shift*.65,.042),vertex(from-.12,side+.38+shift*.74,.042),'#b2d8d2a4',1.25);
+  }
  }
- for(const x of [a+.24,b-.24])line(vertex(x,l,y+.02),vertex(x,r,y+.02),'#f2cd88',2);
- for(const side of [l+.18,r-.18]){
-  line(vertex(a+.15,side,y+.025),vertex(b-.15,side,y+.025),'#5f432c',2);
-  for(const x of [a+.36,b-.36])line(vertex(x,side,y),vertex(x,side,y+.37),'#e2af62',3);
+ poly([vertex(a,l,.13),vertex(a,r,.13),vertex(a,r,y),vertex(a,l,y)],'#643e2a');
+ const shades=['#c68544','#d39959','#b77a42','#dba762','#c38b4e','#d29950'];
+ for(let i=0;i<8;i++){
+  const p=a+(b-a)*i/8,q=a+(b-a)*(i+1)/8;
+  slab(p+.018,q-.018,l+.045,r-.045,l+.045,r-.045,shades[(i+(o.index||0))%shades.length],y);
+  const knot=l+.71+((i*3.71)%1.52)*(r-l-1.42)/1.52;
+  line(vertex(p+.17,knot,y+.008),vertex(p+.20,Math.min(r-.18,knot+.52),y+.008),'#754e326d',1);
+ }
+ for(const side of [l+.20,r-.20]){
+  const ink=o.ferry?'#f8d78e':['#f4cb79','#d9e8b3','#eecda5'][o.index%3];
+  slab(a+.04,b-.04,side-.088,side+.088,side-.088,side+.088,ink,y+.019);
+  for(const x of [a+.31,b-.31]){
+   slab(x-.13,x+.13,side-.21,side+.21,side-.21,side+.21,'#6a4930',y+.027);
+   const p=vertex(x,side,y+.04);if(p)oval(p.x,p.y,Math.max(1,p.k*.04),Math.max(.7,p.k*.018),'#ede1b0');
+   line(vertex(x,side-.19,y+.038),vertex(x+.12,side+.21,y+.04),'#e8cc8d',1.8);
+  }
+ }
+ for(const x of [a+.08,b-.08]){
+  line(vertex(x,l+.06,y+.025),vertex(x,r-.06,y+.025),'#fff0bb',2.2);
+ }
+}
+function riverBank(h){
+ for(const [a,b] of [[h.gate-2,h.at],[h.end,h.end+2.35]]){
+  for(let x=a;x<b;x+=.42)slab(x,Math.min(b,x+.39),-R.width,R.width,-R.width,R.width,Math.round((x-a)/.42)%2?'#b08455':'#c69a62',.016);
+ }
+ for(const edge of [h.at,h.end]){
+  line(vertex(edge,-R.width,.041),vertex(edge,R.width,.041),'#ead0a1',2.3);
+  for(const side of [-1,1]){
+   const lane=side*(R.width-.22);
+   line(vertex(edge,lane,.012),vertex(edge,lane,.72),'#6b4a32',3);
+   line(vertex(edge,lane,.55),vertex(edge,lane,.73),'#eed095',2.5);
+  }
  }
 }
 function rampArt(h){
- const y=R.featureRise(h,h.gate);
- poly([vertex(h.gate,-R.width,0),vertex(h.gate,R.width,0),vertex(h.gate,R.width,y),vertex(h.gate,-R.width,y)],'#865132');
- for(let b=h.gate;b>h.at;b-=.70){
-  const a=Math.max(h.at,b-.70),p=R.featureRise(h,a),q=R.featureRise(h,b),w=R.width;
-  poly([vertex(a,-w,p),vertex(a,w,p),vertex(b,w,q),vertex(b,-w,q)],Math.round((a-h.at)/.70)%2?'#a66132':'#c48647');
-  line(vertex(a,-w,p+.015),vertex(b,-w,q+.015),'#f7d484',2.4);
-  line(vertex(a,w,p+.015),vertex(b,w,q+.015),'#f7d484',2.4);
-  if(Math.round((a-h.at)/.70)%3===1){
-   line(vertex(a,-w,0),vertex(a,-w,p),'#663f2c',2.7);line(vertex(a,w,0),vertex(a,w,p),'#663f2c',2.7);
+ const w=R.width,H=R.featureRise(h,h.gate),color=(b)=>Math.round((b-h.at)/.54)%2?'#ad713f':'#c99456';
+ // Exposed triangular stringers and pairs of supports read as a real rise.
+ for(const side of [-1,1]){
+  const lane=side*(w-.045);
+  poly([vertex(h.at,lane,.035),vertex(h.gate,lane,.035),vertex(h.gate,lane,H)],'#6a4432');
+  for(const x of [h.at+2.5,h.at+5,h.gate-.5]){
+   const y=R.featureRise(h,x);
+   line(vertex(x,lane,0),vertex(x,lane,y+.32),'#7a5237',3.3);
+   line(vertex(x-.85,lane,.05),vertex(x,lane,y*.83),'#ad7547',2);
   }
  }
- line(vertex(h.gate,-R.width,y),vertex(h.gate,R.width,y),'#ffe9a7',3.2);
+ poly([vertex(h.gate,-w,0),vertex(h.gate,w,0),vertex(h.gate,w,H),vertex(h.gate,-w,H)],'#805332');
+ for(let b=h.gate;b>h.at;b-=.54){
+  const a=Math.max(h.at,b-.54),p=R.featureRise(h,a),q=R.featureRise(h,b);
+  poly([vertex(a,-w,p),vertex(a,w,p),vertex(b,w,q),vertex(b,-w,q)],color(b));
+  line(vertex(a,-w+.09,p+.007),vertex(a,w-.09,p+.007),'#744d34a0',1.1);
+  for(const side of [-1,1]){
+   const l=side*(w-.17);
+   line(vertex(a,l,p+.023),vertex(b,l,q+.023),'#f4d396',2.3);
+  }
+ }
+ for(const side of [-1,1]){
+  const lane=side*(w-.1);
+  for(let a=h.at+.7;a<h.gate-.4;a+=1.02){
+   const b=Math.min(h.gate-.42,a+1.06),p=R.featureRise(h,a),q=R.featureRise(h,b);
+   line(vertex(a,lane,p),vertex(a,lane,p+.31),'#6b4c37',2.5);
+   line(vertex(a,lane,p+.30),vertex(b,lane,q+.30),'#ddb17a',2.4);
+  }
+  const x=h.gate-.42,y=R.featureRise(h,x);
+  line(vertex(x,lane,y),vertex(x,lane,y+1.14),'#543a28',3);
+  poly([vertex(x,lane,y+1.11),vertex(x,lane-side*.71,y+.93),vertex(x,lane,y+.73)],side>0?'#ffe19b':'#f3c35b');
+ }
+ const M=(d,l)=>vertex(h.gate-d,l,R.featureRise(h,h.gate-d)+.042);
+ for(const l of [-2.4,0,2.4])poly([M(1.0,l),M(1.64,l-.38),M(1.52,l),M(1.64,l+.38)],'#fbe5ad');
+ line(vertex(h.gate,-w,H+.021),vertex(h.gate,w,H+.021),'#ffdf95',3.4);
 }
 function eagleArt(o,frame){
  const {s,lane,y,p}=o,k=p.k,flap=Math.sin(frame*7.4+o.offset);
@@ -379,8 +442,15 @@ function eagleArt(o,frame){
  const head=P(0,.35,.55);
  if(head){oval(head.x,head.y,head.k*.23,head.k*.22,'#f3dbb1');const bill=P(.03,.31,.78);if(bill)oval(bill.x,bill.y,Math.max(1,k*.12),Math.max(1,k*.085),'#eab23e');}
 }
-function animalHeight(h,g){
- return g.height+(h?.kind==='eagle'?R.featureRise(h,g.s):(h&&g.s>h.at&&g.s<h.end ? .21 : 0));
+function landingRender(h,g,clock){
+ const rise=R.crossingSurface(h,g.s),float=R.platformAt(h,g.s,g.lane,clock);
+ const wet=h&&h.kind!=='eagle'&&g.s>=h.at&&g.s<h.end;
+ const slope=h?.kind==='eagle'&&g.s>=h.at&&g.s<=h.gate&&!g.jumpTime?
+  z=>R.featureRise(h,Math.min(h.gate,g.s+z))-rise:null;
+ // Shadow belongs on the deck, never at the water plane below its planks.
+ const shadow=float?float.y+.008:wet?null:
+  h?.kind==='eagle'&&g.s>h.gate&&g.s<h.end?null:rise+.012;
+ return {lift:g.height+rise,shadow,slope};
 }
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
@@ -396,6 +466,11 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  }
  lastLane=g.lane;lastDistance=g.s;lastFrame=frame;
  const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22+(special?.kind==='eagle'?R.featureRise(special,g.s)*.88:0);CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
+ if(special?.kind==='eagle'&&g.s>=special.at-6&&g.s<=special.end+5){
+  const t=R.clamp((g.s-(special.at-6))/6,0,1)*R.clamp((special.end+5-g.s)/5,0,1);
+  const angle=.105+t*.047;pitchC=Math.cos(angle);pitchS=Math.sin(angle);Y+=t*.38;
+ }
+ const worldClock=g.time;
  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cadabb');bg.addColorStop(.22,'#f7dfa1');bg.addColorStop(.47,'#9b9f5d');bg.addColorStop(1,'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const sun=c.createRadialGradient(W*.66,H*.12,0,W*.66,H*.12,H*.59);sun.addColorStop(0,'#ffecb67e');sun.addColorStop(1,'#ffe9a000');c.fillStyle=sun;c.fillRect(0,0,W,H*.59);
  let start=Math.floor(g.s/2)*2;
@@ -410,7 +485,10 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  const hazards=R.upcoming(g,-8,94);
  for(const h of hazards)if(h.kind!=='log'){
   if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt(special);}
-  else water(h,frame,g.s);
+  else{
+   water(h,frame,g.s);
+   if(h.kind==='ferry'||h.kind==='rafts')riverBank(special);
+  }
  }
  const end=open?(g.s<22?0:R.total):Math.round((g.s+22)/R.total)*R.total;
  if(end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
@@ -418,8 +496,10 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(special&&special.end>=g.s-10&&special.at<=g.s+94){
   const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
   if(ferry||rafts){
-   const decks=ferry?[R.ferryPose(special,g.time)]:[0,1,2].map(i=>R.raftPose(special,g.time,i));
-   for(const deck of decks){const p=vertex(deck.s,deck.lane,.22);if(p)objects.push({kind:'raft',p,deck,ferry});}
+   const decks=ferry?[R.ferryPose(special,worldClock)]:[0,1,2].map(i=>R.raftPose(special,worldClock,i));
+   // Decks are part of the track surface. Sorting a deck's center against a
+   // runner's ground shadow was painting the boards on top of planted paws.
+   for(let i=decks.length-1;i>=0;i--)raftArt({deck:decks[i],ferry,index:i},frame);
   }else{
    const riders=[g,...rivals].filter(r=>r&&!r.ghost&&r.s>special.gate+.08&&r.s<special.end);
    const birds=riders.length?riders.map((r,i)=>({s:r.s+.28,lane:r.lane,y:R.featureRise(special,r.s)+1.62,offset:i*.45})):
@@ -451,17 +531,17 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='log')logArt(o.h);
-  else if(o.kind==='raft')raftArt(o);
   else if(o.kind==='eagle')eagleArt(o,frame);
   else if(o.kind==='star')star(p,frame,o.i);
   else if(o.kind==='rival'){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
-   animal(o.pos,r.stride,r.speed>.1,0,animalHeight(special,r),r.jumpTime,r.animal,frame,bend,v,r.ghost);
+   const support=landingRender(special,r,worldClock);
+   animal(o.pos,r.stride,r.speed>.1,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,animalHeight(special,g),g.jumpTime,id,frame,renderBend,speed);
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);}
   else if(o.kind==='gate'){
    let a=road(o.at,-R.width-.18),b=road(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);

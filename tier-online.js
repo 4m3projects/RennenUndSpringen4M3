@@ -428,7 +428,20 @@ function create(options={}){
   rendered=lis.map((g,i)=>{
    const a=previous[i],value={...g,impact:Math.max(0,g.impact-(t-snapshotAt)/1000)};
    for(const k of ['s','lane','speed','stride','height','jumpTime'])value[k]=a[k]+(g[k]-a[k])*mix;
-   if(race.course?.(room.course).feature&&!g.done)value.time=a.time+(g.time-a.time)*mix;
+   if(race.course?.(room.course).feature&&!g.done){
+    value.time=a.time+(g.time-a.time)*mix;
+    const h=race.featureAt?.(room.course);
+    // Both samples are standing on the same board. Evaluate its position at
+    // the same smoothed clock the canvas uses instead of lagging behind it.
+    if(h&&h.kind!=='eagle'&&!a.jumpTime&&!g.jumpTime&&!a.speed&&!g.speed){
+     const first=race.platformAt?.(h,a.s,a.lane,a.time),last=race.platformAt?.(h,g.s,g.lane,g.time);
+     if(first&&last&&first.index===last.index){
+      const deck=h.kind==='ferry'?race.ferryPose(h,value.time):race.raftPose(h,value.time,last.index);
+      value.lane=deck.lane+(a.lane-first.lane)*(1-mix)+(g.lane-last.lane)*mix;
+      value.s=deck.s+(a.s-first.s)*(1-mix)+(g.s-last.s)*mix;
+     }
+    }
+   }
    return value;
   });
  }

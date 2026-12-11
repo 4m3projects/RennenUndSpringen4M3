@@ -101,3 +101,10 @@ Online-Spiel verwenden dieselben Regeln. Lokale Läufe beginnen mit dem
 Fuchs; nach Level 1 bis 6 folgen die anderen Tiere in der Auswahlliste.
 Online bleiben alle Tiere auswählbar. Kein Online-Beitritt verändert lokalen
 Fortschritt oder die lokale Tierwahl. Bestehende Bestzeiten bleiben getrennt.
+
+Floßlandungen: Sprünge zielen auf das tatsächliche Deck zur Landezeit.
+Der Anlauf hält mit Pfotenabstand vor der Uferkante; das Aussteigen endet
+auf trockenem Boden. Flöße vor den Tieren als Track-Oberfläche zeichnen,
+sonst kann die Perspektivsortierung die Beine mit dem Deck übermalen.
+Deckdaten für Sprung, Stand, Schatten und Grafik gemeinsam verwenden;
+Fuchs bis Wildschwein an beiden Ufern und auf allen Plattformen prüfen.
