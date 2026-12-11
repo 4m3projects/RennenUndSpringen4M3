@@ -10,7 +10,7 @@
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps,id){return prefix+(id==='oval'?laps:id+':'+laps);}
+ function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v2':'')+':'+laps);}
  function put(out,offset,s,lane,speed,stride,jump){
   const u=q(s,20,65535),v=q(stride,40,65535);
   out[offset]=u&255;out[offset+1]=u>>>8;
@@ -96,9 +96,10 @@
    const data=decode(obj.frames),count=data.length/bytes-1,last=(count-1)*obj.period;
    if(!Number.isInteger(count)||count<1||count>maxSamples||last>obj.time+1||last+obj.period<obj.time-1)return null;
    const finish=Math.round(R.total*laps*20);
+   const river=id==='rafts'?R.featureAt(id):null;
    let s=0;for(let i=0;i<data.length;i+=bytes){
     const d=u16(data,i);
-    if((i===0&&d>1)||d<s||d>finish+1||Math.abs(data[i+2]-128)>Math.ceil(R.width*25)||
+    if((i===0&&d>1)||(d<s&&!(river&&d>=Math.floor(river.gate*20)-1&&s<=river.end*20&&s-d<=165))||d>finish+1||Math.abs(data[i+2]-128)>Math.ceil(R.width*25)||
      data[i+3]>Math.ceil(R.maxSpeed*10)||data[i+4]>Math.ceil(R.jumpDuration*200))return null;
     s=d;
    }

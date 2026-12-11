@@ -30,10 +30,10 @@ const courseCopy={
   ditch:['Grabenrunde','Spring mit Anlauf über Gräben, die den ganzen Weg kreuzen.'],
   ridge:['Höhenpfad','Kurven nach links und rechts, bekannte Hindernisse und ein eigenes Ziel.'],
   ferry:['Floßfähre','Warte am Ufer, spring auf das Floß und lass dich hinüberbringen.'],
-  rafts:['Floßsprünge','Lenk zum gelben Pfeil auf dem Floß. Spring erst, wenn das nächste Floß nah ist.'],
+  rafts:['Floßsprünge','Spring von jeder Stelle aus. Ziele auf das nächste Floß, sonst landest du im Wasser.'],
   eagle:['Adlerrampe','Lauf die Rampe hoch und spring. Der Adler trägt dich sicher hinüber.'],
   ferryJump:'Floß am Ufer: Jetzt springen!',ferryWait:'Am Ufer aufs Floß warten',ferryRide:'Das Floß bringt dich hinüber',
-  raftJump:'Das nächste Floß ist nah: Spring!',raftWait:'Warte am Pfeil auf das nächste Floß',raftRight:'Weiter nach rechts →',raftLeft:'← Weiter nach links',raftAir:'Sprung zum nächsten Floß',raftShore:'Spring ans andere Ufer!',
+  raftJump:'Das nächste Floß ist nah: Spring!',raftWait:'Warte, bis das Floß vor dir ist',raftSplash:'Platsch! Zurück zur letzten sicheren Stelle.',raftAir:'Sprung zum nächsten Floß',raftShore:'Spring ans andere Ufer!',
   eagleJump:'Rampe hochlaufen und oben springen!',eagleCarry:'Der Adler trägt dich hinüber',
   squirrels:['Eichhörnchenwald','Lauf nah an Eichhörnchen vorbei. Sie springen auf deinen Rücken, werfen Nüsse auf vorauslaufende Gegner und hüpfen wieder ab.'],
   squirrelNear:'Lauf dicht am Eichhörnchen vorbei!',squirrelRide:'Eichhörnchen reitet mit!',squirrelOff:'Das Eichhörnchen hüpft ab',squirrelToss:'Nuss unterwegs!',nutAua:'Aua!',nutStop:'Lass das!',
@@ -50,10 +50,10 @@ const courseCopy={
   ditch:['Ditch Circuit','Build up speed and jump the ditches that cross the whole trail.'],
   ridge:['Ridge Run','Left and right turns, familiar obstacles, and a separate finish.'],
   ferry:['Raft Ferry','Wait at the bank, jump onto the raft and ride to the other side.'],
-  rafts:['Raft Hops','Steer to the yellow arrow on the raft. Jump when the next raft comes close.'],
+  rafts:['Raft Hops','Jump from anywhere. Aim for the next raft or you will land in the water.'],
   eagle:['Eagle Ramp','Run up the ramp and jump. The eagle carries you safely across.'],
   ferryJump:'Raft at the bank: jump now!',ferryWait:'Wait for the raft at the bank',ferryRide:'The raft takes you across',
-  raftJump:'The next raft is close: jump!',raftWait:'Wait by the arrow for the next raft',raftRight:'Move right →',raftLeft:'← Move left',raftAir:'Jumping to the next raft',raftShore:'Jump to the far bank!',
+  raftJump:'The next raft is close: jump!',raftWait:'Wait until the next raft is in front',raftSplash:'Splash! Back to the last safe spot.',raftAir:'Jumping to the next raft',raftShore:'Jump to the far bank!',
   eagleJump:'Run up the ramp and jump at the top!',eagleCarry:'The eagle carries you across',
   squirrels:['Squirrel Woods','Run close to a squirrel. It rides on your back, tosses nuts at racers ahead, then hops back off.'],
   squirrelNear:'Run close to the squirrel!',squirrelRide:'A squirrel is riding along!',squirrelOff:'The squirrel hops off',squirrelToss:'Nut incoming!',nutAua:'Ouch!',nutStop:'Cut it out!',
@@ -71,7 +71,7 @@ let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlock
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
 let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=null;
-const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+':'+laps;
+const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v2':'')+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}
@@ -163,7 +163,7 @@ function status(){
  $('lap').dataset.short=open?p+' %':l+'/'+g.laps;$('lap').textContent=open?p+' %':t('lap')+' '+l+'/'+g.laps;
  const hint=$('obstacleHint'),near=phase==='run'&&R.upcoming(g,0,19).find(h=>h.at>=g.s-.3&&!g.strikes?.has(h.key));
  const special=phase==='run'&&R.featureHint(g),squirrel=phase==='run'&&R.squirrelHint(g);
- const msg=phase==='run'&&g.impact>0?t(g.hit==='nut'?(g.impact>R.nutImpact-.65?'nutAua':'nutStop'):g.hit==='log'?'hitLog':'hitWater'):
+ const msg=phase==='run'&&g.impact>0?t(g.hit==='nut'?(g.impact>R.nutImpact-.65?'nutAua':'nutStop'):g.hit==='log'?'hitLog':special==='raftSplash'?'raftSplash':'hitWater'):
   special?t(special):near?t(near.kind==='log'?'warningLog':near.kind==='pond'?'warningPond':'warningDitch'):squirrel?t(squirrel):'';
  if(hint.textContent!==msg)hint.textContent=msg;hint.hidden=!msg;hint.dataset.hit=String(g.impact>0);
  $('timer').textContent=time(g.time);$('stars').textContent='★ '+g.stars;$('stars').hidden=raceMode!=='trial';

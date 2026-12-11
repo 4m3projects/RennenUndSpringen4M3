@@ -6,12 +6,13 @@
 const animals=new Set(['fox','hare','dog','cat','wildcat','deer','boar']);
 const animal=v=>animals.has(v)?v:'fox';
 const rules=v=>{
+ if(Array.isArray(v)&&v.length===3&&v[0]===2&&v[1]===1&&v[2]==='rafts')return [2,1,'rafts'];
  if(!Array.isArray(v)||v[0]!==1||!Number.isInteger(v[1])||v[1]<1||v[1]>5)return null;
  if(v.length===2)return [1,v[1]];
  const c=root.TierRace?.course(v[2]);
- return v.length===3&&c&&c.id===v[2]&&c.id!=='oval'&&(!c.open||v[1]===1)?[1,v[1],c.id]:null;
+ return v.length===3&&c&&c.id===v[2]&&!['oval','rafts'].includes(c.id)&&(!c.open||v[1]===1)?[1,v[1],c.id]:null;
 };
-const roomRules=(laps,id)=>id&&id!=='oval'?[1,laps,id]:[1,laps];
+const roomRules=(laps,id)=>id==='rafts'?[2,1,id]:id&&id!=='oval'?[1,laps,id]:[1,laps];
 const onCourse=(a,n,id)=>id==='oval'?a.length===n:a.length===n+1&&a[n]===id;
 const withCourse=(a,id)=>id==='oval'?a:[...a,id];
 const codec=()=>root.Game4M3Invite?.create({prefix:'tier-online',rules});
@@ -159,7 +160,7 @@ const RIDE_RADIX=64,RIDE_OFF=480,RIDE_MAX=542,NUT_MAX=52;
 function encodePack(states,withCue=false){
  return states.map(g=>{
   const a=[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true];
-  if((withCue||g.course==='squirrels')&&!g.done){
+  if((withCue||g.course==='squirrels'||g.course==='rafts')&&!g.done){
    const kind=CUE_KINDS.indexOf(g.hit),ms=Math.round(g.impact*1000);
    if(kind>=0&&Number.isInteger(ms)&&ms>0&&ms<=CUE_LIMIT[kind])a.push(kind*CUE_STEP+ms);
   }
@@ -456,7 +457,7 @@ function create(options={}){
     const h=race.featureAt?.(room.course);
     // Both samples are standing on the same board. Evaluate its position at
     // the same smoothed clock the canvas uses instead of lagging behind it.
-    if(h&&h.kind!=='eagle'&&!a.jumpTime&&!g.jumpTime&&!a.speed&&!g.speed){
+    if(h&&h.kind!=='eagle'&&!a.jumpTime&&!g.jumpTime&&!a.speed&&!g.speed&&!race.raftWet?.(h,a)&&!race.raftWet?.(h,g)){
      const first=race.platformAt?.(h,a.s,a.lane,a.time),last=race.platformAt?.(h,g.s,g.lane,g.time);
      if(first&&last&&first.index===last.index){
       const deck=h.kind==='ferry'?race.ferryPose(h,value.time):race.raftPose(h,value.time,last.index);
