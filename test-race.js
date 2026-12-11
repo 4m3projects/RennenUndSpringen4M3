@@ -991,3 +991,32 @@ test('↑ and ↓ distinguish a hideout from a co-located tunnel, and ↑ still 
  const edge={...t,tunnels:[],ledges:[[172,210,48]]},c={...racer('Flocke'),x:154};
  advance(c,.01,{up:true},edge);assert.ok(!c.hidden&&c.climb===0);
 });
+
+test('all layout sizes give each patrol cover without cluttering tunnels or the finish',()=>{
+ const api=require('./race.js');
+ let count=0;
+ for(const level of api.TRACKS.keys())for(const length of Object.keys(api.LENGTHS))for(const varied of [false,true]){
+  const t=api.courseTrack(level,length,varied),legacy=api.courseTrack(level,length,varied,false);
+  const title=level+' '+length+' varied='+varied;
+  for(const key of ['finish','ledges','bridges','tunnels','wheels','birds','cats'])assert.deepEqual(t[key],legacy[key],title+': original obstacle positions '+key);
+  for(const [a,b] of t.birds||[]){
+   const local=t.hides.filter(x=>x>=a&&x<=b);
+   assert.ok(local.length===1||local.length===0&&t.hides.some(x=>x<a&&x>=a-146),title+': patrol '+a);
+  }
+  for(const [,,spot] of t.cats||[])assert.ok(t.hides.includes(spot),title+': cat shelter');
+  assert.ok(t.hides.length<=(t.birds?.length??0)+(t.cats?.length??0),title+': shelter budget');
+  for(const [i,x] of t.hides.entries()){
+   assert.ok(i===0||x-t.hides[i-1]>=112,title+': shelter spacing');
+   assert.ok(x>=96&&t.finish-x>=120,title+': start/finish');
+   const cat=t.cats?.some(([, ,spot])=>spot===x);
+   for(const [a,b] of t.tunnels)assert.ok(Math.min(Math.abs(a-x),Math.abs(b-x))>=(cat?56:64),title+': tunnel opening');
+   const p={...racer('Flocke'),x};
+   assert.equal(api.availableShelter(p,t),x,title+': actual usable shelter');
+  }
+  count++;
+ }
+ assert.equal(count,128);
+ assert.equal(api.courseTrack(9).hides.length,2);
+ assert.equal(api.courseTrack(9,'short',true,false).hides.length,11);
+ assert.equal(api.courseTrack(14).hides.length,4);
+});

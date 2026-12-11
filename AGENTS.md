@@ -83,3 +83,10 @@ Hamster, ↓ bleibt vor allem die Tunnelaktion. Ein kurzes → lässt ihn gesch�
 am Eingang rausschauen. Erst gehaltenes → bei freier Strecke verlässt das
 Versteck. Am Kletter- oder Laufradanschlag bleibt ↑ die passende Hindernisaktion.
 Alte Abwärts-Eingaben, Streckenpositionen und Rennzeitregeln beibehalten.
+
+Neue Hamsterrennen verteilen höchstens ein Versteck pro Vogelpatrouille und
+behalten die festen Katzenverstecke. Zu Tunneleingängen und -ausgängen,
+Hindernissen, anderen Verstecken und Ziellinie Abstand lassen. Ist die
+Patrouille durch eine Kiste belegt, Deckung davor anbieten. Alle Strecken und
+Längen prüfen. Alte laufende Spielstände und Online-Räume behalten ihr Layout;
+neue Online-Einladungen kennzeichnen das entzerrte Layout als Regelversion 12.

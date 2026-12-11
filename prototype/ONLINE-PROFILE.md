@@ -39,3 +39,8 @@ Der schnelle Kanal ist ausschließlich für Spielwerte und bleibt im lokalen und
 Offline-Spiel, in der Lobby und im Hintergrund aus. Der zentrale
 [Datenschutzhinweis](https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/)
 erklärt die getrennten Aufbewahrungszeiten für Proben und Hosting-Protokolle.
+
+Regelversion 12 nutzt den entzerrten Streckenplan: weniger Verstecke mit
+Abstand zu anderen Hindernissen und beiden Tunnelöffnungen. Version 11 und
+ältere Räume behalten ihren bisherigen Verlauf. Neu erstellte Räume und
+Wiederholungen in diesen Räumen teilen die gewählte Layoutversion.
