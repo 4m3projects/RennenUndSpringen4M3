@@ -108,3 +108,19 @@ auf trockenem Boden. Flöße vor den Tieren als Track-Oberfläche zeichnen,
 sonst kann die Perspektivsortierung die Beine mit dem Deck übermalen.
 Deckdaten für Sprung, Stand, Schatten und Grafik gemeinsam verwenden;
 Fuchs bis Wildschwein an beiden Ufern und auf allen Plattformen prüfen.
+
+Auf der Adlerrampe Holzflächen deckend und bis zur Kamera beschneiden:
+Auch vom Rampenscheitel aus darf kein Boden durch die Bretter scheinen.
+Die Floßfähre bleibt einfach. Bei den Floßsprüngen sind die Absprungstellen
+abwechselnd rechts und links mit einem gelben Pfeil markiert. Erst von dort
+und bei passender Position des nächsten Decks ist der Sprung möglich.
+Eine verfrühte Eingabe versenkt kein Tier; die Hinweise zeigen, ob es noch
+lenken oder warten muss. Auf allen Decks bleiben die Pfoten in der sicheren
+Standfläche. Tastatur und Touchsteuerung in beiden Handy-Formaten prüfen.
+
+Im Eichhörnchenwald nimmt jedes Tier beim nahen Vorbeilaufen ein
+Eichhörnchen mit. Es wirft höchstens zwei Nüsse automatisch auf nahe
+vorauslaufende Konkurrenten und springt nach kurzer Zeit wieder ab. Nüsse
+bremsen nur vorübergehend, vorbeirennen oder ausweichen bleibt möglich.
+Der Bestzeit-Geist wird nie getroffen. Im Online-Modus bestimmt der Gastgeber
+den Rennzustand, die Darstellung bleibt im bestehenden Datenlimit von 512 Byte.

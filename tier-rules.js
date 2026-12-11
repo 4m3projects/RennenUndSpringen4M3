@@ -26,7 +26,8 @@ const courses=[
  {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]},
  {id:'ferry',open:true,feature:'ferry',hazards:[log(52,-5.1,.5),pond(125,-7.4,.7),crossing('ferry',207,15),log(297,-.75,5.1)]},
  {id:'rafts',open:true,feature:'rafts',hazards:[pond(55,-7.2,.2),log(150,-.7,5.1),crossing('rafts',207,23),ditch(307)]},
- {id:'eagle',open:true,feature:'eagle',hazards:[log(54,-5.1,.3),ditch(135),crossing('eagle',207,32),pond(322,-.7,7.2)]}
+ {id:'eagle',open:true,feature:'eagle',hazards:[log(54,-5.1,.3),ditch(135),crossing('eagle',207,32),pond(322,-.7,7.2)]},
+ {id:'squirrels',open:true,hazards:[log(81,-5.1,.10),pond(163,-.6,7.25),log(259,.1,5.1),ditch(327)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
@@ -37,16 +38,74 @@ function nextUnlock(unlocked,id){
  const n=clamp(Math.trunc(Number(unlocked)||1),1,courses.length),l=course(id).level;
  return l===n?Math.min(courses.length,n+1):n;
 }
-function lapCount(laps,id){return course(id).open?1:clamp(Math.trunc(Number(laps)||1),1,5);}
-function pathAngle(s){return .67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);}
-const path=[{x:0,z:0}];
-for(let step=1;step<=Math.ceil(total)+115;step++){
- const a=pathAngle(step-.5),p=path[step-1];path.push({x:p.x-Math.sin(a),z:p.z+Math.cos(a)});
+// The pickup remains available to each racer independently. No animal species gets
+// a wider pickup radius, stronger shot, or a longer ride.
+const squirrelSpots=Object.freeze([[33,0],[95,-2.1],[148,2.2],[207,0],[276,-2.4],[346,2.25]].map(([s,lane])=>Object.freeze({s,lane})));
+const squirrelRide=4.8,squirrelOff=.62,nutAir=.52,nutImpact=.82;
+function squirrelSpotsNear(g){return g.course==='squirrels'?squirrelSpots:[];}
+function squirrelHint(g){
+ if(g.course!=='squirrels')return '';
+ if(g.nutTime>0)return 'squirrelToss';
+ if(g.squirrelOff>0)return 'squirrelOff';
+ if(g.squirrelRide>0)return 'squirrelRide';
+ return squirrelSpots.some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
 }
+function squirrelStep(states,g,oldS,oldLane,dt){
+ if(g.done||g.left){g.squirrelRide=g.squirrelOff=g.nutTime=0;return;}
+ const oldOff=g.squirrelOff||0,oldRide=g.squirrelRide||0,oldShot=g.nutTime||0;
+ g.squirrelOff=Math.max(0,oldOff-dt);
+ g.squirrelRide=Math.max(0,oldRide-dt);
+ g.nutTime=Math.max(0,oldShot-dt);
+ g.nutCooldown=Math.max(0,(g.nutCooldown||0)-dt);
+ if(oldShot>0&&g.nutTime===0){
+  const rival=states[g.nutTarget];
+  if(rival&&!rival.done&&!rival.left&&!rival.ghost&&!rival.impact&&rival.s>=g.s+1&&rival.s-g.s<=18&&
+     Math.abs(rival.lane-g.nutLane)<=1.18&&rival.height<=.65){
+   rival.hit='nut';rival.hitSerial++;rival.impact=nutImpact;rival.speed=Math.min(rival.speed,11.8);
+  }
+  g.nutTarget=-1;
+ }
+ if(oldRide>0&&(g.squirrelRide===0||g.nuts===0&&g.nutTime===0)){
+  g.squirrelRide=0;g.squirrelOff=squirrelOff;
+ }
+ if(!oldRide&&!oldOff&&g.s>oldS){
+  const pickup=squirrelSpots.find(p=>p.s>oldS&&p.s<=g.s&&
+    Math.abs(oldLane+(g.lane-oldLane)*(p.s-oldS)/(g.s-oldS)-p.lane)<=1.22);
+  if(pickup&&g.height<.68){
+   g.squirrelRide=squirrelRide;g.nuts=2;g.nutCooldown=.44;
+  }
+ }
+ if(g.squirrelRide>0&&g.nuts>0&&g.nutTime===0&&g.nutCooldown===0){
+  let best=-1,nearest=13;
+  for(let i=0;i<states.length;i++){
+   const r=states[i],gap=r.s-g.s;
+   if(r!==g&&!r.done&&!r.left&&!r.ghost&&r.course===g.course&&gap>=2.55&&gap<nearest&&Math.abs(r.lane-g.lane)<1.9){
+    best=i;nearest=gap;
+   }
+  }
+  if(best>=0){
+   g.nutTarget=best;g.nutLane=states[best].lane;g.nutTime=nutAir;g.nutCooldown=1.12;g.nuts--;
+  }
+ }
+}
+function lapCount(laps,id){return course(id).open?1:clamp(Math.trunc(Number(laps)||1),1,5);}
+function pathAngle(s,id){
+ const base=.67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);
+ return id==='squirrels'?.53*Math.sin(s*.027+.3)*Math.sin(s*.010)+.20*Math.sin(s*.039):base;
+}
+function makePath(id){
+ const path=[{x:0,z:0}];
+ for(let step=1;step<=Math.ceil(total)+115;step++){
+  const a=pathAngle(step-.5,id),p=path[step-1];path.push({x:p.x-Math.sin(a),z:p.z+Math.cos(a)});
+ }
+ return path;
+}
+const path=makePath('ridge'),squirrelPath=makePath('squirrels');
 function track(s,lane=0,id='oval'){
  if(!course(id).open)return ovalTrack(s,lane);
- const u=clamp(s,0,path.length-2),i=Math.floor(u),p=path[i],q=path[i+1];
- const a=pathAngle(s),curvature=(pathAngle(s+.1)-pathAngle(s-.1))*5;
+ const line=id==='squirrels'?squirrelPath:path;
+ const u=clamp(s,0,line.length-2),i=Math.floor(u),p=line[i],q=line[i+1];
+ const a=pathAngle(s,id),curvature=(pathAngle(s+.1,id)-pathAngle(s-.1,id))*5;
  return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
          z:p.z+(q.z-p.z)*(u-i)+Math.sin(a)*lane+(s<0?s*Math.cos(a):0),a,curve:curvature*rad};
 }
@@ -116,6 +175,19 @@ function landingPose(h,time,target,lane){
  // Place the widest paws and longest strides well inside the wooden rim.
  return {s:deck.s,lane:h.kind==='ferry'?clamp(lane,-deck.halfWidth+.95,deck.halfWidth-.95):deck.lane};
 }
+// A ramp mark on alternating sides of the two intermediate rafts.
+const raftMarker=i=>i===0?1.32:i===1?-1.32:0;
+const raftJumpTime=from=>from<0?.60:.64;
+function raftTransfer(h,t,from,lane){
+ const next=from+1,source=from>=0?raftPose(h,t,from):null;
+ if(next===3)return 'raftShore';
+ const mark=raftMarker(from);
+ if(source&&Math.abs(lane-source.lane-mark)>.57)return lane<source.lane+mark?'raftRight':'raftLeft';
+ // Use the next deck's arrival position, not its position at takeoff.
+ const deck=raftPose(h,t+raftJumpTime(from),next);
+ if(Math.abs(lane-deck.lane)<=1.32)return 'raftJump';
+ return source?'raftWait':lane<deck.lane?'raftRight':'raftLeft';
+}
 function featureHint(g){
  const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
  if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
@@ -127,9 +199,7 @@ function featureHint(g){
  if(g.jumpTime>.18&&g.s>h.at+.1)return 'raftAir';
  let from=g.feature?.raft??-1;
  if(!g.feature&&g.s>h.at+.1)from=g.s>h.at+16.9?2:g.s>h.at+8?1:0;
- if(from===2)return 'raftShore';
- const to=raftPose(h,g.time,from+1);
- return Math.abs(g.lane-to.lane)<=3.55?'raftJump':'raftWait';
+ return raftTransfer(h,g.time,from,g.lane);
 }
 function scripted(g,h,dt,inp){
  const f=g.feature,t=g.time+dt;
@@ -151,14 +221,17 @@ function scripted(g,h,dt,inp){
  if(f?.phase==='ride'){
   const deck=h.kind==='ferry'?ferryPose(h,t):raftPose(h,t,f.raft);
   if(h.kind==='ferry')return deck.arrived?launch('jump',.48,{raft:1}):state(deck.s,g.lane,0,0,0,f);
-  const next=f.raft+1,tgt=next===3?deck:raftPose(h,t,next);
-  if(inp.jump&&Math.abs(deck.lane-tgt.lane)<=3.55)return launch('jump',.64,{raft:next});
-  return state(g.s,deck.lane,0,0,0,f);
+  const next=f.raft+1,previous=raftPose(h,g.time,f.raft);
+  // Slide relative to the deck (not the bank) and keep all paws clear of its rim.
+  const offset=clamp(g.lane-previous.lane+clamp(Number(inp.steer)||0,-1,1)*4.3*dt,-1.78,1.78);
+  const lane=clamp(deck.lane+offset,-laneEdge,laneEdge),cue=raftTransfer(h,t,f.raft,lane);
+  if(inp.jump&&(cue==='raftJump'||cue==='raftShore'))return launch('jump',raftJumpTime(f.raft),{raft:next});
+  return state(deck.s,lane,0,0,0,f);
  }
  if(g.s<h.gate-1e-5||g.s>h.end)return null;
  if(h.kind==='eagle'&&inp.jump)return launch('eagle',2.45);
  if(h.kind==='ferry'&&inp.jump&&ferryPose(h,t).docked)return launch('jump',.53,{raft:0});
- if(h.kind==='rafts'&&inp.jump&&Math.abs(g.lane-raftPose(h,t,0).lane)<=3.55)return launch('jump',.60,{raft:0});
+ if(h.kind==='rafts'&&inp.jump&&raftTransfer(h,t,-1,g.lane)==='raftJump')return launch('jump',raftJumpTime(-1),{raft:0});
  const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*4*dt,-width+.42,width-.42);
  return state(h.gate,lane,0,0,0,null);
 }
@@ -168,7 +241,7 @@ function motion(g,dt,inp,sideFloor=0){
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
-  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,g.impact>0?g.hit==='log'?9:6:maxSpeed);
+  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,g.impact>0?g.hit==='nut'?11.8:g.hit==='log'?9:6:maxSpeed);
   const v=(prevSpeed+speed)/2;
   const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
   const curve=track(g.s,0,g.course).curve,ds=v*dt/(1+curve*lane/rad);
@@ -202,7 +275,10 @@ function apply(g,m,dt){
 function step(g,dt,inp={}){
   if(g.done)return g;dt=clamp(Number(dt)||0,0,.1);
   const count=course(g.course).hazards.length?Math.max(1,Math.ceil(dt*60)):1;
-  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,course(g.course).feature?dt/count:dt,n?{...inp,jump:false}:inp),dt/count);
+  for(let n=0;n<count&&!g.done;n++){
+   const oldS=g.s,oldLane=g.lane;apply(g,motion(g,course(g.course).feature||g.course==='squirrels'?dt/count:dt,n?{...inp,jump:false}:inp),dt/count);
+   if(g.course==='squirrels')squirrelStep([g],g,oldS,oldLane,dt/count);
+  }
   return g;
 }
 function relative(a,b,id){
@@ -256,7 +332,9 @@ function stepPack(states,dt,inputs=[]){
       if(x&&y&&!x.scripted&&!y.scripted&&!x.clearDock&&!y.clearDock&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
     }
     if(overlap)next.forEach((m,k)=>{if(m&&!m.scripted){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
+    const previous=states[0]?.course==='squirrels'?states.map(g=>[g.s,g.lane]):null;
     for(let k=0;k<states.length;k++)if(next[k])apply(states[k],next[k],part);
+    if(previous)for(let k=0;k<states.length;k++)if(next[k])squirrelStep(states,states[k],...previous[k],part);
   }
   return states;
 }
@@ -281,11 +359,20 @@ function botInput(g,states,i){
       if(score>best){best=score;wanted=test;}
     }
   }
+  if(g.course==='squirrels'&&!g.squirrelRide&&!g.squirrelOff){
+   const pickup=squirrelSpots.find(p=>p.s-g.s>0&&p.s-g.s<23);
+   if(pickup&&clearance(pickup.lane)>3)wanted=pickup.lane;
+  }
   let jump=false;
   const crossing=featureAt(g.course);
   if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
-   const f=g.feature,lane=crossing.kind==='rafts'&&!f?raftPose(crossing,g.time+.5,0).lane:0;
-   return {gas:1,brake:false,steer:f?0:clamp((lane-g.lane)*.78,-1,1),
+   const f=g.feature;
+   if(crossing.kind==='rafts'){
+    const from=f?.raft??-1,cue=featureHint(g);
+    const lane=from<0?raftPose(crossing,g.time+.60,0).lane:raftPose(crossing,g.time,from).lane+raftMarker(from);
+    return {gas:1,brake:false,steer:clamp((lane-g.lane)*2.65,-1,1),jump:g.s>=crossing.gate-.007&&!g.jumpTime&&(cue==='raftJump'||cue==='raftShore')};
+   }
+   return {gas:1,brake:false,steer:f?0:clamp(-g.lane*.78,-1,1),
     jump:(g.s>=crossing.gate-.007)&&!g.jumpTime};
   }
   const hazard=upcoming(g,0,21).find(h=>h.at>=g.s-1);
@@ -329,6 +416,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftMarker,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
