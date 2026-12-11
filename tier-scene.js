@@ -135,7 +135,7 @@ for(let s=1;s<R.total;s+=2.8){
 }
 return props;}
 const roundProps=makeProps('oval');
-let openProps;
+let openProps,autumnProps,autumnTrees;
 function create(canvas){
 const c=canvas.getContext('2d',{alpha:false});
 const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
@@ -144,9 +144,27 @@ let courseId='oval';
 const road=(s,lane=0)=>R.track(s,lane,courseId);
 let renderBend=0,lastLane=0,lastDistance=0,lastFrame=-1;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;const ratio=Math.min(window.devicePixelRatio||1,1.65);if(W!==w||H!==h||ratio!==dpr){W=w;H=h;dpr=ratio;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}c.setTransform(dpr,0,0,dpr,0,0);return true;}
-function proj(x,y,z){const dx=x-X,dz=z-Z,dy=y-Y,forward=-sn*dx+cs*dz,zz=forward*pitchC-dy*pitchS,vy=dy*pitchC+forward*pitchS;
- if(zz<.55)return null;
- const k=F/zz;return {x:CX+(dx*cs+dz*sn)*k,y:CY-vy*k,k,z:zz};}
+function cameraPoint(x,y,z){
+ const dx=x-X,dz=z-Z,dy=y-Y,forward=-sn*dx+cs*dz;
+ return {x:dx*cs+dz*sn,y:dy*pitchC+forward*pitchS,z:forward*pitchC-dy*pitchS};
+}
+const near=.55;
+function screen(p){const k=F/p.z;return {x:CX+p.x*k,y:CY-p.y*k,k,z:p.z};}
+function proj(x,y,z){const p=cameraPoint(x,y,z);return p.z<near?null:screen(p);}
+function solidFace(points,color){
+ const camera=points.map(([s,n,y])=>{const p=road(s,n);return cameraPoint(p.x,y,p.z);});
+ const clipped=[];
+ for(let i=0;i<camera.length;i++){
+  const a=camera[i],b=camera[(i+1)%camera.length],inside=a.z>=near;
+  if(inside)clipped.push(a);
+  if(inside!==(b.z>=near)){
+   const t=(near-a.z)/(b.z-a.z);
+   clipped.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:near});
+  }
+ }
+ if(clipped.length>=3)poly(clipped.map(screen),color);
+}
+
 function poly(pts,color){if(pts.some(p=>!p))return;c.fillStyle=color;c.beginPath();for(let i=0;i<pts.length;i++)i?c.lineTo(pts[i].x,pts[i].y):c.moveTo(pts[i].x,pts[i].y);c.closePath();c.fill();}
 function line(p,q,ink,w){if(!p||!q)return;c.strokeStyle=ink;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();}
 function oval(x,y,rx,ry,fill){if(rx<=0||ry<=0)return;c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
@@ -194,7 +212,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
  const blend=inLeap?Math.min(1,progress*8,(1-progress)*8):0;
  const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend);
  const drop=(pose?.[1]??0)*blend+run[1]*(1-blend);
- const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
+ const aa=player.a-steer*.17+(footing?.turn??0),ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
  const px=player.x,pz=player.z,xx=sx*cc,xz=sx*ss,zx=-sz*ss,zz=sz*cc;
  const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,y*sy+lift,pz+x*xz+z*zz);
  const point=(x,y,z)=>worldPoint(x,.60+(y-.60)*pc+z*ps+drop,z*pc-(y-.60)*ps);
@@ -311,6 +329,80 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
  faces.sort((a,b)=>b[2]-a[2]);for(const f of faces)poly(f[0],f[1]);
 }
 function vertex(s,n,y=0){const p=road(s,n);return proj(p.x,y,p.z);}
+// Low-cost, anchored cartoon: silhouette, ears and curled tail stay readable
+// even when the runner is small in a phone viewport.
+function squirrelArt(p,frame,motion=0,throwing=false){
+ const k=R.clamp(p.k*.72,1.3,44);
+ c.save();c.translate(p.x,p.y);c.scale(k,k);c.rotate(motion*.18);
+ function silhouette(path,fill){c.beginPath();path();c.closePath();c.fillStyle=fill;c.strokeStyle='#512d22';c.lineWidth=.045;c.stroke();c.fill();}
+ silhouette(()=>{c.moveTo(.11,-.10);c.bezierCurveTo(.56,-.15,.84,-.86,.51,-1.03);c.bezierCurveTo(.18,-1.18,.07,-.80,.29,-.68);c.bezierCurveTo(.45,-.58,.44,-.45,.11,-.32);},'#bc5329');
+ c.beginPath();c.moveTo(.29,-.24);c.bezierCurveTo(.63,-.41,.63,-.79,.46,-.91);c.lineWidth=.069;c.strokeStyle='#ec9361';c.stroke();
+ oval(-.105,-.035,.166,.052,'#683c2b');oval(.085,-.034,.14,.05,'#683c2b');
+ oval(0,-.23,.235,.25,'#9b4128');oval(-.046,-.205,.162,.204,'#cf6636');
+ silhouette(()=>{c.moveTo(-.20,-.61);c.lineTo(-.17,-.87);c.quadraticCurveTo(-.06,-.88,-.04,-.65);},'#ab4b30');
+ silhouette(()=>{c.moveTo(.04,-.65);c.quadraticCurveTo(.17,-.94,.213,-.80);c.lineTo(.22,-.57);},'#ab4b30');
+ oval(-.015,-.54,.257,.197,'#a5442a');oval(-.054,-.52,.209,.166,'#da7340');
+ oval(-.204,-.493,.071,.06,'#ffe0ae');oval(-.193,-.548,.028,.033,'#38241e');
+ oval(-.283,-.499,.030,.023,'#402521');
+ oval(throwing?-.31:-.198,throwing?-.41:-.26,.079,.047,'#a84b2e');
+ c.restore();
+}
+function squirrelMarker(o,frame){
+ const {s,lane}=o.spot;
+ const p=o.p;
+ oval(p.x,p.y+Math.max(1,p.k*.04),p.k*.34,p.k*.081,'#453c245e');
+ const a=s+.35,b=s-.37,l=lane-.46,r=lane+.46;
+ line(vertex(b,l,.025),vertex(b,r,.025),'#f8ce77',Math.max(1.3,p.k*.065));
+ line(vertex(b,l,.025),vertex(a,l,.025),'#f8ce77',Math.max(1.3,p.k*.065));
+ line(vertex(b,r,.025),vertex(a,r,.025),'#f8ce77',Math.max(1.3,p.k*.065));
+ squirrelArt(vertex(s,lane,.11+.045*Math.sin(frame*4.5+s))||p,frame);
+ // A bobbing acorn above the pickup stays visible even when the runner's
+ // head is directly between the camera and a squirrel sitting on the trail.
+ const mark=vertex(s,lane,1.66+.10*Math.sin(frame*4+s));
+ if(mark){
+  const k=R.clamp(mark.k*.22,4,13),x=mark.x,y=mark.y;
+  oval(x,y,k*1.17,k*1.17,'#513821');
+  oval(x,y,k,k,'#ffe9a8');
+  oval(x,y+k*.19,k*.48,k*.59,'#b97434');
+  oval(x,y-k*.22,k*.55,k*.32,'#724c2a');
+  line({x:x+k*.02,y:y-k*.43},{x:x+k*.22,y:y-k*.64},'#724c2a',Math.max(1,k*.17));
+ }
+
+}
+function squirrelRider(g,id,support,frame){
+ if(!(g.squirrelRide>0||g.squirrelOff>0)||g.ghost||g.done)return;
+ const sy=animals[id]?.size?.[1]??1,back=sy*.80+support.lift;
+ const exit=g.squirrelOff>0?1-g.squirrelOff/R.squirrelOff:0;
+ const entry=g.squirrelRide>0?R.clamp((R.squirrelRide-g.squirrelRide)/.27,0,1):1;
+ const hop=exit>0?back*(1-exit)+.67*Math.sin(Math.PI*exit):back*entry+.48*Math.sin(Math.PI*entry);
+ const lateral=exit>0?exit*2.15:(1-entry)*.65;
+ const p=vertex(g.s-.28-exit*2.8,g.lane+lateral,hop+(exit>0?0:Math.sin(frame*11)*g.speed*.003));
+ if(p)squirrelArt(p,frame,exit>0?exit:0,g.nutTime>R.nutAir*.63);
+}
+function nutArt(o){
+ const p=o.p,k=R.clamp(p.k*.14,1.6,9);
+ if(o.tail)line(o.tail,p,'#ffe09b99',Math.max(1,k*.41));
+ oval(p.x,p.y,k,k*.73,'#60391d');oval(p.x-k*.13,p.y-k*.13,k*.71,k*.52,'#dca95e');
+}
+function nutReaction(g,support){
+ if(g.hit!=='nut'||!(g.impact>0)||g.ghost)return;
+ const elapsed=R.clamp(R.nutImpact-g.impact,0,R.nutImpact);
+ support.turn=2.58*smoothTurn(elapsed/.24)*smoothTurn(g.impact/.28);
+}
+function smoothTurn(x){const t=R.clamp(x,0,1);return t*t*(3-2*t);}
+function nutBubble(g,support,id){
+ if(g.hit!=='nut'||!(g.impact>0)||g.ghost)return;
+ const p=vertex(g.s,g.lane,support.lift+(animals[id]?.size?.[1]??1)*1.62);if(!p)return;
+ const en=document.documentElement.lang==='en',early=g.impact>R.nutImpact-.65;
+ const caption=early?(en?'Ouch!':'Aua!'):(en?'Cut it out!':'Lass das!');
+ const font=R.clamp(p.k*.28,9,18);
+ c.save();c.font='800 '+font+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+ const w=c.measureText(caption).width+14,h=font+9,x=R.clamp(p.x+8,w/2+2,W-w/2-2),y=Math.max(h/2+4,p.y-4);
+ c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,7);c.fillStyle='#ffedcd';c.fill();
+ poly([{x:x-5,y:y+h/2-2},{x:x+2,y:y+h/2+5},{x:x+2,y:y+h/2-2}],'#ffedcd');
+ c.fillStyle='#3f2820';c.fillText(caption,x,y);c.restore();
+}
+
 function slab(a,b,l1,r1,l2,r2,color,y=.018){
  poly([vertex(a,l1,y),vertex(a,r1,y),vertex(b,r2,y),vertex(b,l2,y)],color);
 }
@@ -374,6 +466,12 @@ function raftArt(o,frame){
  for(const x of [a+.08,b-.08]){
   line(vertex(x,l+.06,y+.025),vertex(x,r-.06,y+.025),'#fff0bb',2.2);
  }
+ if(!o.ferry&&o.index<2){
+  const n=lane+R.raftMarker(o.index);
+  slab(a+.32,b-.24,n-.48,n+.48,n-.48,n+.48,'#654c2f',y+.021);
+  const pt=(s,l)=>vertex(s,n+l,y+.031);
+  poly([pt(b-.28,0),pt(s+.52,.42),pt(s+.52,.17),pt(a+.4,.17),pt(a+.4,-.17),pt(s+.52,-.17),pt(s+.52,-.42)],'#ffe078');
+ }
 }
 function riverBank(h){
  for(const [a,b] of [[h.gate-2,h.at],[h.end,h.end+2.35]]){
@@ -393,17 +491,20 @@ function rampArt(h){
  // Exposed triangular stringers and pairs of supports read as a real rise.
  for(const side of [-1,1]){
   const lane=side*(w-.045);
-  poly([vertex(h.at,lane,.035),vertex(h.gate,lane,.035),vertex(h.gate,lane,H)],'#6a4432');
+  solidFace([[h.at,lane,0],[h.gate,lane,0],[h.gate,lane,H]],'#6a4432');
   for(const x of [h.at+2.5,h.at+5,h.gate-.5]){
    const y=R.featureRise(h,x);
    line(vertex(x,lane,0),vertex(x,lane,y+.32),'#7a5237',3.3);
    line(vertex(x-.85,lane,.05),vertex(x,lane,y*.83),'#ad7547',2);
   }
  }
- poly([vertex(h.gate,-w,0),vertex(h.gate,w,0),vertex(h.gate,w,H),vertex(h.gate,-w,H)],'#805332');
+ solidFace([[h.gate,-w,0],[h.gate,w,0],[h.gate,w,H],[h.gate,-w,H]],'#805332');
+ // An opaque, clipped base and slightly overlapping planks prevent seams
+ // from showing the ground through the deck, even from up on the ramp.
+ solidFace([[h.at,-w,0],[h.at,w,0],[h.gate,w,H],[h.gate,-w,H]],'#a76c3d');
  for(let b=h.gate;b>h.at;b-=.54){
-  const a=Math.max(h.at,b-.54),p=R.featureRise(h,a),q=R.featureRise(h,b);
-  poly([vertex(a,-w,p),vertex(a,w,p),vertex(b,w,q),vertex(b,-w,q)],color(b));
+  const a=Math.max(h.at,b-.55),p=R.featureRise(h,a),q=R.featureRise(h,b);
+  solidFace([[a,-w,p],[a,w,p],[b,w,q],[b,-w,q]],color(b));
   line(vertex(a,-w+.09,p+.007),vertex(a,w-.09,p+.007),'#744d34a0',1.1);
   for(const side of [-1,1]){
    const l=side*(w-.17);
@@ -470,8 +571,8 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   const t=R.clamp((g.s-(special.at-6))/6,0,1)*R.clamp((special.end+5-g.s)/5,0,1);
   const angle=.105+t*.047;pitchC=Math.cos(angle);pitchS=Math.sin(angle);Y+=t*.38;
  }
- const worldClock=g.time;
- const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cadabb');bg.addColorStop(.22,'#f7dfa1');bg.addColorStop(.47,'#9b9f5d');bg.addColorStop(1,'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
+ const worldClock=g.time,woodland=courseId==='squirrels';
+ const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,woodland?'#ecdbbc':'#cadabb');bg.addColorStop(.22,woodland?'#f8d99a':'#f7dfa1');bg.addColorStop(.47,woodland?'#a58552':'#9b9f5d');bg.addColorStop(1,woodland?'#73572c':'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const sun=c.createRadialGradient(W*.66,H*.12,0,W*.66,H*.12,H*.59);sun.addColorStop(0,'#ffecb67e');sun.addColorStop(1,'#ffe9a000');c.fillStyle=sun;c.fillRect(0,0,W,H*.59);
  let start=Math.floor(g.s/2)*2;
  for(let s=start+104;s>=start-8;s-=2){
@@ -507,11 +608,34 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    for(const bird of birds){const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});}
   }
  }
+ if(courseId==='squirrels'){
+  const group=[g,...rivals].filter(r=>r&&!r.ghost&&!r.left);
+  for(const spot of R.squirrelSpotsNear(g)){
+   if(spot.s<g.s-.3||spot.s>g.s+58)continue;
+   const p=vertex(spot.s,spot.lane,.035);
+   if(p)objects.push({kind:'squirrel',p,spot});
+  }
+  for(const runner of group){
+   if(!(runner.nutTime>0))continue;
+   const target=group.find(r=>r!==runner&&r.id===runner.nutTarget);
+   if(!target)continue;
+   const t=R.clamp(1-runner.nutTime/R.nutAir,0,1);
+   const point=u=>vertex(runner.s+(target.s-runner.s)*u,runner.lane+((runner.nutLane??target.lane)-runner.lane)*u,1.28+Math.sin(Math.PI*u)*2);
+   const p=point(t);if(p)objects.push({kind:'nut',p,tail:point(Math.max(0,t-.11))});
+  }
+ }
  for(const h of hazards)if(h.kind==='log'){
   const p=vertex((h.at+h.end)*.5,(h.left+h.right)*.5);if(p)objects.push({kind:'log',p,h});
  }
  if(open&&!openProps)openProps=makeProps('ridge');
- for(const a of open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
+ if(woodland&&!autumnProps){
+  autumnProps=makeProps('squirrels');
+  autumnTrees=trees.map(tree=>{
+   const a=document.createElement('canvas');a.width=tree.width;a.height=tree.height;
+   const ctx=a.getContext('2d');ctx.filter='hue-rotate(-29deg) saturate(1.42)';ctx.drawImage(tree,0,0);return a;
+  });
+ }
+ for(const a of woodland?autumnProps:open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
  const loop=Math.floor(g.s/R.total);
  for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i)||special&&at>=special.at&&at<=special.end)return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
  if(end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
@@ -523,7 +647,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  const fp=proj(runner.x,0,runner.z);if(fp)objects.push({kind:'runner',p:fp});
  objects.sort((a,b)=>b.p.z-a.p.z);
  for(let o of objects){let p=o.p,k=p.k;
-  if(o.kind==='tree'){let h=o.h*k,w=h*.69; if(p.z<42)oval(p.x+k*.46,p.y,w*.43,h*.065,'#33462455');c.drawImage(trees[o.art],p.x-w*.5,p.y-h,w,h);}
+  if(o.kind==='tree'){let h=o.h*k,w=h*.69; if(p.z<42)oval(p.x+k*.46,p.y,w*.43,h*.065,'#33462455');c.drawImage((woodland?autumnTrees:trees)[o.art],p.x-w*.5,p.y-h,w,h);}
   else if(o.kind==='grass'){
    if(p.z>50)continue;let d=k*o.h;c.fillStyle='#657f3d';c.beginPath();c.moveTo(p.x-d*.65,p.y);c.quadraticCurveTo(p.x-d*.9,p.y-d*.55,p.x-d*.83,p.y-d*.87);c.quadraticCurveTo(p.x-d*.18,p.y-d*.59,p.x,p.y);c.quadraticCurveTo(p.x+d*.17,p.y-d*.76,p.x+d*.68,p.y-d);c.quadraticCurveTo(p.x+d*.75,p.y-d*.48,p.x+d*.48,p.y);c.fill();
    let colors=['#ffd86c','#f0c5d6','#d2b5ee','#fff5cf'];for(let i=0;i<3;i++){let xx=p.x+(i-1)*d*.55,yy=p.y-d*(.48+i%2*.29);line({x:xx,y:yy},{x:p.x,y:p.y},'#536b33',Math.max(1,d*.08));oval(xx,yy,d*.19,d*.16,colors[o.petal]);}
@@ -533,15 +657,21 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   } else if(o.kind==='log')logArt(o.h);
   else if(o.kind==='eagle')eagleArt(o,frame);
   else if(o.kind==='star')star(p,frame,o.i);
+  else if(o.kind==='squirrel')squirrelMarker(o,frame);
+  else if(o.kind==='nut')nutArt(o);
   else if(o.kind==='rival'){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
    const support=landingRender(special,r,worldClock);
+   nutReaction(r,support);
    animal(o.pos,r.stride,r.speed>.1,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
+   if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame);nutBubble(r,support,r.animal);}
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);}
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
+   if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
+  }
   else if(o.kind==='gate'){
    let a=road(o.at,-R.width-.18),b=road(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);

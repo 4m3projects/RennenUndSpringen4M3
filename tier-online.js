@@ -152,13 +152,21 @@ function createTransport({gameId,seat,secret,rtc,clock,onOpen,onClose,onData}){
  return {begin,accept,send,close,next:()=>out[0]??null,shift:()=>out.shift()};
 }
 const STATE_FIELDS=['s','lane','speed','time','stars','stride','height','jumpTime'];
-const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch'], CUE_LIMIT=[750,1150,1150];
+const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch','nut'], CUE_LIMIT=[750,1150,1150,1800];
+// The new course has no legacy rooms. Pack its visual timers in one optional
+// integer (10 ms units), without changing existing tracks or the relay API.
+const RIDE_RADIX=64,RIDE_OFF=480,RIDE_MAX=542,NUT_MAX=52;
 function encodePack(states,withCue=false){
  return states.map(g=>{
   const a=[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true];
-  if(withCue&&!g.done){
+  if((withCue||g.course==='squirrels')&&!g.done){
    const kind=CUE_KINDS.indexOf(g.hit),ms=Math.round(g.impact*1000);
    if(kind>=0&&Number.isInteger(ms)&&ms>0&&ms<=CUE_LIMIT[kind])a.push(kind*CUE_STEP+ms);
+  }
+  if(g.course==='squirrels'&&!g.done){
+   const ride=g.squirrelOff>0?RIDE_OFF+clamp(Math.round(g.squirrelOff*100),1,62):clamp(Math.round((g.squirrelRide||0)*100),0,RIDE_OFF);
+   const nut=clamp(Math.round((g.nutTime||0)*100),0,NUT_MAX);
+   if(ride||nut){if(a.length===9)a.push(0);a.push(ride*RIDE_RADIX+nut);}
   }
   return a;
  });
@@ -167,16 +175,27 @@ function decodePack(raw,r,current){
  if(!Array.isArray(raw)||raw.length!==2)return null;
  const limits=[[-12,r.total*5+.02],[-r.width-.1,r.width+.1],[0,r.maxSpeed+.02],[0,3600],[0,1000],[0,24000],[0,2],[0,r.jumpDuration+.001]];
  const out=[];
- for(const a of raw){
-  if(!Array.isArray(a)||![9,10].includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
-  let impact=0,hit=null;
-  if(a.length===10){
-   if(a[8]||!Number.isSafeInteger(a[9])||a[9]<1)return null;
-   const kind=Math.floor(a[9]/CUE_STEP),ms=a[9]%CUE_STEP;
-   if(kind>=CUE_KINDS.length||ms<1||ms>CUE_LIMIT[kind])return null;
-   hit=CUE_KINDS[kind];impact=ms/1000;
+ for(const [index,a] of raw.entries()){
+  const hasSquirrels=current[index]?.course==='squirrels';
+  if(!Array.isArray(a)||!(hasSquirrels?[9,10,11]:[9,10]).includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
+  let impact=0,hit=null,squirrelRide=0,squirrelOff=0,nutTime=0;
+  if(a.length>9){
+   if(a[8]||!Number.isSafeInteger(a[9])||a[9]<(a.length===11?0:1))return null;
+   if(a[9]){
+    const kind=Math.floor(a[9]/CUE_STEP),ms=a[9]%CUE_STEP;
+    if(kind>=(hasSquirrels?4:3)||ms<1||ms>CUE_LIMIT[kind])return null;
+    hit=CUE_KINDS[kind];impact=ms/1000;
+   }
   }
-  out.push({...Object.fromEntries(STATE_FIELDS.map((k,i)=>[k,a[i]])),done:a[8],impact,hit});
+  if(a.length===11){
+   if(!Number.isSafeInteger(a[10])||a[10]<=0)return null;
+   const ride=Math.floor(a[10]/RIDE_RADIX),nut=a[10]%RIDE_RADIX;
+   if(ride>RIDE_MAX||nut>NUT_MAX)return null;
+   if(ride>RIDE_OFF)squirrelOff=(ride-RIDE_OFF)/100;else squirrelRide=ride/100;
+   nutTime=nut/100;
+  }
+  out.push({...Object.fromEntries(STATE_FIELDS.map((k,i)=>[k,a[i]])),done:a[8],impact,hit,
+   ...(hasSquirrels?{squirrelRide,squirrelOff,nutTime,nutTarget:nutTime>0?1-index:-1}:{})});
  }
  if(out.some((p,i)=>p.time<current[i].time-.10||p.s>current[i].laps*r.total+.02))return null;
  return out;
@@ -428,6 +447,10 @@ function create(options={}){
   rendered=lis.map((g,i)=>{
    const a=previous[i],value={...g,impact:Math.max(0,g.impact-(t-snapshotAt)/1000)};
    for(const k of ['s','lane','speed','stride','height','jumpTime'])value[k]=a[k]+(g[k]-a[k])*mix;
+   if(room.course==='squirrels')for(const k of ['squirrelRide','squirrelOff','nutTime']){
+    if(a[k]>0&&g[k]>0&&g[k]<=a[k])value[k]=a[k]+(g[k]-a[k])*mix;
+    else if(g[k]>0&&mix<1)value[k]=g[k]; // Show a newly observed action as soon as it arrives.
+   }
    if(race.course?.(room.course).feature&&!g.done){
     value.time=a.time+(g.time-a.time)*mix;
     const h=race.featureAt?.(room.course);

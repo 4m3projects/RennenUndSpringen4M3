@@ -8,9 +8,9 @@ function segment(id,at,lane,input,{speed=20,before=5.8,until=at+18}={}){
  return g;
 }
 test('levels are ordered, and only the latest unlocked finish opens the next',()=>{
- a.deepEqual(R.courses.map(c=>c.id),['oval','logs','pond','ditch','ridge','ferry','rafts','eagle']);
+ a.deepEqual(R.courses.map(c=>c.id),['oval','logs','pond','ditch','ridge','ferry','rafts','eagle','squirrels']);
  a.equal(R.nextUnlock(1,'oval'),2);a.equal(R.nextUnlock(2,'oval'),2);
- a.equal(R.nextUnlock(1,'ridge'),1);a.equal(R.nextUnlock(5,'ridge'),6);a.equal(R.nextUnlock(8,'eagle'),8);
+ a.equal(R.nextUnlock(1,'ridge'),1);a.equal(R.nextUnlock(5,'ridge'),6);a.equal(R.nextUnlock(8,'eagle'),9);a.equal(R.nextUnlock(9,'squirrels'),9);
  a.equal(R.upcoming({...R.create(1),s:40}).length,0);
 });
 test('a tree trunk can be jumped, avoided or hit once',()=>{
@@ -80,8 +80,7 @@ test('rafts have three separate platforms, reject an early jump and require a fi
  R.step(g,1/60,{jump:true});a.equal(g.s,h.gate);
  const stages=[];
  for(let i=0;i<1300&&g.s<=h.end;i++){
-  const cue=R.featureHint(g);
-  R.step(g,1/60,{jump:cue==='raftJump'||cue==='raftShore',gas:1,steer:g.feature?0:(R.raftPose(h,g.time,0).lane-g.lane)*.4});
+  R.step(g,1/60,R.botInput(g,[g],1));
   if(g.feature?.phase==='ride'&&!stages.includes(g.feature.raft))stages.push(g.feature.raft);
  }
  a.deepEqual(stages,[0,1,2]);a.ok(g.s>h.end);a.equal(g.hitSerial,0);
@@ -116,9 +115,8 @@ test('all animals land securely on the moving deck from either side or center',(
     const from=g.feature?.raft;
     const next=from==null?0:from+1;
     const target=id==='ferry'?R.ferryPose(h,g.time):next===3?{lane:g.lane}:R.raftPose(h,g.time,next);
-    const jump=!g.jumpTime&&(id==='ferry'?g.s===h.gate&&target.docked:Math.abs(target.lane-g.lane)<=3.53);
-    const steer=!g.feature&&id==='rafts'?R.clamp((target.lane-g.lane)*.78,-1,1):0;
-    const before=g.s;R.step(g,1/60,{gas:1,jump,steer});
+    const inputs=id==='ferry'?{gas:1,jump:!g.jumpTime&&g.s===h.gate&&target.docked}:R.botInput(g,[g],1);
+    const before=g.s;R.step(g,1/60,inputs);
     a.ok(g.s+1e-7>=before,'distance must not go backwards');
     if(g.feature?.phase==='ride'){
      rides++;names.add(g.feature.raft);
@@ -133,4 +131,26 @@ test('all animals land securely on the moving deck from either side or center',(
    a.deepEqual([...names],id==='ferry'?[0]:[0,1,2]);
   }
  }
+});
+
+
+test('straight jumps cannot clear the moving rafts; alternate side markers and wait for alignment',()=>{
+ const g=R.create(1,'rafts'),h=R.featureAt(g.course);
+ Object.assign(g,{s:h.gate,lane:R.raftPose(h,.6,0).lane});
+ R.step(g,1/60,{jump:true});
+ for(let i=0;i<42;i++)R.step(g,1/60,{});
+ a.equal(g.feature.raft,0);
+ for(let i=0;i<600;i++){
+  a.equal(R.featureHint(g),'raftRight');
+  R.step(g,1/60,{jump:true});
+  a.equal(g.feature.phase,'ride');a.equal(g.feature.raft,0);
+ }
+ for(let i=0;i<19;i++)R.step(g,1/60,{steer:1});
+ a.ok(Math.abs(g.lane-R.raftPose(h,g.time,0).lane-R.raftMarker(0))<.08);
+ let cue=R.featureHint(g);
+ for(let i=0;i<450&&cue!=='raftJump';i++){R.step(g,1/60,{});cue=R.featureHint(g);}
+ a.equal(cue,'raftJump');
+ for(let i=0;i<50;i++)R.step(g,1/60,{jump:i<4});
+ a.equal(g.feature.raft,1);
+ a.equal(R.featureHint(g),'raftLeft');
 });

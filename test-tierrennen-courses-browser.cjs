@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   });
   const errors=[],p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.goto(url);await p.clock.install();
-  a.equal(await p.locator('#course option:disabled').count(),7);
+  a.equal(await p.locator('#course option:disabled').count(),8);
   a.equal(await p.locator('#animal option:enabled').count(),1);
   a.equal(await p.locator('#animal').inputValue(),'fox');
   const fit=()=>p.evaluate(()=>['variant','course','animal','count','start'].every(id=>{
@@ -31,20 +31,20 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
    return r.left>=s.left&&r.right<=s.right&&r.bottom<=s.bottom&&r.top>=s.top&&r.height>=44;
   }));
   a.ok(await fit());await p.locator('#start').click();
-  for(const name of ['Baumstammpfad','Seeufer','Grabenrunde','Höhenpfad','Floßfähre','Floßsprünge','Adlerrampe']){
+  for(const name of ['Baumstammpfad','Seeufer','Grabenrunde','Höhenpfad','Floßfähre','Floßsprünge','Adlerrampe','Eichhörnchenwald']){
    await p.clock.runFor(3850);
    a.match(await p.locator('#unlockNote').innerText(),new RegExp(name));
    await p.locator('#nextCourse').click();
   }
   await p.clock.runFor(4000);
-  a.match(await p.locator('#resultText').textContent(),/Adlerrampe.*Start bis Ziel/);
+  a.match(await p.locator('#resultText').textContent(),/Eichhörnchenwald.*Start bis Ziel/);
   a.equal(await p.locator('#nextCourse').isVisible(),false);
   await p.locator('#menu').click();a.equal(await p.locator('#count').isDisabled(),true);
   await p.reload();a.equal(await p.locator('#course option:disabled').count(),0);
-  a.equal(await p.locator('#course').inputValue(),'eagle');
+  a.equal(await p.locator('#course').inputValue(),'squirrels');
   a.equal(await p.locator('#animal option:enabled').count(),7);
   const times=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes(':best')).sort());
-  a.equal(times.length,8);a.ok(times.includes('rennen4m3:tierrennen:best1'));
+  a.equal(times.length,9);a.ok(times.includes('rennen4m3:tierrennen:best1'));
   await p.setViewportSize({width:480,height:320});await p.locator('#lang').selectOption('en');
   a.ok(await fit());
   await p.setViewportSize({width:844,height:390});a.ok(await fit());
@@ -58,6 +58,6 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT});
   a.equal(await p.locator('#onlineOption').evaluate(o=>o.disabled&&o.hidden),true);
   a.deepEqual(errors,[]);
-  console.log('Offline progression, eight separate times, 320×480/480×320/390×844/844×390 and desktop; 3D ditch and English warning visible');
+  console.log('Offline progression, nine separate times, 320×480/480×320/390×844/844×390 and desktop; 3D ditch and English warning visible');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});
