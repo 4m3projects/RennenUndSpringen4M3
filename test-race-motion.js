@@ -38,3 +38,24 @@ test('slow forward packets interpolate modestly; respawn and poses do not blend'
  assert.equal(m.position(2,s(10000,1),9500).x,1);
  assert.equal(m.position(2,s(14500,60,8,'climb'),14000).x,60);
 });
+test('a live-to-queue handoff starts from the parked frame, not the previous queue sample',()=>{
+ const m=create(),slow=s(1000,100);
+ assert.equal(m.position(2,slow,1000).x,100);
+ m.insert(2,s(2600,400),2600,2600,3000);
+ m.insert(2,s(2850,420),2850,2850,3000);
+ assert.equal(m.position(2,slow,4200).x,460);
+ const next=s(4500,500);
+ assert.equal(m.position(2,next,4500).x,460);
+ assert.equal(m.position(2,next,4660).x,480);
+ assert.equal(m.position(2,next,4820).x,500);
+});
+test('a direct-to-queue handoff reanchors even when the queue timestamp was already displayed',()=>{
+ const m=create(),slow=s(1000,100),now=s(3000,350);
+ assert.equal(m.position(2,slow,1000).x,100);
+ m.position(2,now,3000);
+ assert.equal(m.position(2,now,3150,s(3000,300)).x,300);
+ assert.equal(m.position(2,now,4060).x,300);
+ assert.equal(m.position(2,now,4220).x,325);
+ assert.equal(m.position(2,now,4380).x,350);
+ assert.equal(m.position(2,s(7000,2),7000).x,2,'a real return to start still snaps');
+});

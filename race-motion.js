@@ -53,7 +53,7 @@
  function create(){
   const peers=new Map(), parking=new Map(), queued=new Map();
   const ready=(seat,t)=>t-(peers.get(seat)?.at??-Infinity)<=STALE;
-  const capture=(seat,p)=>{if(p&&(p.elapsedMs>=(parking.get(seat)?.elapsedMs??-1)))parking.set(seat,p);};
+  const capture=(seat,p,source)=>{if(p&&(p.elapsedMs>=(parking.get(seat)?.frame.elapsedMs??-1)))parking.set(seat,{frame:p,source});};
   function insert(seat,p,at,receivedAt,maxElapsed){
    if(!p||!Number.isFinite(at)||p.elapsedMs>maxElapsed||receivedAt-at>STALE)return;
    const frames=peers.get(seat);
@@ -89,8 +89,11 @@
   function slowPosition(seat,p,t){
    if(!p)return null;
    let pair=queued.get(seat);
-   if(!pair||p.elapsedMs>pair.last.elapsedMs){
-    pair={last:p,previous:pair?.last??null,at:t};
+   const displayed=parking.get(seat);
+   if(!pair||p.elapsedMs>pair.last.elapsedMs||displayed&&displayed.source!=='slow'){
+    // Queue updates resume from the position actually shown, even if the
+    // last queue packet was rendered earlier under another transport.
+    pair={last:p,previous:displayed?.frame??null,at:t};
     queued.set(seat,pair);
    }
    const {last,previous,at}=pair;
@@ -100,17 +103,18 @@
     moving:ratio<1&&(previous.x!==last.x||previous.y!==last.y)};
   }
   function position(seat,baseline,t,direct=null){
-   const newest=Math.max(baseline?.elapsedMs??-1,parking.get(seat)?.elapsedMs??-1);
-   if(direct&&direct.elapsedMs>=newest){capture(seat,direct);return direct;}
+   const parked=parking.get(seat)?.frame;
+   const newest=Math.max(baseline?.elapsedMs??-1,parked?.elapsedMs??-1);
+   if(direct&&direct.elapsedMs>=newest){capture(seat,direct,'direct');return direct;}
    const fast=livePosition(seat,t);
    // Freeze a disconnected runner rather than snapping back to an old queue
    // packet. A sufficiently recent queue packet takes over normally.
    if(fast&&fast.elapsedMs>=newest&&(ready(seat,t)||fast.elapsedMs>(baseline?.elapsedMs??-1))){
-    capture(seat,fast);return fast;
+    capture(seat,fast,'fast');return fast;
    }
-   if((parking.get(seat)?.elapsedMs??-1)>(baseline?.elapsedMs??-1))return {...parking.get(seat),moving:false};
+   if((parked?.elapsedMs??-1)>(baseline?.elapsedMs??-1))return {...parked,moving:false};
    const slow=slowPosition(seat,baseline,t);
-   if(slow)capture(seat,slow);
+   if(slow)capture(seat,slow,'slow');
    return slow;
   }
   return Object.freeze({insert,ready,position,clear(){peers.clear();parking.clear();queued.clear();}});
