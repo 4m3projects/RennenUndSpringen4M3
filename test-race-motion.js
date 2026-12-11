@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {codec,create}=require('./race-motion.js');
+const s=(elapsedMs,x,y=0,pose='run')=>({elapsedMs,x,y,pose});
+test('profiles use bounded authenticated motion with per-round and per-seat binding',async()=>{
+ const room={gameId:'1200000042',round:2,seat:1,secret:Buffer.alloc(32,7).toString('base64url')};
+ const a=codec(room),b=codec({...room,seat:2});
+ const wire=await a.write(s(2000,22,10));
+ assert.match(wire,/^HML1:/);assert.ok(Buffer.byteLength(wire)<512);
+ assert.deepEqual(await b.read(wire,1),s(2000,22,10));
+ assert.equal(await b.read(wire,3),null);
+ assert.equal(await codec({...room,round:3}).read(wire,1),null);
+ assert.equal(await codec({...room,gameId:'1200000043'}).read(wire,1),null);
+ assert.equal(await b.read('[2,2000,22,10,0]',1),null,'no downgrade in encrypted rooms');
+ assert.equal(await codec({...room,secret:null}).read('[1,2000,22,10,0]',1),null,'old round cannot appear in refill');
+});
+test('age selects a smooth buffered interval and gaps freeze instead of jumping to older slow packets',()=>{
+ const m=create(),baseline=s(300,10);
+ m.insert(2,s(1000,100),1000,1000,2000);
+ m.insert(2,s(1250,150),1250,1350,2500);
+ m.insert(2,s(1100,999),1170,1350,2500);
+ m.insert(2,s(3000,999),1350,1350,2500);
+ assert.equal(m.position(2,baseline,1425).x,125);
+ assert.equal(m.position(2,baseline,2075).x,250);
+ assert.equal(m.position(2,baseline,2100).moving,false);
+ assert.equal(m.position(2,baseline,3000).x,250);
+ assert.equal(m.ready(2,3000),false);
+ assert.equal(m.position(2,baseline,3100,s(3000,310)).x,310);
+ assert.equal(m.position(2,s(1000,200),3400).x,310);
+ m.clear();assert.equal(m.position(2,baseline,3400).x,10);
+});
+test('slow forward packets interpolate modestly; respawn and poses do not blend',()=>{
+ const m=create();
+ assert.equal(m.position(2,s(1000,10),0).x,10);
+ assert.equal(m.position(2,s(5500,800),4500).x,10);
+ assert.equal(m.position(2,s(5500,800),4660).x,405);
+ assert.equal(m.position(2,s(5500,800),4900).x,800);
+ assert.equal(m.position(2,s(10000,1),9500).x,1);
+ assert.equal(m.position(2,s(14500,60,8,'climb'),14000).x,60);
+});

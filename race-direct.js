@@ -12,13 +12,13 @@ const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=ma
 const sampleOk=a=>Array.isArray(a)&&a.length===4&&finite(a[0],0,1200000)&&finite(a[1],0,10000)&&finite(a[2],-400,400)&&poses.has(a[3]);
 function create({stun=false,rtc=config=>new RTCPeerConnection(config),now=()=>performance.now(),enabled=!!globalThis.RTCPeerConnection&&!!globalThis.crypto?.subtle}={}){
  let room=null,key=null,pc=null,channel=null,deadline=0,id='',attempted=false,opened=false,sentAt=-Infinity;
- let outgoing=[],inbound=null,previous=null,latest=null;
+ let outgoing=[],inbound=null,previous=null,latest=null,ownElapsed=-1,ackSentAt=-Infinity,peerEchoAt=-Infinity;
  const aad=(room,seat)=>encoder.encode(TAG+room.gameId+':'+seat);
  function closeTransport(){
-  const old=pc;pc=null;channel=null;deadline=0;opened=false;outgoing=[];inbound=null;
+  const old=pc;pc=null;channel=null;deadline=0;opened=false;outgoing=[];inbound=null;peerEchoAt=-Infinity;
   try{old?.close();}catch{}
  }
- function reset(){closeTransport();room=null;key=null;id='';attempted=false;sentAt=-Infinity;previous=null;latest=null;}
+ function reset(){closeTransport();room=null;key=null;id='';attempted=false;sentAt=-Infinity;ackSentAt=-Infinity;ownElapsed=-1;previous=null;latest=null;}
  function bind(c,connection){
   if(pc!==connection||c.label!=='hamster-motion-v1')return;
   channel=c;
@@ -27,7 +27,11 @@ function create({stun=false,rtc=config=>new RTCPeerConnection(config),now=()=>pe
   c.onmessage=e=>{
    if(channel!==c||typeof e.data!=='string'||e.data.length>100)return;
    try{
-    const a=JSON.parse(e.data);if(!sampleOk(a)||latest&&a[0]<=latest.elapsedMs)return;
+    const a=JSON.parse(e.data);
+    if(Array.isArray(a)&&a.length===2&&a[0]==='a'&&finite(a[1],0,1200000)&&a[1]<=ownElapsed&&a[1]>=ownElapsed-1000){
+     peerEchoAt=now();return;
+    }
+    if(!sampleOk(a)||latest&&a[0]<=latest.elapsedMs)return;
     previous=latest;latest={elapsedMs:a[0],x:a[1],y:a[2],pose:a[3],at:now()};
    }catch{}
   };
@@ -116,7 +120,13 @@ function create({stun=false,rtc=config=>new RTCPeerConnection(config),now=()=>pe
  function send(p){
   const t=now();
   if(!opened||channel?.readyState!=='open'||channel.bufferedAmount>4096||t-sentAt<100)return;
-  try{channel.send(JSON.stringify([p.elapsedMs,p.x,p.y,p.pose]));sentAt=t;}catch{closeTransport();}
+  try{
+   ownElapsed=p.elapsedMs;
+   channel.send(JSON.stringify([p.elapsedMs,p.x,p.y,p.pose]));sentAt=t;
+   // Old clients ignore this additional packet and still receive the same
+   // four-element motion frames. Echo proves the opposite path is live.
+   if(latest&&t-latest.at<=FRESH&&t-ackSentAt>=250){channel.send(JSON.stringify(['a',latest.elapsedMs]));ackSentAt=t;}
+  }catch{closeTransport();}
  }
  function position(relay=null,maxElapsed=1200000){
   if(!latest||latest.elapsedMs>maxElapsed||relay&&relay.elapsedMs>=latest.elapsedMs)return relay;
@@ -129,7 +139,7 @@ function create({stun=false,rtc=config=>new RTCPeerConnection(config),now=()=>pe
   if(opened&&channel?.readyState==='open'&&latest&&now()-latest.at<=FRESH)return 'direct';
   return pc&&!opened?'connecting':'fallback';
  }
- return Object.freeze({prepare,accept,send,position,status,reset,next:()=>outgoing[0]??null,shift:()=>outgoing.shift()});
+ return Object.freeze({prepare,accept,send,position,status,duplex:()=>status()==='direct'&&now()-peerEchoAt<=FRESH,reset,next:()=>outgoing[0]??null,shift:()=>outgoing.shift()});
 }
 return {create,isSignal:s=>typeof s==='string'&&s.startsWith(TAG)};
 })();

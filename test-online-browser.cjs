@@ -8,11 +8,14 @@ const remote='https://api.game4m3.net/';
 const gameId='1200000042',joinKey='a'.repeat(64),watchKey='b'.repeat(64),seats=[],messages=[],calls=[];
 let count=0,planned=0,deleted=false,failNext=false,snapshot=null,startedEarly=false;
 let holdHostPoll=false,releaseHostPoll=null,blockRepeat=false,blockedRepeats=0;
+const fast=process.env.HAMSTER_TEST_LIVE==='1', liveSamples=new Map();
 const hostOnly=process.env.HAMSTER_TEST_SERIES==='1',firstCourse=hostOnly?15:0;
 const oldRoomActive=process.env.HAMSTER_TEST_SAVED_ACTIVE==='1';let oldAbortAttempts=0;
 const offlineWithdrawal=process.env.HAMSTER_TEST_OFFLINE_LEAVE==='1';let blockWithdrawal=false,blockedWithdrawals=0;
 async function intercepted(route){
- const req=route.request(),data=req.postDataJSON();calls.push(data);
+ const req=route.request();
+ if(req.method()==='GET')return route.fulfill({json:fast?{ok:true,live:true}:{ok:true},headers:{'access-control-allow-origin':'*'}});
+ const data=req.postDataJSON();calls.push(data);
  if(data.gameId==='1000000123'){
   let status=404,json={error:'game_or_access_unknown'};
   if(oldRoomActive&&data.action==='poll'){
@@ -62,6 +65,12 @@ async function mock(req,data,route){
   }else if(data.action==='snapshot'){
    assert.equal(p.playerId,1);assert.match(data.data,/^G4W1:/);assert.ok(data.through<=messages.length);
    snapshot={data:data.data,through:data.through};body={through:data.through};
+  }else if(data.action==='live'){
+   assert.equal(fast,true);assert.equal(seats.length,count);assert.equal(data.clientSeq,undefined);
+   assert.match(data.data,/^HML1:/);assert.ok(Buffer.byteLength(data.data)<=512);
+   liveSamples.set(p.playerId,{data:data.data,at:Date.now()});
+   body={playerId:p.playerId,stored:true,live:[...liveSamples].filter(([id])=>id!==p.playerId)
+    .map(([from,v])=>({from,data:v.data,age:Date.now()-v.at}))};
   }else if(data.action==='poll'){
    body={...info(),playerId:p.playerId,nextClientSeq:p.seq,messages:messages.filter(m=>m.from!==p.playerId&&m.id>p.ack).slice(0,16).map(({id,from,data})=>({id,from,data}))};
   }else if(data.action==='ack'){
@@ -251,7 +260,13 @@ async function wait(pred,label,ms=35000){
  for(const p of [h,g])await p.keyboard.down('ArrowRight');
  await wait(async()=>Number(await h.locator('#progress').evaluate(n=>n.value))>.10,'host moves');
  await wait(async()=>Number(await g.locator('#progress').evaluate(n=>n.value))>.10,'mobile guest moves');
- await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
+ if(fast){
+  await wait(async()=>[1,2,3].every(id=>liveSamples.has(id)),'encrypted fast samples from all real participants');
+  for(const p of [h,g,j])await wait(async()=>/Schneller Serverkanal/.test(await p.locator('#online-race-status').innerText()),'fast status');
+  assert.ok(calls.filter(c=>c.action==='live').length>=3);
+ }else{
+  await wait(async()=>messages.some(m=>m.from===1&&m.data.startsWith('h1:["p"'))&&messages.some(m=>m.from===2&&m.data.startsWith('h1:["p"')),'progress from both');
+ }
  for(const p of [j,g,h]){await p.keyboard.up('ArrowRight');if(process.env.HAMSTER_TEST_SERIES!=='1')await p.keyboard.press('Escape').catch(()=>{});}
  if(process.env.HAMSTER_TEST_SERIES==='1'){
   // Finish without replaying the long obstacle loop each round. The browser

@@ -16,6 +16,7 @@ const HamsterOnlineUI=(()=>{
   stunChoice:['Kostenlose Verbindungshilfe (Cloudflare STUN) nutzen','Use free connection assistance (Cloudflare STUN)'],
   stunInfo:['Optional für zwei Geräte in unterschiedlichen Netzen. Cloudflare erhält beim Verbindungsaufbau deine IP-Adresse und technische Verbindungsdaten, aber keine Rennbewegungen. Ohne Häkchen wird Cloudflare dafür nicht kontaktiert.','Optional for two devices on different networks. Cloudflare receives your IP address and technical connection data during setup, but no race movement. Leave this unchecked to avoid contacting Cloudflare for this purpose.'],
   directStatus:['Direkt verbunden','Direct connection'],
+  liveStatus:['Schneller Serverkanal','Fast server connection'],
   connectingStatus:['Direktverbindung wird gesucht','Trying a direct connection'],
   fallbackStatus:['Server-Zwischenstände','Server progress updates'],
   fair:['Alle laufen mit gleich schnellen Hamstern. Nutzt die automatische Gerätezeit. Zwischenstände können ein paar Sekunden verzögert sein.','All hamsters run at the same speed. Use automatic device time. Progress can be a few seconds behind.'],
@@ -320,7 +321,7 @@ const HamsterOnlineUI=(()=>{
     }
     const catalog=await h.catalog();
     const figures=Object.keys(catalog||{}).filter(id=>h.figureFile(catalog[id]?.file));
-    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures),direct:typeof HamsterRaceDirect==='undefined'?null:HamsterRaceDirect.create({stun:stun===true}),courseLimit:ownCourseCap});
+    controller=HamsterRaceOnline.createController(relay,{roomProfiles:adapter(figures),live:globalThis.Game4M3Live?.create(),direct:typeof HamsterRaceDirect==='undefined'?null:HamsterRaceDirect.create({stun:stun===true}),courseLimit:ownCourseCap});
     roomId=null;view=null;ended=false;quitAfter=false;startQueued=false;overlayKey='';boardKey='';resetWatch();
     const next=resume?controller.resume():parsed?await controller.join(parsed,profile):await controller.create(count,h.config(),profile);
     if(!resume)forgetRun();
@@ -425,7 +426,7 @@ const HamsterOnlineUI=(()=>{
    if(!view)return[];
    return Array.from({length:view.seats},(_,i)=>{
     const seat=i+1,own=seat===view.seat,r=own?{result:view.localResult,progress:{x:selfX}}:view.runners[seat]||{},p=person(seat);
-    const progress=!own&&!r.result&&view.seats===2?controller?.directPosition(r.progress??null):r.progress;
+    const progress=!own&&!r.result?controller?.motionPosition(seat,r.progress??null):r.progress;
     return {seat,own,...p,result:r.result,progress,x:r.result?.x??progress?.x??0};
    });
   }
@@ -433,7 +434,7 @@ const HamsterOnlineUI=(()=>{
    const sorted=rows(ownX).sort((a,b)=>Number(a.result?.outcome==='out')-Number(b.result?.outcome==='out')||b.x-a.x||a.seat-b.seat);
    return sorted.filter(r=>!r.own&&(r.progress||r.result)).map(r=>{
     const f=r.progress||{};
-    return {name:r.name,fur:colors[(r.seat-1)%colors.length],bib:r.seat,place:sorted.indexOf(r)+1,x:Math.min(track.finish,r.x),y:r.result?0:f.y??0,elapsed,face:1,step:elapsed*15,climb:f.pose==='climb'?0:-1,drop:f.pose==='drop'?0:-1,tunnel:f.pose==='tunnel'?0:-1,wheel:f.pose==='wheel'?0:-1,bridge:f.pose==='raft'?0:-1,hidden:f.pose==='hide'&&!r.result,moving:!r.result,ghostOut:r.result?.outcome==='out'};
+    return {name:r.name,fur:colors[(r.seat-1)%colors.length],bib:r.seat,place:sorted.indexOf(r)+1,x:Math.min(track.finish,r.x),y:r.result?0:f.y??0,elapsed,face:1,step:elapsed*15,climb:f.pose==='climb'?0:-1,drop:f.pose==='drop'?0:-1,tunnel:f.pose==='tunnel'?0:-1,wheel:f.pose==='wheel'?0:-1,bridge:f.pose==='raft'?0:-1,hidden:f.pose==='hide'&&!r.result,moving:!r.result&&f.moving!==false,ghostOut:r.result?.outcome==='out'};
    });
   }
   function paint(p,track){
@@ -443,8 +444,8 @@ const HamsterOnlineUI=(()=>{
    const live=rs.slice().sort((a,b)=>Number(a.result?.outcome==='out')-Number(b.result?.outcome==='out')||b.x-a.x||a.seat-b.seat);
    const pct=x=>Math.round(Math.max(0,Math.min(x,track.finish))/track.finish*100)+' %';
    const status=$('online-race-status');
-   const mode=controller?.directStatus?.()??'fallback';
-   const note=ended||done?'':view.issue?S('error'):view.startAt?S(mode==='direct'?'directStatus':mode==='connecting'?'connectingStatus':'fallbackStatus'):'';
+   const mode=controller?.motionStatus?.()??'fallback';
+   const note=ended||done?'':view.issue?S('error'):view.startAt?S(mode==='direct'?'directStatus':mode==='live'?'liveStatus':mode==='connecting'?'connectingStatus':'fallbackStatus'):'';
    status.hidden=!note;
    if(status.textContent!==note)status.textContent=note;
    const compare=$('race-compare');
@@ -497,11 +498,12 @@ const HamsterOnlineUI=(()=>{
     controller.result(ms,p.caught||p.finished===null?'out':'finished',{x:Math.min(10000,Math.max(0,Math.round(p.caught?(p.failedAt||p.x):p.x))),points});
    }else{
     const pose=p.hidden?'hide':p.tunnel>=0?'tunnel':p.wheel>=0?'wheel':p.bridge>=0?'raft':p.climb>=0?'climb':p.drop>=0?'drop':'run';
-    controller.progress({elapsedMs:ms,x:Math.min(10000,Math.max(0,Math.round(p.x))),y:Math.max(-400,Math.min(400,p.y)),pose});
+    controller.progress({elapsedMs:ms,x:Math.min(10000,Math.max(0,Math.round(p.x))),y:Math.max(-400,Math.min(400,p.y)),pose},{hidden:document.hidden});
    }
   }
   $('online-resume').onclick=()=>open(view?.phase==='lobby'&&!ended?'room':'resume');
   updateEntry();if(invited||invalid)queueMicrotask(()=>open('entry'));
+  document.addEventListener('visibilitychange',()=>controller?.stepLive({hidden:document.hidden}));
   setInterval(()=>{tick().catch(()=>{});},280);
   return {open,build:(m,title)=>openKind==='gone'?(title.textContent=S('title'),m.append(el('p',S('gone')),btn('resetRoom',()=>{clear();h.closeDialog();}))):build(openKind,m,title),updateEntry,save,roomOpen:()=>!!view?.active&&!ended&&!leftRaceView,clock:()=>view?.startAt??0,round:()=>view?.round??1,ghosts,paint,report,repeat:()=>queueRepeat(view?.config?.level),chooseCourse:()=>{if(view?.canRepeat)open('course');},exit:()=>{if(!ended&&(view?.canRepeat||view?.seat>1&&!view.departing))open('close');else exitOnline();},hasResults:ends};
  }
