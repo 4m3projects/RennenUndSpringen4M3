@@ -6,10 +6,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
 (async()=>{
  const b=await chromium.launch(process.env.HAMSTER_CHROME?{executablePath:process.env.HAMSTER_CHROME,args:['--no-sandbox']}:undefined);
  try{
-  for(const [width,height,level,lang,view,offline] of [[320,480,2,'de','3d',false],[480,320,12,'en','top',false],[390,635,14,'de','side',true]]){
+  for(const [width,height,level,lang,view,offline] of [[320,480,9,'de','3d',false],[480,320,9,'en','top',false],[390,635,14,'de','side',true],[1280,800,11,'de','side',false]]){
    const t=courseTrack(level),spot=level===12?t.cats[0][2]:t.hides[0];
    const p={...racer('Flocke'),x:spot+3};
-   const saved={v:1,players:[p],mode:'solo',elapsed:0,countdown:0,level,difficulty:'normal',courseLength:'short',variedCourses:true};
+   const saved={v:1,players:[p],mode:'solo',elapsed:0,countdown:0,level,difficulty:'normal',courseLength:'short',variedCourses:true,spacedShelters:true};
    a.ok(validResume(saved));
    const ctx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,offline});
    await ctx.addInitScript(({saved,view})=>{
@@ -34,7 +34,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
    await page.keyboard.press('ArrowRight');
    await status.filter({hasText:lang==='de'?/Vorsicht|Alles frei/:/Careful|All clear/}).waitFor();
    a.notEqual(await page.locator('#scene').evaluate(c=>c.toDataURL()),frame);
-   if(process.env.HAMSTER_HIDE_SHOT)await page.screenshot({path:process.env.HAMSTER_HIDE_SHOT+'/'+view+'.png'});
+   if(process.env.HAMSTER_HIDE_SHOT)await page.screenshot({path:process.env.HAMSTER_HIDE_SHOT+'/'+level+'-'+view+'.png'});
    a.equal(await page.locator('#progress').evaluate(e=>e.value),hidden,'short peek does not leave cover');
    await page.keyboard.down('ArrowRight');
    await page.waitForFunction(before=>document.getElementById('progress').value>before+.001,hidden);

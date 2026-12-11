@@ -32,7 +32,7 @@ test('the standard invitation carries rules in the URL fragment and no profile o
  assert.match(address.hash,/^#hamster-online=/);
  assert.ok(!link.includes(token));
  const invite=mode.parseInvite(address.hash);
- assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[8,14,'veryLong','normal',8]});
+ assert.deepEqual(invite,{gameId,joinKey,roomKey:l.roomKey,rules:[12,14,'veryLong','normal',8]});
  assert.deepEqual(mode.scanInvite(link,[url]),invite);
  assert.equal(mode.scanInvite(link.replace('hamsterrennen.html','not-this-game.html'),[url]),null);
  assert.deepEqual(mode.guest(invite,{name:'Isa',figure:'dog'}).own,{name:'Isa',figure:'dog'});
@@ -233,7 +233,7 @@ test('existing v63 rooms still resolve Bachwiese, but cannot invite to the new m
  assert.equal(old.rules[1],4);
  assert.equal(mode.meadowRules(old),false);
  const current=mode.parseInvite(new URL(mode.link(session,l,{...config,level:15},url)).hash);
- assert.equal(current.rules[0],8);
+ assert.equal(current.rules[0],12);
  assert.equal(mode.sharperBirds(current),true);
  const v64=mode.parseInvite(new URL(mode.link(session,l,{...config,level:15},url,true,false)).hash);
  assert.equal(v64.rules[0],7);
