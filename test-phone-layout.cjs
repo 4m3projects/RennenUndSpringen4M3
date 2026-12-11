@@ -18,7 +18,7 @@ const race=(mode)=>{
  const b=await chromium.launch(options);
  try{
  for(const [width,height,mode,lang,zoom,touch,offline] of [
-  [280,420,'solo','de',1,true],[320,480,'solo','de',1,false],[320,480,'duo','de',1,true],[360,640,'cpu','en',1.25,true],[390,844,'solo','en',1,true],
+  [250,410,'solo','de',1,true],[280,420,'solo','de',1,true],[320,480,'solo','de',1,false],[320,480,'duo','de',1,true],[360,640,'cpu','en',1.25,true],[390,844,'solo','en',1,true],
   [540,960,'duo','de',1,true],[410,280,'solo','de',1,true],[480,280,'solo','de',1,true],[568,320,'cpu','de',1,true],
   [760,306,'duo','de',1,true,true],[932,430,'duo','en',1,true],
   [768,1024,'solo','de',1,true],[1024,768,'cpu','de',1,true],[1280,720,'duo','de',1,false]
@@ -46,24 +46,26 @@ const race=(mode)=>{
    assert.ok(setup.tabs.every(x=>x.y===setup.tabs[0].y&&x.h>=44&&Math.abs(x.w-setup.tabs[0].w)<1),'3 equal view buttons '+width);
    assert.ok(setup.options[0].y===setup.options[1].y&&setup.options[2].y===setup.options[3].y&&setup.options[2].y>setup.options[0].y,'2 hamster cards per row '+width);
    assert.ok(setup.dock.every((a,i)=>setup.dock.every((b,j)=>i===j||a.right<=b.x+.5||b.right<=a.x+.5||a.bottom<=b.y+.5||b.bottom<=a.y+.5)),'dock controls do not overlap '+width);
-   assert.ok(setup.page<=width+1&&Math.abs(setup.start.x+setup.start.w/2-width/2)<1,'no page overflow and start centred '+width);
+   assert.ok(setup.page<=width+1&&Math.abs(setup.start.x+setup.start.w/2-width/2)<1,'no page overflow and start centred '+width+' '+JSON.stringify(setup));
   }
   await p.locator('#resume').evaluate(e=>e.click());await p.locator('#board-you').waitFor();
   const pos=()=>p.evaluate(()=>{
    const r=(e)=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom};};
    return {page:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,
-    hud:r(document.querySelector('.game-head')),views:r(document.querySelector('#views')),tools:r(document.querySelector('.race-tools')),
+    compact:r(document.querySelector('#compact-view')),hud:r(document.querySelector('.game-head')),views:r(document.querySelector('#views')),tools:r(document.querySelector('.race-tools')),
     sound:r(document.querySelector('#race-sound')),timing:r(document.querySelector('.race-timing')),
     timerFits:[...document.querySelectorAll('.race-timing > :not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth),
     scene:r(document.querySelector('#scene')),rank:r(document.querySelector('#race-compare')),stick:r(document.querySelector('#thumbstick')),
     runner:r(document.querySelector('#runners')),you:r(document.querySelector('#board-you')),
-    icons:[...document.querySelectorAll('.race-tools .icon:not([hidden]), #views button')].map(r)};
+    icons:[...document.querySelectorAll('.race-tools .icon:not([hidden]), #views button,#compact-view')].map(r).filter(x=>x.w>0)};
   });
   const a=await pos(),phone=touch&&(width<=599||height<=499);
   assert.ok(a.page<=a.w+1,'page not wider '+width);
   assert.ok(a.icons.every(r=>r.x>=0&&r.right<=width+.01&&r.bottom<=height&&r.h>=43.9),'all buttons fit '+width);
   if(phone){
-   if(width>height&&width>=480){
+   if(width<height&&width<=350){
+    assert.ok(a.compact.w>=44&&a.compact.h>=44&&a.views.h===0,'compact view selector replaces the extra row '+width);
+   }else if(width>height&&width>=480){
     assert.ok(a.views.y<a.sound.bottom&&a.views.bottom>a.sound.y&&a.views.right<=a.sound.x,'views and actions share one toolbar '+width);
     assert.ok(a.timing.right<=a.views.x&&a.timerFits,'clock and target fit their slot '+width);
    }else{
@@ -72,7 +74,7 @@ const race=(mode)=>{
    assert.ok(a.scene.y>=a.hud.bottom && a.you.y>=a.scene.y,'player badge below toolbar '+width);
    assert.ok(a.scene.h>=115,'usable course '+width+':'+height+':'+a.scene.h);
    if(mode==='duo'){
-    assert.ok(a.rank.right<=a.stick.x+.01,'rank clears stick '+width);
+    assert.ok(!a.rank.h||a.rank.right<=a.stick.x+.01||a.rank.bottom<=a.stick.y+.01,'rank clears stick '+width);
     assert.ok(a.rank.bottom<=a.runner.y,'rank clears status '+width);
    }
    if(width===480){
@@ -85,7 +87,8 @@ const race=(mode)=>{
     assert.ok(gain.x>=score.x+score.width&&gain.y<score.y+score.height&&gain.y+gain.height>score.y,'real crate reward appears beside score');
    }
    for (const v of ['top','3d','side']){
-    await p.locator('#views [data-view="'+v+'"]').tap();
+    if(width<height&&width<=350)await p.locator('#compact-view').selectOption(v);
+    else await p.locator('#views [data-view="'+v+'"]').tap();
     assert.equal(await p.locator('#game').getAttribute('data-view'),v);
    }
    await p.locator('#touch-toggle').tap();assert.equal(await p.locator('#game').getAttribute('data-touch'),'buttons');

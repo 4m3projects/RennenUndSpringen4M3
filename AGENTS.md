@@ -69,3 +69,10 @@ Im Mehrkammernhaus bleiben Übersicht, Wiegen und Füttern in der festen Kopflei
 Für Praxistipps zur Haltung von Heimhamstern zuerst die veröffentlichten Empfehlungen spezialisierter Hamster-Pflegestellen vergleichen und direkt verlinken (z. B. Lucy-Seelenhamster, Hamsterpfötchen Oldenburg und Hamsternest Nordwest). Vermittlungsgrenzen sind keine Idealmaße. Empfehle zusammenhängende Grundfläche und Platz zum Buddeln; vermeide 0,5 m² als Gehegeempfehlung und senke keine großzügigeren Planungswerte. Tiermedizinische Daten und Artenschutz separat aus Fachquellen belegen. Deutsche und englische Hinweise sowie Offline-Fassung gemeinsam pflegen.
 
 Tierrennen: Strecken-IDs, Rennregeln, Warnhinweise und Zeichnung des Hindernisses müssen zusammenpassen. Das Waldoval bleibt ohne Hindernisse; im Höhenpfad wird nicht gewickelt und es gibt nur einen Start und ein separates Ziel. Nach einem Zieleinlauf erst die direkt nächste Strecke freigeben, nie durch einen Gastbeitritt Strecken überspringen. Bestzeiten und Geister je Strecke und Rundenzahl speichern; alte Waldoval-Schlüssel weiter lesen. Online gilt die ausgewählte Strecke der Spielleitung unverändert für den Raum und Gäste. Die eigenständige Offline-Datei nach Änderungen mit `python3 build-tierrennen.py` erneuern. Baumstämme und Wasser kosten Tempo, kein Tier wird verletzt.
+
+Im besonders schmalen Hamsterrennen-Hochformat (bis 350 CSS-Pixel) ersetzt eine
+Ansichtsauswahl die zweite Leiste. Die Tasten bleiben mindestens 44 Pixel hoch
+und breit. Auf kleinen Hochkant-Displays liegen Laufstick und 3D-Kamera unter
+der eigentlichen Szene; im kurzen Hochformat lässt sich die zweite Rennkamera
+einblenden, während der Gegnerfortschritt sichtbar bleibt. Vor Freigabe den
+Online-Gast bei 250 × 410 und 320 × 480 im Hochformat und nach Drehung prüfen.
