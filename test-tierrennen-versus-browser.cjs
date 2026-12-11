@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<600});const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   await c.addInitScript(()=>{let scene;Object.defineProperty(window,'TierScene',{set(v){scene=v;const base=v.create;v.create=(...a)=>{const d=base(...a),f=(...args)=>{window._tierVisible=(args[4]||[]).map(r=>[r.animal,!!r.ghost]);return d(...args);};f.preview=d.preview;return f;};},get:()=>scene});});
   const file=process.env.TIER_TEST_ENTRY||'file://'+path.join(__dirname,'download/tierrennen.html');
-  await p.goto(file);await p.clock.install();
+  await p.addInitScript(()=>localStorage.setItem('rennen4m3:tierrennen:unlocked','7'));await p.goto(file);await p.clock.install();
   await p.locator('#animal').selectOption('hare');await p.locator('#count').selectOption('1');
   await p.locator('#variant').selectOption('trial');a.match(await p.locator('#bestInfo').innerText(),/Geist/);
   if(w!==950){

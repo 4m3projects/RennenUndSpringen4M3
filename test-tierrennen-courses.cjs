@@ -8,9 +8,9 @@ function segment(id,at,lane,input,{speed=20,before=5.8,until=at+18}={}){
  return g;
 }
 test('levels are ordered, and only the latest unlocked finish opens the next',()=>{
- a.deepEqual(R.courses.map(c=>c.id),['oval','logs','pond','ditch','ridge']);
+ a.deepEqual(R.courses.map(c=>c.id),['oval','logs','pond','ditch','ridge','ferry','rafts','eagle']);
  a.equal(R.nextUnlock(1,'oval'),2);a.equal(R.nextUnlock(2,'oval'),2);
- a.equal(R.nextUnlock(1,'ridge'),1);a.equal(R.nextUnlock(5,'ridge'),5);
+ a.equal(R.nextUnlock(1,'ridge'),1);a.equal(R.nextUnlock(5,'ridge'),6);a.equal(R.nextUnlock(8,'eagle'),8);
  a.equal(R.upcoming({...R.create(1),s:40}).length,0);
 });
 test('a tree trunk can be jumped, avoided or hit once',()=>{
@@ -53,4 +53,55 @@ test('course ghost never crosses course keys and keeps original oval recordings'
   a.equal(G.load(storage,1,g.time,'pond'),null);
  }
  a.equal(store.size,2);a.ok(G.load(storage,1));
+});
+
+test('fox first locally, one animal after each of levels 1–6, every animal online',()=>{
+ a.deepEqual(R.animalChoices(1,'trial'),['fox']);
+ a.deepEqual(R.animalChoices(2,'trial'),['fox','hare']);
+ a.deepEqual(R.animalChoices(2,'cpu'),['fox','hare']);
+ for(let i=1;i<=8;i++)a.equal(R.animalChoices(i,'trial').length,Math.min(i,7));
+ a.deepEqual(R.animalChoices(1,'online'),R.animals);
+});
+test('ferry requires a jump while docked and then carries the rider all the way',()=>{
+ const g=R.create(1,'ferry'),h=R.featureAt(g.course);
+ Object.assign(g,{s:h.at-.2,speed:14,time:3});
+ for(let i=0;i<5;i++)R.step(g,1/60,{gas:1});
+ a.equal(g.s,h.at);a.equal(R.featureHint(g),'ferryWait');
+ R.step(g,1/60,{jump:true});a.equal(g.feature,null);
+ while(!R.ferryPose(h,g.time).docked)R.step(g,1/60,{gas:1});
+ R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'jump');
+ let boarded=false,travelled=false;
+ for(let i=0;i<260;i++){R.step(g,1/60,{});boarded||=g.feature?.phase==='ride';travelled||=g.s>h.at+8&&g.s<h.end;}
+ a.ok(boarded&&travelled&&g.s>h.end&&g.hitSerial===0);
+});
+test('rafts have three separate platforms, reject an early jump and require a final jump to shore',()=>{
+ const g=R.create(1,'rafts'),h=R.featureAt(g.course);
+ g.s=h.at;g.lane=-4;g.time=.9;
+ R.step(g,1/60,{jump:true});a.equal(g.s,h.at);
+ const stages=[];
+ for(let i=0;i<1300&&g.s<=h.end;i++){
+  const cue=R.featureHint(g);
+  R.step(g,1/60,{jump:cue==='raftJump'||cue==='raftShore',gas:1,steer:g.feature?0:(R.raftPose(h,g.time,0).lane-g.lane)*.4});
+  if(g.feature?.phase==='ride'&&!stages.includes(g.feature.raft))stages.push(g.feature.raft);
+ }
+ a.deepEqual(stages,[0,1,2]);a.ok(g.s>h.end);a.equal(g.hitSerial,0);
+});
+test('eagle requires jumping at the ramp, follows a visible arc and returns the runner safely',()=>{
+ const g=R.create(1,'eagle'),h=R.featureAt(g.course);
+ Object.assign(g,{s:h.at-2,speed:20,lane:1.55});
+ for(let i=0;i<100;i++)R.step(g,1/60,{gas:1});
+ a.equal(g.s,h.gate);a.equal(R.featureHint(g),'eagleJump');
+ R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'eagle');
+ let altitude=0;
+ for(let i=0;i<210;i++){R.step(g,1/60,{});altitude=Math.max(altitude,R.featureRise(h,g.s));}
+ a.ok(altitude>5);a.ok(g.s>h.end);a.equal(g.feature,null);a.equal(g.hitSerial,0);
+});
+test('advanced replay keeps samples and its original animal through assisted crossings',()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ for(const id of ['ferry','rafts','eagle']){
+  const g=R.create(1,id),rec=G.create(1,'deer',id);
+  for(let i=0;i<4600&&!g.done;i++){R.step(g,1/60,R.botInput(g,[g],1));G.record(rec,g);}
+  a.ok(g.done,id);a.ok(G.save(storage,rec,g.time),id);
+  a.equal(G.load(storage,1,g.time,id).animal,'deer');
+ }
 });

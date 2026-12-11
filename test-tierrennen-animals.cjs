@@ -6,6 +6,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
  let baseline;const frames=new Set(),looks=new Set();
  for(const [w,h] of [[320,480],[480,320],[1280,720]]){
   const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<1000});
+  await c.addInitScript(()=>localStorage.setItem('rennen4m3:tierrennen:unlocked','7'));
   await c.addInitScript(()=>{let model;Object.defineProperty(window,'TierRace',{get:()=>model,set(r){model=r;const orig=r.step;let tick=0;window._tierTrace=[];r.step=(g,dt,input)=>{
    if(g.done)return orig(g,dt,input);
    orig(g,1/60,{gas:tick<280?1:0,steer:tick>80&&tick<130?-.35:0,jump:tick===160});

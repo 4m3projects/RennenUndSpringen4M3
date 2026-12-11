@@ -17,15 +17,22 @@ function ovalTrack(s,lane=0){
 const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
 const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
 const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
+const crossing=(kind,at,span)=>({kind,at,span,left:-width,right:width,clear:Infinity});
 const courses=[
  {id:'oval',hazards:[]},
  {id:'logs',hazards:[log(44,-5.1,.55),log(132,-.65,5.1),log(218,-5.1,1.35),log(319,-1.15,5.1)]},
  {id:'pond',hazards:[log(40,0,5.1),pond(130,-7.2,.8),log(218,-5.1,.4),pond(322,-.7,7.2)]},
  {id:'ditch',hazards:[log(40,-5.1,.4),ditch(124),pond(213,-6.8,.5),ditch(317)]},
- {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]}
+ {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]},
+ {id:'ferry',open:true,feature:'ferry',hazards:[log(52,-5.1,.5),pond(125,-7.4,.7),crossing('ferry',207,15),log(297,-.75,5.1)]},
+ {id:'rafts',open:true,feature:'rafts',hazards:[pond(55,-7.2,.2),log(150,-.7,5.1),crossing('rafts',207,23),ditch(307)]},
+ {id:'eagle',open:true,feature:'eagle',hazards:[log(54,-5.1,.3),ditch(135),crossing('eagle',207,32),pond(322,-.7,7.2)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
+const animals=Object.freeze(['fox','hare','dog','cat','wildcat','deer','boar']);
+const animalUnlock=Object.freeze(Object.fromEntries(animals.map((a,i)=>[a,i+1])));
+const animalChoices=(unlocked,mode)=>animals.filter(a=>mode==='online'||animalUnlock[a]<=Math.max(1,Number(unlocked)||1));
 function nextUnlock(unlocked,id){
  const n=clamp(Math.trunc(Number(unlocked)||1),1,courses.length),l=course(id).level;
  return l===n?Math.min(courses.length,n+1):n;
@@ -37,7 +44,7 @@ for(let step=1;step<=Math.ceil(total)+115;step++){
  const a=pathAngle(step-.5),p=path[step-1];path.push({x:p.x-Math.sin(a),z:p.z+Math.cos(a)});
 }
 function track(s,lane=0,id='oval'){
- if(id!=='ridge')return ovalTrack(s,lane);
+ if(!course(id).open)return ovalTrack(s,lane);
  const u=clamp(s,0,path.length-2),i=Math.floor(u),p=path[i],q=path[i+1];
  const a=pathAngle(s),curvature=(pathAngle(s+.1)-pathAngle(s-.1))*5;
  return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
@@ -66,7 +73,77 @@ const blocks=(h,s,lane,margin=0)=>{
 const stars=[{at:16,lane:-2.3},{at:30,lane:-2.3},{at:52,lane:2.5},{at:78,lane:1.6},{at:113,lane:0},{at:148,lane:1.5},{at:193,lane:-2.5},{at:231,lane:0},{at:275,lane:2.4},{at:335,lane:-1.6}];
 function create(laps=1,id='oval'){const c=course(id);return{course:c.id,laps:lapCount(laps,c.id),strikes:new Set(),impact:0,hit:null,hitSerial:0,s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
 const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
+const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
+const ferryCycle=7;
+function ferryPose(h,time){
+ const t=((time%ferryCycle)+ferryCycle)%ferryCycle;
+ const position=t<1.6?0:t<3.75?ease((t-1.6)/2.15):t<4.65?1:1-ease((t-4.65)/2.35);
+ return {s:lerp(h.at+1.55,h.end-1.55,position),lane:0,docked:t<=1.46,arrived:t>=3.75&&t<4.65};
+}
+const raftOffsets=[3.45,11.4,19.35];
+function raftPose(h,time,i){
+ const f=time*(1.15+i*.16)+[0,2.52,4.35][i];
+ return {s:h.at+raftOffsets[i],lane:2.55*Math.sin(f)};
+}
+const features=Object.freeze(Object.fromEntries(courses.filter(c=>c.feature).map(c=>{
+ const h=c.hazards.find(h=>h.kind===c.feature);
+ return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:0)})];
+})));
+const featureAt=id=>Object.hasOwn(features,id)?features[id]:null;
+function featureRise(h,s){
+ if(h?.kind!=='eagle'||s<=h.at||s>=h.end)return 0;
+ if(s<=h.gate)return (s-h.at)/9*2.35;
+ const t=(s-h.gate)/(h.end-h.gate);
+ return 2.35*(1-t)+Math.sin(Math.PI*t)*4.7;
+}
+function featureHint(g){
+ const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
+ if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
+ if(h.kind==='ferry'){
+  if(g.s<h.at-1)return 'ferryWait';
+  if(g.s>h.at+.1)return 'ferryRide';
+  return ferryPose(h,g.time).docked?'ferryJump':'ferryWait';
+ }
+ if(g.jumpTime>.18&&g.s>h.at+.1)return 'raftAir';
+ let from=g.feature?.raft??-1;
+ if(!g.feature&&g.s>h.at+.1)from=g.s>h.at+16.9?2:g.s>h.at+8?1:0;
+ if(from===2)return 'raftShore';
+ const to=raftPose(h,g.time,from+1);
+ return Math.abs(g.lane-to.lane)<=3.55?'raftJump':'raftWait';
+}
+function scripted(g,h,dt,inp){
+ const f=g.feature,t=g.time+dt;
+ const state=(s,lane,speed,height,jumpTime,feature)=>({s,lane,speed,height,jumpTime,feature,scripted:true});
+ const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,.03,.69,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,...extra});
+ const target=(s,lane,speed)=>state(s,lane,speed,0,0,null);
+ if(f?.phase==='jump'||f?.phase==='eagle'){
+  const elapsed=Math.min(f.duration,f.elapsed+dt),p=elapsed/f.duration;
+  const to=f.phase==='eagle'||f.raft===3?{s:h.end+.55,lane:f.fromLane}:h.kind==='ferry'?
+   {s:f.raft===1?h.end+.55:ferryPose(h,t).s,lane:clamp(f.fromLane,-2.8,2.8)}:raftPose(h,t,f.raft);
+  if(p>=1){
+   if(f.phase==='eagle'||f.raft===3||(h.kind==='ferry'&&f.raft===1))return target(to.s,to.lane,9);
+   return state(h.kind==='ferry'?Math.max(g.s,to.s):to.s,to.lane,0,0,0,{phase:'ride',raft:f.raft});
+  }
+  return state(h.kind==='ferry'?Math.max(g.s,lerp(f.fromS,to.s,ease(p))):lerp(f.fromS,to.s,ease(p)),lerp(f.fromLane,to.lane,ease(p)),0,
+   f.phase==='eagle'?0:Math.sin(Math.PI*p)*1.12,Math.max(0,.69-(elapsed/f.duration)*.55),{...f,elapsed});
+ }
+ if(f?.phase==='ride'){
+  const deck=h.kind==='ferry'?ferryPose(h,t):raftPose(h,t,f.raft);
+  if(h.kind==='ferry')return deck.arrived?launch('jump',.48,{raft:1}):state(Math.max(deck.s,g.s),g.lane,0,0,0,f);
+  const next=f.raft+1,tgt=next===3?deck:raftPose(h,t,next);
+  if(inp.jump&&Math.abs(deck.lane-tgt.lane)<=3.55)return launch('jump',.64,{raft:next});
+  return state(g.s,deck.lane,0,0,0,f);
+ }
+ if(g.s<h.gate-1e-5||g.s>h.end)return null;
+ if(h.kind==='eagle'&&inp.jump)return launch('eagle',2.45);
+ if(h.kind==='ferry'&&inp.jump&&ferryPose(h,t).docked)return launch('jump',.53,{raft:0});
+ if(h.kind==='rafts'&&inp.jump&&Math.abs(g.lane-raftPose(h,t,0).lane)<=3.55)return launch('jump',.60,{raft:0});
+ const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*4*dt,-width+.42,width-.42);
+ return state(h.gate,lane,0,0,0,null);
+}
 function motion(g,dt,inp,sideFloor=0){
+  const h=featureAt(g.course),special=h&&scripted(g,h,dt,inp);
+  if(special)return special;
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
@@ -74,24 +151,29 @@ function motion(g,dt,inp,sideFloor=0){
   const v=(prevSpeed+speed)/2;
   const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
   const curve=track(g.s,0,g.course).curve,ds=v*dt/(1+curve*lane/rad);
-  return {s:g.s+ds,lane,speed,jumpTime,height};
+  if(h&&g.s<h.gate&&g.s+ds>=h.gate){
+   if(h.kind==='eagle'&&jumpTime>.34)return scripted({...g,s:h.gate,lane},h,dt,{jump:true});
+   return {s:h.gate,lane,speed:0,jumpTime:0,height:0};
+  }
+  return {s:g.s+ds,lane,speed,jumpTime,height,clearDock:!!(h&&g.s>h.end&&g.s<h.end+8)};
 }
 function apply(g,m,dt){
   const old=g.s,oldLane=g.lane,ds=Math.max(0,m.s-old),finish=g.laps*total;
   const curve=track(old,0,g.course).curve;
   g.lane=m.lane;g.speed=m.speed;g.height=m.height;g.jumpTime=m.jumpTime;
   g.impact=Math.max(0,g.impact-dt);
+  if(m.scripted)g.feature=m.feature;
   if(ds>0)for(const h of upcoming(g,0,ds)){
-   if(g.strikes.has(h.key))continue;
+   if(g.strikes.has(h.key)||['ferry','rafts','eagle'].includes(h.kind))continue;
    const hitAt=clamp((old+m.s)*.5,h.at,h.end);
    const ratio=(hitAt-old)/ds,lane=oldLane+(m.lane-oldLane)*ratio;
    if(!blocks(h,hitAt,lane,.23)||m.height>=h.clear)continue;
    g.strikes.add(h.key);g.hit=h.kind;g.hitSerial++;g.impact=h.kind==='log'?.75:1.15;
    g.speed=Math.min(g.speed,h.kind==='log'?6:4);
   }
-  g.s=Math.min(finish,old+ds);
+  g.s=Math.min(finish,m.scripted?m.s:old+ds);
   g.time+=ds>0?dt*Math.min(1,(finish-old)/ds):dt;
-  g.stride+=ds*(1+curve*m.lane/rad)*.61;
+  if(!m.scripted)g.stride+=ds*(1+curve*m.lane/rad)*.61;
   for(let j=0;j<stars.length;j++){let st=stars[j],l=Math.floor((old+1.2)/total);for(let n=Math.max(0,l-1);n<=Math.min(g.laps-1,l+1);n++){let at=n*total+st.at,key=n+':'+j;if(old<=at+1.2&&g.s>=at-1.2&&Math.abs(g.lane-st.lane)<=1.18&&!g.seen.has(key)){g.seen.add(key);g.stars++;}}}
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
@@ -99,7 +181,7 @@ function apply(g,m,dt){
 function step(g,dt,inp={}){
   if(g.done)return g;dt=clamp(Number(dt)||0,0,.1);
   const count=course(g.course).hazards.length?Math.max(1,Math.ceil(dt*60)):1;
-  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,dt,n?{...inp,jump:false}:inp),dt/count);
+  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,course(g.course).feature?dt/count:dt,n?{...inp,jump:false}:inp),dt/count);
   return g;
 }
 function relative(a,b,id){
@@ -119,7 +201,7 @@ function stepPack(states,dt,inputs=[]){
      // Steering out of a standstill behind a runner must not depend on forward
      // speed, which the contact solver limits to that runner's speed.
      const stuck=g.speed<3.6&&Math.abs(Number(input.steer)||0)>.05&&states.some(other=>{
-       if(other===g||other.done||other.left||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
+       if(other===g||other.done||other.left||other.feature||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
        const gap=relative(g.s,other.s,g.course);return gap>=bodyGap-1e-6&&gap<=bodyGap+.16;
      });
      return motion(g,part,input,stuck?1.65:0);
@@ -127,7 +209,7 @@ function stepPack(states,dt,inputs=[]){
     for(let pass=0;pass<states.length*2;pass++){
       let changed=false;
       for(let a=0;a<states.length;a++)for(let b=a+1;b<states.length;b++){
-        const ma=next[a],mb=next[b],ga=states[a],gb=states[b];if(!ma||!mb)continue;
+        const ma=next[a],mb=next[b],ga=states[a],gb=states[b];if(!ma||!mb||ma.scripted||mb.scripted||ma.clearDock||mb.clearDock)continue;
         const oldGap=relative(ga.s,gb.s,ga.course),delta=oldGap+(mb.s-gb.s)-(ma.s-ga.s);
         if(Math.abs(delta)>=bodyGap-1e-8||Math.abs(mb.lane-ma.lane)>=bodyWidth-1e-8)continue;
         changed=true;
@@ -150,9 +232,9 @@ function stepPack(states,dt,inputs=[]){
     let overlap=false;
     for(let a=0;a<next.length;a++)for(let b=a+1;b<next.length;b++){
       const x=next[a],y=next[b];
-      if(x&&y&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
+      if(x&&y&&!x.scripted&&!y.scripted&&!x.clearDock&&!y.clearDock&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
     }
-    if(overlap)next.forEach((m,k)=>{if(m){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
+    if(overlap)next.forEach((m,k)=>{if(m&&!m.scripted){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
     for(let k=0;k<states.length;k++)if(next[k])apply(states[k],next[k],part);
   }
   return states;
@@ -168,7 +250,7 @@ function botInput(g,states,i){
   if(g.done||g.time<delay)return {};
   let wanted=lane+.48*Math.sin(g.s*.028+i*1.6);
   const clearance=x=>states.reduce((m,p)=>{
-    if(p===g||p.done||p.left)return m;const d=relative(g.s,p.s,g.course);
+    if(p===g||p.done||p.left||p.feature)return m;const d=relative(g.s,p.s,g.course);
     return d>-2.4&&d<14&&Math.abs(p.lane-x)<bodyWidth+.33?Math.min(m,d):m;
   },20);
   if(clearance(wanted)<13){
@@ -179,6 +261,12 @@ function botInput(g,states,i){
     }
   }
   let jump=false;
+  const crossing=featureAt(g.course);
+  if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
+   const f=g.feature,lane=crossing.kind==='rafts'&&!f?raftPose(crossing,g.time+.5,0).lane:0;
+   return {gas:1,brake:false,steer:f?0:clamp((lane-g.lane)*.78,-1,1),
+    jump:(crossing.kind==='eagle'?g.s>=crossing.gate-.1:g.s>=crossing.at-.01)&&!g.jumpTime};
+  }
   const hazard=upcoming(g,0,21).find(h=>h.at>=g.s-1);
   if(hazard?.kind==='ditch'){
    const lead=hazard.at-g.s;
@@ -220,6 +308,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,course,lapCount,nextUnlock,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,ferryPose,raftPose,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
