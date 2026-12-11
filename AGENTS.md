@@ -136,3 +136,10 @@ Hinter der letzten Ziellinie läuft das Tier sichtbar ein paar Meter aus.
 Weg, Waldränder und Bäume bleiben hinter dem Ziel sichtbar. Der Auslauf ist
 nur Darstellung; Zeit, Rang, Bestzeit und Aufzeichnung enden an der Linie.
 Bei reduzierter Bewegung das Ergebnis sofort zeigen.
+
+Tierrennen: Die Spielgeräusche kommen ohne externe Dateien aus dem vorhandenen
+Synthesizer. Die Toneinstellung gilt nur für dieses Spiel und wird lokal
+gespeichert. Geräusche an Ereignisse des eigenen Tiers koppeln, nicht an jedes
+Neuzeichnen. Konfetti im Zeitrennen beim Ziel und bei Gegnern für den ersten
+Platz; bei reduzierter Bewegung kein Konfetti. Effekte niemals in die
+Rennregeln, Uhr oder Netzwerk-Pakete mischen. Offline mitprüfen.

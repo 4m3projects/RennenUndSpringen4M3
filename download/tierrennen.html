@@ -35,10 +35,21 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 .driveArrow{display:block;width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.driveArrow[data-direction="left"]{transform:scaleX(-1)}.driveArrow[data-direction="gas"]{transform:rotate(-90deg)}.driveArrow[data-direction="brake"]{transform:rotate(90deg)}.leftControls .arrow .driveArrow{margin:auto}
 #onlineRoute{position:absolute;right:9px;top:37px;color:#fff7d9;background:#152b21da;border-radius:8px;padding:2px 6px;font-size:.74rem;pointer-events:none}
 #onlineLobby[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 16px)}#onlineLobby .dialog-body{overflow:auto;min-height:0}#onlineLobby label{margin-block:8px}#onlineLobby label:has(input:not([type=checkbox]),select){align-items:flex-start;display:grid;gap:3px}#onlineLobby input:not([type=checkbox]),#onlineLobby select{width:100%;height:44px;padding:5px 8px}#onlineLobby .launch{margin-block:10px}#onlinePrivacy{color:inherit}#onlineQrImage{width:min(100%,248px);height:auto;margin:8px auto;image-rendering:pixelated;background:#fff}button:disabled{opacity:.55;cursor:not-allowed}
+#tier-confetti{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+#tier-confetti i{position:absolute;left:50%;top:46%;width:7px;height:12px;border-radius:2px;background:var(--color);opacity:0;animation:tier-confetti 1.08s var(--delay) ease-out both}
+#tier-confetti i:nth-child(3n){width:9px;height:9px;border-radius:50%}
+@keyframes tier-confetti{
+ 0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}
+ 12%{opacity:1}
+ 80%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--r)) scale(.85)}
+}
+@media (prefers-reduced-motion:reduce){#tier-confetti{display:none}}
+
 </style></head>
 <body><div id="app">
 <header class="bar" id="top"><div class="group"><nav class="brand" id="brand"><a id="crumb" href="./">Rennen und Springen</a> › <strong id="name">Tierrennen</strong></nav><button id="leave" hidden><span class="wide" data-t="leave">Beenden</span><span class="compact" aria-hidden="true">×</span></button><button id="pause" class="icon" hidden aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div><div class="hud" id="hud" hidden><span id="lap"></span><span id="timer">0:00,00</span><span id="stars">★ 0</span><span id="place" hidden></span></div><div class="group"><select id="lang" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option></select><button id="exitFull" class="icon" hidden aria-label="Vollbild beenden">⤡</button><button id="help" class="icon" aria-label="Hilfe">?</button></div></header>
-<main id="stage"><canvas id="scene" aria-hidden="true"></canvas><div id="swipeArrow" aria-hidden="true" hidden></div><div class="speed" id="speed" hidden>Tempo 0 %</div><small id="obstacleHint" hidden></small><small id="onlineRoute" role="status" hidden></small><div class="toast" id="toast" hidden aria-live="polite"></div><div class="controls" id="controls" hidden><div class="steer-switch" id="steerSwitch" hidden><button type="button" class="control" id="steerMode" aria-pressed="false">Kippen</button><span id="steerHint" role="status" hidden></span></div><div class="raceControls"><div class="leftControls" id="touchSteering"><div id="stick" class="control stick" tabindex="0" role="group" aria-label="Joystick"><i></i></div><button class="control arrow" data-input="left" aria-label="Links">←</button><button class="control arrow" data-input="right" aria-label="Rechts">→</button></div><div class="rightControls"><button id="brake" class="control" data-input="brake" data-t="brake">Bremse</button><button id="jump" type="button" class="control" data-t="jump">Springen</button><button id="gas" class="control primary" data-input="gas" data-t="gas">Gas</button></div></div></div>
+<main id="stage"><canvas id="scene" aria-hidden="true"></canvas><div id="tier-confetti" aria-hidden="true"></div><div id="swipeArrow" aria-hidden="true" hidden></div><div class="speed" id="speed" hidden>Tempo 0 %</div><small id="obstacleHint" hidden></small><small id="onlineRoute" role="status" hidden></small><div class="toast" id="toast" hidden aria-live="polite"></div><div class="controls" id="controls" hidden><div class="steer-switch" id="steerSwitch" hidden><button type="button" class="control" id="steerMode" aria-pressed="false">Kippen</button><span id="steerHint" role="status" hidden></span></div><div class="raceControls"><div class="leftControls" id="touchSteering"><div id="stick" class="control stick" tabindex="0" role="group" aria-label="Joystick"><i></i></div><button class="control arrow" data-input="left" aria-label="Links">←</button><button class="control arrow" data-input="right" aria-label="Rechts">→</button></div><div class="rightControls"><button id="brake" class="control" data-input="brake" data-t="brake">Bremse</button><button id="jump" type="button" class="control" data-t="jump">Springen</button><button id="gas" class="control primary" data-input="gas" data-t="gas">Gas</button></div></div></div>
 <div class="shade" id="setup"><div class="cardbox"><p class="eyebrow" data-t="eyebrow">4M3 · RENNEN UND SPRINGEN</p><h1 data-t="name">Tierrennen</h1><canvas id="animalPreview" aria-hidden="true"></canvas><p data-t="intro">Vier Linkskurven durchs Waldoval. Alle Tiere sind gleich schnell.</p><div class="variantRow"><label><span data-t="variant">Spielvariante</span><select id="variant"><option value="trial" data-t="trial">Zeitrennen</option><option value="cpu" data-t="cpu">Gegen Computer</option><option id="onlineOption" value="online" data-t="onlineBeta" disabled hidden>Online-Rennen (Beta)</option></select></label><label><span data-t="course">Strecke</span><select id="course" aria-describedby="courseHint"></select></label><small id="courseHint"></small><small id="bestInfo"></small></div><div class="launch"><label class="species"><span data-t="animal">Tier</span><select id="animal"><option value="fox" data-t="fox">Fuchs</option><option value="hare" data-t="hare">Hase</option><option value="dog" data-t="dog">Hund</option><option value="cat" data-t="cat">Katze</option><option value="wildcat" data-t="wildcat">Wildkatze</option><option value="deer" data-t="deer">Reh</option><option value="boar" data-t="boar">Wildschwein</option></select></label><label><span id="lapCountLabel">Runden</span><select id="count" aria-labelledby="lapCountLabel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="start" class="primary" data-t="start">Start</button></div></div></div>
 <div id="spectator" hidden><label><span data-t="following">Kamera folgt</span><select id="watchTarget"></select></label><div id="watchProgress" aria-live="off"></div><button id="watchResults" type="button" data-t="resultView">Ergebnis anzeigen</button></div>
 <div class="shade" id="result" hidden><div class="cardbox"><p class="eyebrow" data-t="eyebrow">4M3 · RENNEN UND SPRINGEN</p><h1 data-t="finish">Im Ziel!</h1><p id="resultText"></p><p id="unlockNote" role="status" hidden></p><ol id="standings" hidden></ol><p id="onlineRaceStatus" hidden></p><div class="launch"><button id="again" class="primary" data-t="again">Nochmal</button><button id="nextCourse" type="button" class="primary" data-t="nextCourse" hidden>Nächste Strecke</button><button id="menu" data-t="menu">Zur Auswahl</button></div></div></div>
@@ -1581,6 +1592,208 @@ window.TierScene={create};
 });
 
 </script><script>
+/* Small synthesized sound effects. No audio files, streaming or background music. */
+const RaceSound=(()=>{
+ 'use strict';
+ const cues={
+  count:[[560,0,.11,'sine',.16]],go:[[660,0,.075,'triangle',.13],[880,.085,.16,'triangle',.18]],
+  point:[[765,0,.08,'sine',.10],[920,.07,.07,'sine',.076]],
+  step:[[115,0,.052,'triangle',.14,75]],woodStep:[[205,0,.062,'triangle',.16,129]],wheelStep:[[235,0,.055,'triangle',.10,132]],
+  nibble:[[385,0,.050,'triangle',.11,215],[460,.15,.046,'triangle',.11,290],[405,.32,.052,'triangle',.10,233],[320,.50,.045,'triangle',.09,205]],
+  climb:[[270,0,.06,'triangle',.15],[390,.055,.10,'triangle',.13]],
+  land:[[114,0,.07,'triangle',.18,62]],
+  dig:[[130,0,.11,'sine',.19,64]],tunnelOut:[[158,0,.075,'sine',.13,92]],
+  hide:[[365,0,.08,'sine',.15,190]],
+  wheel:[[140,0,.07,'triangle',.12],[285,.055,.08,'triangle',.10]],
+  raft:[[185,0,.08,'sine',.15],[130,.052,.11,'sine',.14]],
+  // Two falling, slightly raspy calls at the start of the dive.
+  dive:[[2290,0,.21,'triangle',.30,1260],[4450,.006,.155,'sine',.10,2580],
+    [1950,.204,.23,'triangle',.25,930],[3730,.209,.16,'sine',.08,2020]],
+  owlDive:[[410,0,.24,'sine',.22,255],[610,.008,.18,'triangle',.043,376],
+    [360,.29,.26,'sine',.16,218],[546,.30,.18,'triangle',.039,310]],
+  catCaught:[[183,0,.15,'triangle',.13,112],[205,.18,.10,'triangle',.08,125]],
+  splash:[[255,0,.20,'sawtooth',.095,56],[195,.033,.14,'triangle',.09,85]],
+  waterPaddle:[[370,0,.086,'sine',.055,135],[670,.041,.046,'sine',.025,410]],
+  ringSplash:[[480,0,.094,'triangle',.055,250],[317,.017,.155,'sine',.078,108]],
+  shoreDrip:[[580,0,.056,'sine',.048,365],[790,.094,.049,'sine',.037,525]],
+  waterShake:[[630,.027,.049,'sine',.045,335],[1040,.11,.041,'sine',.035,710],[700,.16,.054,'sine',.042,405]],
+  waterShakeSoft:[[770,.033,.047,'sine',.026,520],[970,.14,.036,'sine',.019,690]],
+  caught:[[474,0,.11,'triangle',.13,370],[318,.11,.14,'triangle',.14,227]],
+  finish:[[72,0,.055,'triangle',.21,48],[523,.03,.11,'triangle',.18],[659,.135,.11,'triangle',.18],[784,.23,.12,'triangle',.18],[1047,.34,.23,'triangle',.20],[784,.34,.20,'sine',.12],[1319,.38,.16,'sine',.09]]
+ };
+ // Filtered noise adds texture without downloading samples.
+ const textures={
+  catAlert:[[0,.32,3300,.18],[.23,.16,2200,.13]],
+  flaxPull:[[0,.09,1900,.14],[.07,.11,1460,.11]],
+  sand:[[0,.18,1950,.19],[.24,.19,1550,.18],[.55,.20,2050,.17]],
+  step:[[0,.083,1150,.26]],woodStep:[[0,.063,2150,.19]],wheelStep:[[0,.072,1700,.16]],
+  dig:[[0,.13,1100,.29],[.085,.11,1450,.26],[.17,.145,960,.25]],
+  tunnelStep:[[0,.095,620,.23]],tunnelOut:[[0,.15,1600,.26]],
+  land:[[0,.10,870,.18]],raft:[[0,.15,1700,.17]],raftOff:[[0,.15,1900,.18]],
+  wheel:[[0,.10,1750,.15]],hide:[[0,.11,2200,.15]],splash:[[0,.27,1300,.3]],
+  waterPaddle:[[0,.115,1840,.095],[.060,.073,2570,.055]],
+  ringSplash:[[0,.19,1400,.19],[.048,.095,2490,.092]],
+  shoreDrip:[[.014,.09,2180,.066]],
+  waterShake:[[0,.064,3650,.13],[.066,.072,4140,.12],[.133,.075,3560,.105],[.198,.083,3110,.074]],
+  waterShakeSoft:[[0,.080,3590,.077],[.075,.088,4030,.054],[.151,.075,3310,.040]],
+  dive:[[0,.19,2800,.23],[.206,.21,2250,.19]],
+ };
+ function create(makeContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)()){
+  let ctx=null,master=null,noise=null,enabled=false;
+  function arm(){
+   if(!enabled)return;
+   try{
+    if(!ctx){ctx=makeContext();master=ctx.createGain();master.gain.value=.44;master.connect(ctx.destination);}
+    if(ctx.state==='suspended')return Promise.resolve(ctx.resume()).catch(()=>{});
+   }catch{}
+  }
+  function setEnabled(on){
+   enabled=!!on;
+   if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(enabled?.44:0,ctx.currentTime,.01);}
+  }
+  function rustle(offset,duration,frequency,volume){
+   if(!ctx.createBuffer||!ctx.createBufferSource||!ctx.createBiquadFilter)return;
+   if(!noise){
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.32),ctx.sampleRate);
+    const samples=noise.getChannelData(0);let seed=1209;
+    for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;samples[i]=seed/2147483648;}
+   }
+   const start=ctx.currentTime+offset, source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+   source.buffer=noise;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.75;
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(volume,start+.007);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+   source.connect(filter);filter.connect(gain);gain.connect(master);
+   source.start(start);source.stop(start+duration+.01);
+   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+  }
+  function play(name){
+   if(!enabled||!master||ctx.state!=='running')return;
+   const now=ctx.currentTime;
+   for(const cue of textures[name]||[])rustle(...cue);
+   for(const [hz,offset,duration,type,volume,end] of cues[name]||[]){
+    const o=ctx.createOscillator(),g=ctx.createGain(),start=now+offset;
+    o.type=type;o.frequency.setValueAtTime(hz,start);
+    if(end)o.frequency.exponentialRampToValueAtTime(end,start+duration);
+    g.gain.setValueAtTime(.0001,start);
+    g.gain.exponentialRampToValueAtTime(volume,start+.013);
+    g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    o.connect(g);g.connect(master);o.start(start);o.stop(start+duration+.01);
+    o.onended=()=>{o.disconnect();g.disconnect();};
+   }
+  }
+  return {arm,setEnabled,play};
+ }
+ function transitions(before,p,waterCues=[],sandPause=0,flaxPause=0){
+  if(before.finished===null&&p.finished!==null)return ['finish'];
+  if(before.effect!==p.effect&&p.effect)return [p.effect==='water'?'splash':p.effect==='cat'?'catCaught':'caught'];
+  if(p.effect==='water'){
+   // Schedule each sound once on the same clock as its animation. If a
+   // delayed frame crosses several cues, do not replay a stack of noise.
+   let sound='';
+   for(const [at,key] of waterCues)if(before.effectTime<at&&p.effectTime>=at)sound=key;
+   return sound?[sound]:[];
+  }
+  if(!(before.cat>=0)&&p.cat>=0)return ['catAlert'];
+  if(before.eagle<0&&p.eagle>=0)return ['dive'];
+  if(!before.hidden&&p.hidden)return ['hide'];
+  if(before.tunnel<0&&p.tunnel>=0)return ['dig'];
+  if(before.tunnel>=0&&p.tunnel<0)return ['tunnelOut'];
+  if(before.sandUntil==null&&p.sandUntil!=null)return ['sand'];
+  if(sandPause>0&&p.sandUntil!=null&&p.sandUntil===before.sandUntil){
+   const turn=p.sandUntil-sandPause/2;
+   if(before.elapsed<turn&&p.elapsed>=turn)return ['sand'];
+  }
+  if(before.flaxUntil==null&&p.flaxUntil!=null)return [flaxPause>0?'flaxPull':'nibble'];
+  if(flaxPause>0&&p.flaxUntil!=null&&p.flaxUntil===before.flaxUntil){
+   const beats=flaxPause>2?[.36,.63]:[.36];
+   if(beats.some(phase=>{const chew=p.flaxUntil-flaxPause*(1-phase);return before.elapsed<chew&&p.elapsed>=chew;}))return ['nibble'];
+  }
+  if(before.climb<0&&p.climb>=0)return ['climb'];
+  if(before.wheel<0&&p.wheel>=0)return ['wheel'];
+  if(before.bridge<0&&p.bridge>=0)return ['raft'];
+  if(before.bridge>=0&&p.bridge<0)return ['raftOff'];
+  if(before.land<=0&&p.land>0)return ['land'];
+  if(p.moving&&!p.effect&&!p.hidden&&p.climb<0&&p.drop<0&&p.bridge<0){
+   const underground=p.tunnel>=0,onWheel=p.wheel>=0;
+   const beat=underground?Math.PI*2:onWheel?Math.PI*1.35:Math.PI;
+   if(p.step>before.step&&Math.floor(p.step/beat)>Math.floor(before.step/beat)){
+    return [underground?'tunnelStep':onWheel?'wheelStep':p.ledge>=0?'woodStep':'step'];
+   }
+  }
+  return [];
+ }
+ function snapshot(p){const {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat}=p;return {finished,effect,effectTime,elapsed,eagle,hidden,tunnel,climb,wheel,bridge,land,step,flaxUntil,sandUntil,cat};}
+ return {create,transitions,snapshot};
+})();
+if(typeof module!=='undefined')module.exports=RaceSound;
+
+</script><script>
+/* Local audio and the finish burst are presentation only. */
+;((root)=>{
+'use strict';
+const rescueCues=[.55,.88,1.21,1.54];
+const crosses=(a,b,t)=>a<t&&b>=t;
+function snapshot(g){
+ const {s,time,stride,speed,jumpTime,stars,hit,impact,hitSerial,recoveryTime,boardTime}=g;
+ return {s,time,stride,speed,jumpTime,stars,hit,impact,hitSerial,recoveryTime,boardTime};
+}
+function cues(before,g,race){
+ if(!before||g.done||g.time<=before.time)return [];
+ const waterStart=before.recoveryTime==null&&g.recoveryTime!=null;
+ const hit=g.impact>0&&(g.hit!==before.hit||g.hitSerial>before.hitSerial||g.impact>before.impact+.065);
+ if(waterStart||hit)return [waterStart||['pond','ditch'].includes(g.hit)?'splash':'caught'];
+ if(g.recoveryTime!=null){
+  const from=before.recoveryTime??0,to=g.recoveryTime;
+  const h=race.featureAt(g.course,g.s),r=race.raftRescuePose(h,g),old=race.raftRescuePose(h,before);
+  if(r?.climbing&&!old?.climbing)return ['climb'];
+  if(r?.swimming&&rescueCues.some(t=>crosses(from,to,t)))return ['waterPaddle'];
+  return [];
+ }
+ if(g.boardTime!=null){
+  if(before.boardTime==null)return ['woodStep'];
+  return crosses(before.boardTime,g.boardTime,race.raftBoardTime*.66)?['raft']:[];
+ }
+ if(before.recoveryTime!=null)return ['woodStep'];
+ if(before.boardTime!=null)return [];
+ if(g.jumpTime>0&&before.jumpTime<=0)return ['climb'];
+ if(g.jumpTime<=0&&before.jumpTime>0)return [race.platformAt(race.featureAt(g.course,g.s),g.s,g.lane,g.time)?'woodStep':'land'];
+ if(g.stars>before.stars||Math.floor(g.s/race.total)>Math.floor(before.s/race.total))return ['point'];
+ return g.speed>1&&g.jumpTime<=0&&Math.floor(g.stride/2.5)>Math.floor(before.stride/2.5)?['step']:[];
+}
+function create(race,sound,box,reduce,doc=root.document){
+ let before=null,count=0,ended=false,timer;
+ const colors=['#f5bb34','#7e49b3','#30ad74','#277ac6','#e65655','#fff6cf'];
+ function reset(){
+  before=null;count=0;ended=false;clearTimeout(timer);box.replaceChildren();
+ }
+ function countdown(number){
+  if(number<1||number>5||number===count)return;
+  count=number;sound.play('count');
+ }
+ function go(g){before=snapshot(g);sound.play('go');}
+ function step(g){
+  cues(before,g,race).forEach(name=>sound.play(name));before=snapshot(g);
+ }
+ function finish(won){
+  if(ended)return;
+  ended=true;sound.play(won?'finish':'point');
+  if(!won||reduce.matches)return;
+  const pieces=doc.createDocumentFragment();
+  for(let i=0;i<36;i++){
+   const node=doc.createElement('i'),a=i*2.399963,reach=18+(i*19%26);
+   node.style.cssText=`--cx:${Math.cos(a)*reach}vw;--cy:${Math.sin(a)*reach*.8+13}vh;--r:${((i%2)?1:-1)*(150+i*9)}deg;--delay:${(i%6)*.024}s;--color:${colors[i%colors.length]}`;
+   pieces.append(node);
+  }
+  box.replaceChildren(pieces);clearTimeout(timer);timer=setTimeout(()=>box.replaceChildren(),1280);
+ }
+ return {reset,countdown,go,step,finish};
+}
+const api={cues,snapshot,create};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.TierEffects=api;
+})(globalThis);
+
+</script><script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),R=window.TierRace,draw=TierScene.create($('scene')),preview=TierScene.create($('animalPreview')),base='https://4m3projects.github.io/rennen-und-springen/',offline=location.protocol==='file:'||document.documentElement.dataset.offline==='true';
@@ -1606,7 +1819,7 @@ animalPick.addEventListener('change',()=>{
 });
 const courseCopy={
  de:{
-  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',pass:'Durchlauf',
+  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',pass:'Durchlauf',sound:'Spielgeräusche',
   oval:['Waldoval','Vier Linkskurven, keine Hindernisse.'],
   logs:['Baumstammpfad','Spring über die Stämme oder lauf seitlich vorbei.'],
   pond:['Seeufer','Weiche dem Wasser auf dem trockenen Teil des Weges aus.'],
@@ -1626,7 +1839,7 @@ const courseCopy={
   courseHelp:'Sobald du ins Ziel kommst, schaltest du die nächste Strecke frei. Baumstämme und Wasser bremsen dich, aber dein Tier läuft weiter. Bestzeiten und Geister bleiben pro Strecke und Rundenzahl getrennt.'
  },
  en:{
-  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',pass:'Pass',
+  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',pass:'Pass',sound:'Race sounds',
   oval:['Forest Oval','Four left turns, no obstacles.'],
   logs:['Timber Trail','Jump over logs or run around them.'],
   pond:['Lakeside','Stay on the dry side of the trail to avoid the water.'],
@@ -1661,6 +1874,15 @@ function storage(){try{return window.localStorage;}catch{return null;}}
 let runoutAt=null;
 let raceMode='trial',pack=[],localIndex=0,ghost=null,recorder=null,savedGhost=false,watchIndex=-1,standingsKey='',watchOptionsKey='',nextProgress=0;
 const standingNodes=new Map();
+// The race stays playable if an optional effect script could not load.
+const raceSound=typeof RaceSound==='undefined'?{arm(){},play(){},setEnabled(){}}:RaceSound.create();
+const effects=window.TierEffects?.create(R,raceSound,$('tier-confetti'),matchMedia('(prefers-reduced-motion: reduce)'))??
+ {reset(){},countdown(){},go(){},step(){},finish(){}};
+let soundEnabled=read('sound',true)===true;
+raceSound.setEnabled(soundEnabled);
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
+ if(soundEnabled&&e.isTrusted&&(e.type==='keydown'||e.target?.closest?.('button,input,[data-input],#stick')))raceSound.arm();
+},true);
 const initialMode=read('mode','trial');
 let online=null,invite=null,lobbyBusy=false,lobbyError='',qrValue='',onlineHadStart=false,lobbyCopyUntil=0;
 if(!offline&&window.TierOnline){
@@ -1719,7 +1941,7 @@ function setupInfo(){
  (record?t('bestGhost')+': '+t(record.animal)+' ('+time(record.time)+')':Number.isFinite(best)?t('ghostMissing'):t('firstGhost'));
 }
 function beginRace(mode,states,index=0,seconds=3){
- runoutAt=null;resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
+ effects.reset();runoutAt=null;resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
  ghost=mode==='trial'?(G?.load(storage(),g.laps,undefined,g.course)||null):null;
  recorder=mode==='trial'?G?.create(g.laps,animalId,g.course):null;
  if(recorder)G.record(recorder,g);
@@ -1727,6 +1949,7 @@ function beginRace(mode,states,index=0,seconds=3){
  if(wantTilt)enableTilt(false);enterFull();
 }
 function start(){
+ if(soundEnabled)raceSound.arm();
  if(phase!=='setup'&&phase!=='done')return;
  if(phase==='done'&&raceMode==='online'){
   if(online?.view()?.canStart){enterFull();online.start();}
@@ -1833,6 +2056,7 @@ function finishAfterLine(){
  return matchMedia('(prefers-reduced-motion: reduce)').matches||frame-runoutAt>=R.finishRunoutTime;
 }
 function finished(){
+ const won=raceMode==='trial'||R.ordered(pack)[0]===localIndex;
  if(raceMode==='trial'){
   const key=bestKey(g.course,g.laps);
   if(g.time<read(key,Infinity))save(key,g.time);
@@ -1840,7 +2064,7 @@ function finished(){
  }
  const value=raceMode==='online'?unlocked:R.nextUnlock(unlocked,g.course);
  if(value>unlocked){animalUnlockedNow=R.animals.find(a=>R.animalUnlock[a]===value);unlocked=value;save('unlocked',value);unlockedNow=R.courses[value-1].id;}
- resetInput();phaseTo('done');nextProgress=0;updateStandings();updateUnlock();$('again').focus();
+ resetInput();phaseTo('done');nextProgress=0;updateStandings();updateUnlock();effects.finish(won);$('again').focus();
 }
 function mapOnlineError(code){
  if(['direct_lost','direct_unavailable','peer_timeout','clock_unreliable'].includes(code))return 'onlineFailed';
@@ -1955,6 +2179,11 @@ function openModal(kind,el){
  if(kind==='pause'){p(t('input'));button(t('resume'),()=>{$('modal').close();enterFull();}).className='primary';}
  if(kind==='leave'){p(t('quit'));button(t('leave'),()=>{$('modal').close();if(raceMode==='online'){leaveOnline();return;}g=R.create(chosenLaps,chosen);raceMode='trial';pack=[];ghost=null;recorder=null;phaseTo('setup');setupInfo();$('start').focus();});button(t('cancel'),()=>$('modal').close());}
  if(kind==='settings'){
+   const soundLabel=document.createElement('label'),soundBox=document.createElement('input');
+   soundBox.type='checkbox';soundBox.id='raceSoundEnabled';soundBox.checked=soundEnabled;
+   soundLabel.append(soundBox,document.createTextNode(t('sound')));b.append(soundLabel);
+   soundBox.onchange=()=>{soundEnabled=soundBox.checked;save('sound',soundEnabled);raceSound.setEnabled(soundEnabled);
+    if(soundEnabled)raceSound.arm();};
    let hand=document.createElement('label'), handBox=document.createElement('input');handBox.type='checkbox';handBox.id='leftHand';handBox.checked=leftHand;hand.append(handBox,document.createTextNode(t('leftHand')));b.append(hand);
    handBox.onchange=()=>{leftHand=handBox.checked;save('leftHand',leftHand);modeUI();};
    let label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.checked=wantTilt;label.append(box,document.createTextNode(t('tilt')));b.append(label);const msg=p(t('ready'));
@@ -2150,8 +2379,8 @@ function tick(now){
   if(raceMode==='online'&&view?.racers){
    pack=view.racers;localIndex=view.index;g=pack[localIndex];
    if(phase==='count'&&view.phase==='count'){
-    $('toast').textContent=String(view.countdown||1);$('toast').hidden=false;
-   }else if(phase==='count'&&view.phase==='run'){phase='run';go=.65;$('toast').textContent=t('go');}
+    $('toast').textContent=String(view.countdown||1);$('toast').hidden=false;effects.countdown(view.countdown||1);
+   }else if(phase==='count'&&view.phase==='run'){phase='run';go=.65;$('toast').textContent=t('go');effects.go(g);}
    if(phase==='run'){
     $('jump').classList.toggle('airborne',g.jumpTime>0);
     if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}
@@ -2166,7 +2395,7 @@ function tick(now){
    onlineHadStart=false;resetInput();raceMode='trial';g=R.create(chosenLaps,chosen);pack=[];phaseTo('setup');showLobby();
   }
  }
- if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='count'){countdown-=dt;if(countdown>0){$('toast').textContent=Math.ceil(countdown);$('toast').hidden=false;}else{phase='run';go=.65;$('toast').textContent=t('go');}}
+ if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='count'){countdown-=dt;if(countdown>0){$('toast').textContent=Math.ceil(countdown);$('toast').hidden=false;effects.countdown(Math.ceil(countdown));}else{phase='run';go=.65;$('toast').textContent=t('go');effects.go(g);}}
  else if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='run'){let v=getInput(dt);steer=v.steer;
  if(raceMode==='cpu')R.stepPack(pack,dt,pack.map((r,i)=>i===localIndex?v:R.botInput(r,pack,i)));
  else{R.step(g,dt,v);if(recorder)G.record(recorder,g);}
@@ -2176,6 +2405,7 @@ function tick(now){
   if(now>=nextProgress||!pack.some((_,i)=>stillRunning(i))){updateStandings();syncSpectator();nextProgress=now+180;}
  }
  if(phase!=='run')$('obstacleHint').hidden=true;
+ else if(!modal&&!document.hidden)effects.step(g);
  if(now-lastPaint>29){const replay=raceMode==='trial'&&ghost&&(phase==='run'||phase==='count')?G.at(ghost,g.time):null;
  const focusIndex=phase==='done'&&watchIndex>=0?watchIndex:localIndex,camera=phase==='done'&&watchIndex>=0?pack[focusIndex]:g;
  const rivals=phase==='run'||phase==='count'||watchIndex>=0?(raceMode!=='trial'?pack.filter((_,i)=>i!==focusIndex):replay?[{...replay,ghost:true}]:[]):[];
