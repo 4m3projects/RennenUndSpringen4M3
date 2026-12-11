@@ -192,7 +192,7 @@ test('a best-time ghost can preserve a raft water retry without using the legacy
  const samples=Array.from({length:Math.floor(ghost.time*20)},(_,i)=>G.at(ghost,i/20));
  a.ok(samples.some(p=>R.raftRescuePose(h,p)?.swimming));
  a.ok(samples.some(p=>R.raftRescuePose(h,p)?.climbing));
- a.ok([...map.keys()].every(k=>k.endsWith('rafts:v3:1')));
+ a.ok([...map.keys()].every(k=>k.endsWith('rafts:v4:1')));
 });
 
 test('all point-to-point races support five connected passes without a reset',()=>{
@@ -237,4 +237,71 @@ test('the forest runout goes beyond the finish only on screen',()=>{
  a.ok(start.speed>middle.speed&&end.speed===0);
  a.equal(end.time,g.time);a.equal(g.s,3*R.total);
  a.equal(R.raceProgress(g).percent,100);
+});
+test('a late arriving raft cannot pass through a splashing runner',()=>{
+ const h=R.featureAt('rafts');
+ for(const from of [-1,0,1]){
+  let fixture;
+  for(let t=0;t<25&&!fixture;t+=.024){
+   const old=from<0?null:R.raftPose(h,t,from),duration=from<0?.617:.657,next=from+1;
+   const touchdown=R.raftPose(h,t+duration,next);
+   for(const offset of [-.90,-.45,0,.45,.90]){
+    const lane=old?old.lane+offset:offset;
+    if(Math.abs(lane-touchdown.lane)<touchdown.halfWidth+.06)continue;
+    if(!Array.from({length:29},(_,i)=>R.raftPose(h,t+duration+i/60,next)).some(p=>Math.abs(p.lane-lane)<.8))continue;
+    fixture={s:old?.s??h.gate,lane,time:t,feature:old?{phase:'ride',raft:from}:null};break;
+   }
+  }
+  a.ok(fixture,'late sweep case for '+from);
+  for(const animal of R.animals){
+   const g=Object.assign(R.create(1,'rafts'),fixture,{animal});
+   R.step(g,1/60,{jump:true});
+   let missed=false,wetted=0,climbed=false;
+   for(let i=0;i<240;i++){
+    const prev={...g};
+    R.step(g,1/60,{});
+    const p=R.raftRescuePose(h,g);
+    if(p){missed=true;climbed||=p.climbing;}
+    if(p&&p.p<1.82){
+     wetted++;
+     a.equal(R.platformAt(h,g.s,g.lane,g.time),null,animal+' must stay in the clear channel');
+     a.ok(Math.hypot(g.s-prev.s,g.lane-prev.lane)<.3);
+    }
+    if(missed&&!p)break;
+   }
+   a.ok(missed&&climbed&&wetted>90,animal);
+   if(from>=0)a.equal(R.platformAt(h,g.s,g.lane,g.time,.59).index,from);
+   else a.equal(g.s,h.gate);
+  }
+ }
+});
+test('successful jumps reach the edge, pull in, and stand in the deck for all species',()=>{
+ const h=R.featureAt('rafts'),O=require('./tier-online.js');
+ for(const animal of R.animals)for(const from of [-1,0,1]){
+  let chosen;
+  for(let t=0;t<20&&!chosen;t+=.02){
+   const src=from<0?null:R.raftPose(h,t,from),d=R.raftPose(h,t+(from<0?.617:.657),from+1),lane=src?.lane??d.lane;
+   if(Math.abs(lane-d.lane)<.43)chosen={s:src?.s??h.gate,lane,time:t,feature:src?{phase:'ride',raft:from}:null};
+  }
+  a.ok(chosen);
+  const g=Object.assign(R.create(1,'rafts'),chosen,{animal});
+  R.step(g,1/60,{jump:true});
+  let boarded=0;
+  for(let i=0;i<80;i++){
+   const prev={...g};R.step(g,1/60,{});
+   if(g.boardTime!=null){
+    const deck=R.raftPose(h,g.time,from+1);
+    a.ok(g.s<=deck.s&&g.s>=deck.s-deck.halfDepth-.77);
+    a.ok(Math.hypot(g.s-prev.s,g.lane-prev.lane)<.27);
+    a.equal(g.speed,0);
+    const rival=R.create(1,'rafts'),copy=O.decodePack(O.encodePack([g,rival]),R,[g,rival]);
+    a.ok(copy&&Math.abs(copy[0].boardTime-g.boardTime)<.011);
+    boarded++;
+   }
+   if(boarded&&g.boardTime==null)break;
+  }
+  a.ok(boarded>=16);a.equal(g.feature.phase,'ride');
+  a.equal(R.platformAt(h,g.s,g.lane,g.time,.60).index,from+1);
+  a.equal(g.hitSerial,0);
+ }
 });

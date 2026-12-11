@@ -344,6 +344,12 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
     const mix=(v,w)=>v+(w-v)*blend;
     ky=mix(ky,pose[n+2]);kz=mix(kz,pose[n+3]);y=mix(y,pose[n]);z=mix(z,pose[n+1]);
    }
+   if(front&&footing?.grip){
+    const {reach,plant,height}=footing.grip;
+    const plantedY=(height-lift)/sy+.054,plantedZ=reach/sz;
+    ky+=(plantedY-y)*plant*.31;kz+=(plantedZ-z)*plant*.37;
+    y+=(plantedY-y)*plant;z+=(plantedZ-z)*plant;
+   }
    // Mesh feet are centered above the sole. On the sloped ramp raise each
    // sole independently rather than tipping the entire rig through the wood.
    if(footing?.slope){
@@ -675,6 +681,16 @@ function eagleArt(o,frame){
 }
 function landingRender(h,g,clock){
  const rescue=R.raftRescuePose(h,g),rise=R.crossingSurface(h,g.s);
+ const board=h?.kind==='rafts'&&Number.isFinite(g.boardTime)?R.clamp(g.boardTime/R.raftBoardTime,0,1):null;
+ const nearest=()=>{
+  const decks=[0,1,2].map(i=>R.raftPose(h,clock,i));
+  return decks.reduce((best,d)=>Math.abs(g.s-d.s)<Math.abs(g.s-best.s)?d:best);
+ };
+ const grip=(deck,dir,p)=>{
+  const lip=deck?deck.s-dir*deck.halfDepth:h.at;
+  return {reach:Math.max(.31,dir*(lip-g.s)+.13),height:deck?.y??0,
+   plant:smoothTurn(p/.22)*smoothTurn((.92-p)/.25)};
+ };
  const float=rescue?.p<2.33?null:R.platformAt(h,g.s,g.lane,clock);
  const wet=h&&h.kind!=='eagle'&&g.s>=h.at&&g.s<h.end;
  const slope=h?.kind==='eagle'&&g.s>=h.at&&g.s<=h.gate&&!g.jumpTime?
@@ -684,7 +700,15 @@ function landingRender(h,g,clock){
   h?.kind==='eagle'&&g.s>h.gate&&g.s<h.end?null:rise+.012;
  if(rescue)return {lift:rescue.lift,shadow:rescue.p<2.33?null:shadow,slope:null,
   turn:rescue.turn,inWater:rescue.lift<0,swimming:rescue.swimming,climbing:rescue.climbing,
-  climbProgress:rescue.climb,climbPitch:rescue.climbing?.47*Math.sin(rescue.climb*Math.PI):0};
+  climbProgress:rescue.climb,climbPitch:rescue.climbing?.42*Math.sin(rescue.climb*Math.PI):0,
+  grip:rescue.climbing?grip(rescue.shore?null:nearest(),-1,rescue.climb):null};
+ if(board!=null){
+  const deck=nearest();
+  return {lift:deck.y+.12*Math.sin(Math.PI*board),shadow,slope:null,climbing:true,climbProgress:board,
+   climbPitch:.13*Math.sin(Math.PI*board),grip:grip(deck,1,board)};
+ }
+ // Use the physical deck as the sole plane as soon as the ferry paws are over it.
+ if(float&&h?.kind==='ferry'&&g.jumpTime>0)return {lift:g.height+float.y,shadow,slope};
  return {lift:g.height+rise,shadow,slope};
 }
 function draw(g,frame,steer=0,id='fox',rivals=[]){
@@ -809,7 +833,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    waterLanding(otherFeature,r);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1||support.swimming,support.turn?0:steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1||support.swimming,support.turn||support.climbing?0:steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
    if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
    waterLanding(special,g);
   }
