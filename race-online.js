@@ -24,10 +24,11 @@
  */
 'use strict';
 (function (root, factory) {
- const api = factory(typeof module==='object'&&module.exports?require('./race-course-order.js'):HamsterCourseOrder);
+ const common=typeof module==='object'&&module.exports;
+ const api=factory(common?require('./race-course-order.js'):HamsterCourseOrder,common?require('./race-motion.js'):root.HamsterRaceMotion);
  if (typeof module === 'object' && module.exports) module.exports = api;
  else root.HamsterRaceOnline = api;
-})(typeof globalThis === 'object' ? globalThis : this, function (courses) {
+})(typeof globalThis === 'object' ? globalThis : this, function (courses, motionModule) {
  const VERSION = 1, LEVEL_COUNT = courses.ids.length, WIRE = 'h1:', POLL_MS = 2200, IDLE_MS = 6000, PROGRESS_MS = 4500;
  const START_DELAY = 10000, MAX_ELAPSED = 20 * 60 * 1000;
  const LENGTHS = ['short','regular','long','veryLong'], DIFFICULTIES = ['easy','normal','hard','extreme'];
@@ -159,9 +160,38 @@
   }
   return d;
  }
- function createController(client,{now=Date.now,roomProfiles=null,direct=null,courseLimit=()=>courses.last}={}) {
+ function createController(client,{now=Date.now,roomProfiles=null,direct=null,live=null,courseLimit=()=>courses.last}={}) {
   let active=false, busy=false, closing=false, state=null, issue=null, pollAt=0, retryAt=0, backoff=0, progressAt=0, latest=null;
+  let motion=motionModule?.create(), roomMotion=null, sampleNow=null, sampleAt=0;
   const session=()=>client.getSession();
+  const directMode=()=>state?.seats===2?direct?.status?.()??'fallback':'fallback';
+  const directHealthy=()=>state?.seats===2&&direct?.duplex?.()===true;
+  const hasFast=(s,t)=>!!(live&&motion&&state&&Array.from({length:state.seats},(_,i)=>i+1)
+    .every(i=>i===s.playerId||state.runners[i]?.result||motion.ready(i,t)));
+  function stepLive({hidden=false}={}){
+   if(!live||!motionModule)return;
+   const t=now();
+   if(hidden||!active||closing||!state?.startAt||!sampleNow||t-sampleAt>1000||state.localResult||
+      state.departing||t<state.startAt||directHealthy()||state.seats===2&&direct&&t<state.startAt+950){
+    live.suspend();return;
+   }
+   const s=session();
+   if(!s?.ready||s.joined!==state.seats){live.suspend();return;}
+   if(!roomMotion){
+    const binding={gameId:s.gameId,round:state.round,seat:s.playerId,secret:state.profileLobby?.roomKey};
+    roomMotion={codec:motionModule.codec(binding),binding};
+   }
+   const ctx=roomMotion, outgoing=sampleNow;
+   live.step({...s,seats:state.seats},{
+    write:()=>ctx.codec.write(outgoing),
+    async receive({from,age,data},receivedAt,transit,alive){
+     if(ctx!==roomMotion||state?.runners[from]?.result)return;
+     const p=await ctx.codec.read(data,from);
+     if(!alive()||ctx!==roomMotion||!active||!state?.startAt||state.localResult||state.runners[from]?.result)return;
+     motion.insert(from,p,receivedAt-age-transit,receivedAt,elapsedNow(now())+30000);
+    }
+   });
+  }
   const localCourseLimit=()=>{const limit=courseLimit();return int(limit,0,LEVEL_COUNT-1)?limit:0;};
   const ownCourseLimit=()=>courses.min(state?.levelLimit??courses.last,localCourseLimit());
   const allowed=(level,cap)=>courses.atMost(level,cap)&&(level!==courses.meadow||state?.meadowEdition===true);
@@ -172,7 +202,7 @@
   };
   const assertIdle=()=>{if(busy)throw Error('race_busy');};
   const reset=()=>{
-   direct?.reset();issue=null; pollAt=0; retryAt=0; backoff=0; progressAt=0; latest=null;
+   resetMotion();issue=null; pollAt=0; retryAt=0; backoff=0; progressAt=0; latest=null;
   };
   function activate() {
    const s=session();
@@ -196,7 +226,7 @@
    return {...d,config:pickConfig(config),startAt,round,localResult:null,resultQueued:false,runners:Object.fromEntries(d.departed.map(i=>[i,{result:{outcome:'out',elapsedMs:0,x:0,points:0}}])),
     receipts:[...d.departed],receiptQueued:false,ownProgress:null,roundDraft:null};
   }
-  function resetMotion(){latest=null;progressAt=0;direct?.reset();}
+  function resetMotion(){latest=null;sampleNow=null;sampleAt=0;progressAt=0;direct?.reset();live?.reset();motion?.clear();roomMotion=null;}
   function rosterReady(s){
    if(!s?.ready||s.joined!==state.seats||s.pending||state.startAt||!allowed(state.config.level,commonCourseLimit()))return false;
    for(let i=2;i<=state.seats;i++){
@@ -325,6 +355,7 @@
   }
   async function step({hidden=false}={}) {
    const t=now();
+   stepLive({hidden});
    if(!active||busy||t<retryAt)return snapshot();
    busy=true;
    try {
@@ -353,7 +384,7 @@
       queue({type:'depart'},{...state,departQueued:true});
      else if(s.playerId!==1&&allResults()&&!state.receiptQueued)
       queue({type:'received'},{...state,receiptQueued:true});
-     else if(!hidden&&latest&&t>=progressAt&&!state.localResult) {
+     else if(!hidden&&latest&&t>=progressAt&&!state.localResult&&(s.playerId!==1||state.watchSecret||!directHealthy()&&!hasFast(s,t))) {
       queue({type:'progress',...latest},s.playerId===1?{...state,ownProgress:latest}:state);
       latest=null;progressAt=t+PROGRESS_MS;
      }else if(!hidden&&!state.localResult&&direct?.next()){
@@ -365,10 +396,10 @@
    } catch(e) {
     issue=safeError(e);
     if (e?.status===404 || issue==='game_or_access_unknown') {
-     client.clear();active=false;state=null;latest=null;direct?.reset();
+     client.clear();active=false;state=null;resetMotion();
     } else if (issue==='client_sequence_mismatch') {
      // Requires manual intervention, not an automatic new room/sequence.
-     active=false;latest=null;direct?.reset();
+     active=false;resetMotion();
     } else {
      const retryMs=number(e?.retryAfter,0,60)?e.retryAfter*1000:0;
      backoff=Math.min(30000,Math.max(3000,backoff*2));
@@ -469,14 +500,14 @@
       return [result?.x??progress?.x??0,result?.outcome??null,result?.elapsedMs??null,result?.points??null];
      })}};
    },
-   progress({elapsedMs,x,y,pose}={}){
+   progress({elapsedMs,x,y,pose}={},{hidden=false}={}){
     const t=now();
     if(!active||closing||!state.startAt||t<state.startAt||state.localResult)return false;
     const sample={elapsedMs:Math.round(elapsedMs),x:Math.round(x),y:Math.round(y),pose};
     if(!validSample(sample)||!number(elapsedMs,0,MAX_ELAPSED)||
        !number(x,0,10000)||!number(y,-400,400)||sample.elapsedMs>elapsedNow(t)+30000||
-       (latest&&sample.elapsedMs<latest.elapsedMs))return false;
-    latest=sample;direct?.send(sample);return true;
+       (sampleNow&&sample.elapsedMs<sampleNow.elapsedMs))return false;
+    latest=sample;sampleNow=sample;sampleAt=t;if(!hidden)direct?.send(sample);stepLive({hidden});return true;
    },
    result(elapsedMs,outcome,metrics){
     // Persist synchronously even if a poll is awaiting the network. The shared
@@ -485,10 +516,21 @@
     if(!active||closing||!state.startAt||t<state.startAt||state.localResult||!number(elapsedMs,0,MAX_ELAPSED)||
        !validResult(r)||r.elapsedMs>elapsedNow(t)+30000)return false;
     const next={...state,localResult:r};
-    client.saveGameState(next);state=next;latest=null;return true;
+    client.saveGameState(next);state=next;latest=null;sampleNow=null;live?.suspend();return true;
    },
-   step,snapshot,
-   directStatus(){return state?.seats===2?direct?.status?.()??'fallback':'fallback';},
+   step,snapshot,stepLive,
+   directStatus:directMode,
+   motionStatus(){
+    const t=now(),s=session();
+    if(directMode()==='direct')return 'direct';
+    if(motion&&s&&state&&Array.from({length:state.seats},(_,i)=>i+1).some(i=>i!==s.playerId&&!state.runners[i]?.result&&motion.ready(i,t)))return 'live';
+    return directMode();
+   },
+   motionPosition(seat,baseline){
+    if(!state?.startAt||!motion)return baseline;
+    const t=now(),p=directMode()==='direct'?direct?.position(null,elapsedNow(t)+30000):null;
+    return motion.position(seat,baseline,t,p);
+   },
    directPosition(pos){return state?.startAt?direct?.position(pos,elapsedNow(now())+30000)??pos:pos;},
    stop(){assertIdle();active=false;state=null;reset();},
    leave(){assertIdle();client.clear();active=false;state=null;reset();},

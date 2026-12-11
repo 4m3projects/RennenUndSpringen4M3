@@ -2,7 +2,8 @@ const decodeQR=require('jsqr');
 const {chromium}=require('playwright'),a=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
 const dist=process.env.TIER_DIST||__dirname,resolved=path.resolve(dist);
 const response=(res,code,obj)=>{res.statusCode=code;res.setHeader('content-type','application/json');res.end(JSON.stringify(obj));};
-const state={create:0,join:0,close:0,send:0,rooms:new Map()};
+const fallback=process.env.TIER_LIVE_FALLBACK==='1';
+const state={create:0,join:0,close:0,send:0,control:0,live:0,rooms:new Map()};
 const {spawn}=require('node:child_process');let actualTestRoom=null;
 const token=s=>s.repeat(64).slice(0,64);
 function callReal(packet,auth){
@@ -19,9 +20,10 @@ function callReal(packet,auth){
 const server=http.createServer(async(req,res)=>{
  try{
  if(req.url==='/relay'){
+  if(req.method==='GET')return response(res,200,{ok:true,...(fallback?{live:true}:{})});
   const chunks=[];for await(const c of req)chunks.push(c);
   const p=JSON.parse(Buffer.concat(chunks).toString()),auth=req.headers['x-game4m3-token'];if(process.env.TRACE_NET)console.log('relay',p.action);
-  if(process.env.TIER_ACTUAL_RELAY){
+  if(process.env.TIER_ACTUAL_RELAY&&!fallback){
    if(['create','join','send'].includes(p.action))state[p.action]++;
    if(['abort','finish'].includes(p.action))state.close++;
    if(p.action==='send'){a.match(p.data,/^TRD1:/);a.equal(p.data.includes('a=candidate'),false);}
@@ -34,7 +36,7 @@ const server=http.createServer(async(req,res)=>{
   const result=(r,seat)=>({gameId:r.id,ready:r.joined===2,joined:r.joined,expiresAt:Math.floor(Date.now()/1000)+3600,playerId:seat});
   if(p.action==='create'){
    a.equal(p.players,2);a.deepEqual(Object.keys(p).sort(),['action','players']);
-   const id=String(1000010000+(++state.create));r={id,joined:1,tokens:['',token('a'),token('b')],joinKey:token('c'),next:[0,1,1],msgs:[],n:0,seen:[0,0,0]};state.rooms.set(id,r);
+   const id=String(1000010000+(++state.create));r={id,joined:1,tokens:['',token('a'),token('b')],joinKey:token('c'),next:[0,1,1],msgs:[],n:0,seen:[0,0,0],live:[]};state.rooms.set(id,r);
    return response(res,200,{...result(r,1),token:r.tokens[1],joinKey:r.joinKey});
   }
   if(p.action==='join'){
@@ -43,9 +45,17 @@ const server=http.createServer(async(req,res)=>{
    r.joined=2;state.join++;return response(res,200,{...result(r,2),token:r.tokens[2]});
   }
   if(!r||!seat||seat<1)return response(res,404,{error:'unknown_game'});
+  if(p.action==='live'){
+   if(!fallback)return response(res,501,{error:'live_not_supported'});
+   if(r.joined!==2)return response(res,409,{error:'waiting_for_players'});
+   if('data' in p){a.match(p.data,/^TRL1:/);a.ok(Buffer.byteLength(p.data)<=512);r.live[seat]={data:p.data,at:Date.now()};}
+   state.live++;
+   const other=r.live[3-seat];
+   return response(res,200,{playerId:seat,stored:'data' in p,live:other?[{from:3-seat,data:other.data,age:Date.now()-other.at}]:[]});
+  }
   if(p.action==='poll')return response(res,200,{...result(r,seat),nextClientSeq:r.next[seat],messages:r.msgs.filter(m=>m.from!==seat&&m.id>r.seen[seat]).slice(0,16)});
   if(p.action==='send'){
-   a.match(p.data,/^TRD1:/);a.equal(p.data.includes('a=candidate'),false);a.equal(p.clientSeq,r.next[seat]++);
+   a.match(p.data,/^TR[DC]1:/);a.equal(p.data.includes('a=candidate'),false);a.equal(p.clientSeq,r.next[seat]++);if(p.data.startsWith('TRC1:'))state.control++;
    const id=++r.n;r.msgs.push({id,from:seat,data:p.data});state.send++;
    return response(res,200,{messageId:id,duplicate:false});
   }
@@ -58,7 +68,7 @@ const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://local'),name=url.pathname==='/tierrennen.html'?'tierrennen.html':url.pathname.slice(1);
  const file=path.resolve(dist,name);if(!file.startsWith(resolved+path.sep))return response(res,404,{});
  let bytes=await fs.readFile(file);
- if(name==='online/game4m3-relay.js')bytes=String(bytes).replace('https://api.game4m3.net/','/relay');
+ if(['online/game4m3-relay.js','game4m3-live.js'].includes(name))bytes=String(bytes).replace('https://api.game4m3.net/','/relay');
  res.setHeader('content-type',file.endsWith('.html')?'text/html; charset=UTF-8':file.endsWith('.css')?'text/css':'text/javascript');res.end(bytes);
  }catch(e){console.error(e);return response(res,500,{error:'test_error'});}
 });
@@ -75,7 +85,10 @@ const server=http.createServer(async(req,res)=>{
    return g;
   };}});});
   const h=await c1.newPage(),g=await c2.newPage(),errors=[];
-  if(!process.env.TIER_NATIVE_RTC){
+  if(fallback){
+   const disable=()=>{window.RTCPeerConnection=class {constructor(){throw Error('direct unavailable for test');}};};
+   await h.addInitScript(disable);await g.addInitScript(disable);
+  }else if(!process.env.TIER_NATIVE_RTC){
    for(const [self,peer] of [[h,g],[g,h]]){
     let out=Promise.resolve();
     await self.exposeFunction('_sendPeer',packet=>{out=out.catch(()=>{}).then(()=>peer.evaluate(msg=>window._receivePeer?.(msg),packet));return out;});
@@ -112,6 +125,7 @@ const server=http.createServer(async(req,res)=>{
   for(const p of [h,g])p.on('pageerror',e=>{errors.push(e.message);if(process.env.TRACE_NET)console.log('page error',e.message);});
   await h.goto(testURL);if(process.env.TRACE_NET)console.log('host ready');await h.locator('#variant').selectOption('online');await h.locator('#start').click();
   a.equal(state.create,0);a.equal(await h.locator('#onlineCreate').isDisabled(),true);
+  a.equal(await h.locator('#onlineStun').isChecked(),false);
   await h.locator('#onlineConsent').check();await h.locator('#onlineCreate').click();
   await h.locator('#onlineInviteLink').waitFor();
   const link=await h.locator('#onlineInviteLink').inputValue();a.match(link,/#tier-online=/);
@@ -120,9 +134,10 @@ const server=http.createServer(async(req,res)=>{
   const decoded=decodeQR(Uint8ClampedArray.from(pixels.data),pixels.w,pixels.h)?.data;a.equal(decoded,link);
   await g.goto(decoded);if(process.env.TRACE_NET)console.log('guest invitation loaded');await g.locator('#onlineLobby').waitFor();
   a.equal(new URL(g.url()).hash,'');a.equal(state.join,0);a.equal(await g.locator('#onlineJoin').isDisabled(),true);
+  a.equal(await g.locator('#onlineStun').isChecked(),false);
   await g.locator('#onlineAnimal').selectOption('boar');await g.locator('#onlineConsent').check();await g.locator('#onlineJoin').click();
   try{await h.waitForFunction(()=>!document.getElementById('onlineStart').disabled,{},{timeout:58000});}catch(e){console.error('Host:',await h.locator('#onlineStatus').textContent(),'Guest:',await g.locator('#onlineStatus').textContent());throw e;}
-  console.log((process.env.TIER_NATIVE_RTC?'real WebRTC':'simulated peer transport')+' connected, verified encrypted relay traffic, consent, link and QR rendering');
+  console.log((fallback?'mock HTTP Live':process.env.TIER_NATIVE_RTC?'real WebRTC':'simulated peer transport')+' connected, verified encrypted relay traffic, consent, link and QR rendering');
   const results=async()=>{
    await Promise.all([h.locator('#result').waitFor({timeout:26000}),g.locator('#result').waitFor({timeout:26000})]);
    await h.waitForFunction(()=>!document.getElementById('again').disabled,{},{timeout:10000});
@@ -130,12 +145,15 @@ const server=http.createServer(async(req,res)=>{
    a.match(await h.locator('#resultText').innerText(),/Platz 1\/2/);
    a.match(await g.locator('#resultText').innerText(),/Platz 2\/2/);
   };
-  await h.locator('#onlineStart').click();await results();console.log('first race confirmed on both sides');
+  await h.locator('#onlineStart').click();
+  a.match(await h.locator('#onlineRoute').textContent(),fallback?/Server-Live/:/Direkt/);
+  await results();console.log('first race confirmed on both sides');
   await h.locator('#again').click();await h.locator('#result').waitFor({state:'hidden',timeout:4000});
   await results();console.log('second race confirmed in same room');
   a.equal(state.create,1);a.equal(state.join,1);a.ok(state.send>=2);
+  if(fallback){a.ok(state.live>10);a.equal(state.control,9);}else{a.equal(state.live,0);a.equal(state.control,0);}
   await h.locator('#menu').click();await h.locator('#modal').getByRole('button',{name:'Beenden'}).click();
-  await h.locator('#setup').waitFor();await g.waitForFunction(()=>document.getElementById('onlineRaceStatus').textContent.includes('unterbrochen'),{},{timeout:5500});
+  await h.locator('#setup').waitFor();await g.waitForFunction(()=>/unterbrochen|beendet|nicht mehr/.test(document.getElementById('onlineRaceStatus').textContent),{},{timeout:14500});
   a.equal(state.rooms.size,0);a.equal(state.close,1);a.deepEqual(errors,[]);
   console.log('room closed cleanly');
  }finally{await b.close();if(actualTestRoom){const {gameId,token}=actualTestRoom;await callReal({action:'abort',gameId},token).catch(()=>{});}server.close();}

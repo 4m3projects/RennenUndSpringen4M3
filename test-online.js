@@ -351,3 +351,31 @@ test('version 11 adds longer flax; older rooms keep their admission, timings and
   assert.equal(p.meadowRules(invite),m);assert.equal(p.sharperBirds(invite),b);assert.equal(p.variedCourses(invite),v);assert.equal(p.hostChooses(invite),h);assert.equal(p.longFlax(invite),f);
  }
 });
+
+test('fast rendering is separate from results and pauses during verified duplex direct or when hidden',async()=>{
+ const net=fakeRelay(), time={value:1780000000000}, now=()=>time.value;
+ const host=net.client(), guest=net.client(), steps=[];let healthy=true,awaiting;
+ const live={
+  step(info,callbacks){steps.push([info.seats,callbacks]);if(!awaiting)awaiting=new Promise(()=>{});},
+  reset(){},suspend(){}
+ };
+ const direct={duplex:()=>healthy,status:()=>healthy?'direct':'fallback',position:()=>({elapsedMs:1000,x:100,y:0,pose:'run'}),reset(){},prepare(){},send(){},next:()=>null,shift(){}};
+ const state={version:1,seats:2,config,startAt:now()-1000};
+ await host.create(2,state);await guest.join('test-room','join-secret',state);
+ const h=createController(host,{now,live,direct});
+ h.resume();
+ const p=elapsedMs=>({elapsedMs,x:23,y:0,pose:'run'});
+ h.progress(p(1000));await h.step();
+ assert.equal(steps.length,0);assert.equal(h.motionStatus(),'direct');
+ assert.equal(h.motionPosition(2,null).x,100);
+ healthy=false;time.value+=250;h.progress(p(1250));
+ assert.equal(steps.length,1);const [seats,c]=steps[0];assert.equal(seats,2);
+ assert.deepEqual(JSON.parse(await c.write()),[1,1250,23,0,0]);
+ await c.receive({from:2,data:'[1,1250,200,0,0]',age:0},now(),0,()=>true);
+ assert.equal(h.motionStatus(),'live');assert.equal(h.motionPosition(2,null).x,200);
+ assert.equal(h.snapshot().runners[2],undefined,'live positions are never persisted');
+ h.progress(p(1250),{hidden:true});assert.equal(steps.length,1);
+ assert.equal(h.result(1250,'finished'),true);await h.step();
+ assert.equal(steps.length,1);
+ assert.equal(net.messages.filter(m=>decode(m.data)?.type==='result').length,1,'finish is independent of the live request');
+});

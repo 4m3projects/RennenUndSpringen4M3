@@ -9,11 +9,13 @@ gleich. Das eigene Ergebnis bleibt beim Zuschauen stehen. Mit „Raum verlassen�
 wird die Sitzung beendet. Nach einem Neuladen kann ein alter Raum verworfen werden,
 ein laufendes Rennen wird dadurch nicht wiederhergestellt.
 
-Der Modus nutzt eine direkte Browser-Verbindung. Beide Tabs müssen offen bleiben;
-ein gemeinsames WLAN ist am zuverlässigsten. Nicht jedes getrennte Netz lässt eine
-Direktverbindung zu. Der Host berechnet Bewegung, Kontakt und Reihenfolge für beide.
-Die gemeinsame Spieleschnittstelle dient nur dem verschlüsselten Verbindungsaufbau.
-Es werden weder Profile noch Bestzeiten an den Spieleserver geschickt.
+Der Modus bevorzugt eine direkte Browser-Verbindung. Dafür lässt sich die
+Cloudflare-STUN-Hilfe auf jedem Gerät freiwillig zuschalten. Sie leitet keine
+Rennbewegungen weiter. Wenn die Direktverbindung nicht klappt, können beide
+aktuellen Spielversionen den schnellen Game4M3-Kanal nutzen. Beide Tabs müssen offen
+bleiben. Der Host berechnet Bewegung, Kontakt und Reihenfolge für beide. Der Server
+hält jeweils nur den neuesten Stand des Platzes; Bestzeiten und Profile werden
+nicht geschickt.
 Der Einladungslink ist ausschließlich für den Mitspieler gedacht.
 Im heruntergeladenen Spiel bleibt der Online-Modus deaktiviert.
 
