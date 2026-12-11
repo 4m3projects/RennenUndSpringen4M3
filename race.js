@@ -254,6 +254,7 @@ function restoreRacePoints(value,track){
 }
 function restoreRacer(p){
  const copy={...racer(p.name,p.cpu,p.fur),...p,fur:skinFor(p.fur)};
+ clearShelterPeek(copy);delete copy.shelterLock;
  copy.rewards=restoreRacePoints(p.rewards,TRACK);
  if(!Number.isFinite(TRACK.butterflyMeadow)){delete copy.butterflySeen;delete copy.butterflyUntil;}
  if(p.name===p.fur)copy.name=migrateName(p.name);
@@ -270,7 +271,7 @@ function racer(name,cpu=false,fur=name){return {name,fur:skinFor(fur),cpu,caught
 const PREDATOR_READ_TIME=5;
 const predatorSetDownAt=kind=>kind==='eagle'?2.10:1.90;
 const CAT_POUNCE=1.04,CAT_LEAP=.38,CAT_HIDE_TIME=1.12,CAT_EXIT_TIME=predatorSetDownAt('cat')+PREDATOR_READ_TIME;
-const CAT_HIDE_REACH=18;
+const SHELTER_REACH=24,SHELTER_PEEK=.38,SHELTER_GLANCE=1.15;
 const WATER_RECOVERY_TIME=10,WATER_SPLASH_END=.72,WATER_RING_DROP=2.40,WATER_GRIP=3.10,WATER_CLIMB_END=4.82;
 const WATER_SOUND_CUES=Object.freeze([
  [.63,'waterPaddle'],[1.20,'waterPaddle'],[1.81,'waterPaddle'],[2.54,'waterPaddle'],
@@ -305,7 +306,39 @@ function birdFlight(sec,k,a,b,pattern){
 // A dark ground shadow marks the full active reach, including both edges.
 const birdThreat=(fly,a,b)=>fly.visible&&fly.x>=a&&fly.x<=b;
 const birdShadowHits=(x,fly,a,b,padding=0)=>birdThreat(fly,a,b)&&Math.abs(fly.x-x)<=EAGLE_SHADOW+padding;
-function shelterNear(p,track){return (track.hides||[]).some(a=>Math.abs(p.x-a)<18);}
+function shelterAt(p,track,reach=SHELTER_REACH){
+ let nearest=null,best=reach;
+ for(const x of track.hides||[]){const distance=Math.abs(p.x-x);if(distance<=best){nearest=x;best=distance;}}
+ return nearest;
+}
+function shelterNear(p,track){return shelterAt(p,track,18)!==null;}
+function availableShelter(p,track){
+ if(p.y!==0||p.tunnel>=0||p.climb>=0||p.drop>=0||p.wheel>=0||p.bridge>=0||p.effect||p.flaxUntil!=null||p.sandUntil!=null||p.butterflyUntil!=null)return null;
+ const cover=catCoverAt(p,track);
+ if(cover>=0)return track.cats[cover][2];
+ if(track.ledges.some(([a])=>atGate(p.x,a))||track.wheels?.some(a=>atGate(p.x,a)))return null;
+ return (p.cat??-1)<0&&catZoneAt(p,track)<0?shelterAt(p,track):null;
+}
+function shelterDanger(p,track){
+ if(p.catCover>=0&&p.elapsed+1e-8<p.catHideUntil)return true;
+ return (track.birds||[]).some(([a,b,pattern],k)=>{
+  if(p.eagleRetreat?.zone===k)return true;
+  if(!between(p.x,a-58,b+58))return false;
+  return [0,.16,.32].some(t=>birdShadowHits(p.x+8+t*64,birdFlight(p.elapsed+t,k,a,b,pattern),a,b,14));
+ });
+}
+function clearShelterPeek(p){delete p.shelterPeekUntil;delete p.shelterHold;}
+function enterShelter(p,track,cover,spot){
+ clearShelterPeek(p);
+ if(cover>=0){
+  const {at}=catPose(p,track,cover);
+  p.catTurn={zone:cover,at:p.elapsed,x:at};
+  p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;
+  delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;
+ }
+ if(spot!==null)p.x=spot;
+ p.hidden=true;duckFromBird(p,track);
+}
 function birdAhead(p,track=TRACK){
  return p.eagle>=0||(!p.hidden&&p.tunnel<0&&(track.birds||[]).some(([a,b,pattern],k)=>{
   if(!between(p.x,a-52,b+52))return false;
@@ -335,7 +368,7 @@ function safeForBridge(p,track,pace){
  return true;
 }
 function catCoverAt(p,track){
- return (track.cats||[]).findIndex(([, ,spot],k)=>!p.catPassed?.includes(k)&&Math.abs(p.x-spot)<CAT_HIDE_REACH);
+ return (track.cats||[]).findIndex(([, ,spot],k)=>!p.catPassed?.includes(k)&&Math.abs(p.x-spot)<=SHELTER_REACH);
 }
 function catIdle(k,elapsed,[a,b]){
  // A continuous surface patrol: the shelter and tunnel entrances do not stop the cat.
@@ -487,31 +520,37 @@ function advance(p,dt,i,track=TRACK){
  if(p.waterWait){if(i.right||i.pulseRight)return;delete p.waterWait;}
  if(p.wheel>=0){advanceWheel(p,dt,i,track);return;}
  if(p.bridge>=0){advanceBridge(p,dt,track);return;}
+ if(!i.up||Math.abs(p.x-p.shelterLock)>SHELTER_REACH)delete p.shelterLock;
+ let leftShelter=false;
  if(p.hidden){
-  if(p.catCover>=0&&p.elapsed+1e-8<p.catHideUntil)return;
-  if(p.cat>=0||i.right&&!i.down){
-   p.hidden=false;
-   if(p.catCover>=0){(p.catPassed??=[]).push(p.catCover);delete p.catCover;delete p.catHideUntil;}
-  }else return;
- }
- if(!p.hidden&&p.tunnel<0&&p.y===0&&p.climb<0&&p.drop<0&&i.down){
-  const cover=catCoverAt(p,track),entry=tunnelEntry(p,track);
-  // A usable tunnel takes precedence over a nearby, unrelated eagle hide.
-  if(cover>=0){
-   const {at}=catPose(p,track,cover);
-   p.catTurn={zone:cover,at:p.elapsed,x:at};
-   p.catCover=cover;p.catHideUntil=p.elapsed+CAT_HIDE_TIME;
-   delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;
-   p.hidden=true;duckFromBird(p,track);return;
+  if(i.left||i.down){clearShelterPeek(p);return;}
+  if(i.right||i.pulseRight){
+   p.shelterPeekUntil=p.elapsed+SHELTER_GLANCE;
+   if(i.right)p.shelterHold??=p.elapsed;
   }
-  if(entry>=0){
+  if(!i.right)delete p.shelterHold;
+  if(!i.right||p.elapsed-p.shelterHold+1e-8<SHELTER_PEEK||shelterDanger(p,track))return;
+  p.hidden=false;leftShelter=true;if(i.up)p.shelterLock=shelterAt(p,track);clearShelterPeek(p);
+  if(p.catCover>=0){(p.catPassed??=[]).push(p.catCover);delete p.catCover;delete p.catHideUntil;}
+ }
+ if(!leftShelter&&p.tunnel<0&&p.y===0&&p.climb<0&&p.drop<0&&(i.up||i.down)){
+  const cover=catCoverAt(p,track),entry=tunnelEntry(p,track),spot=availableShelter(p,track);
+  // A deliberate up action chooses the visible shelter. The old down action
+  // remains compatible, and still prefers a tunnel at overlapping entrances.
+  if(i.up&&!p.cpu&&spot!==null&&p.shelterLock!==spot&&(!i.down||cover>=0||entry<0)){
+   enterShelter(p,track,cover,spot);return;
+  }
+  if(i.down&&cover>=0){
+   enterShelter(p,track,cover,null);return;
+  }
+  if(i.down&&entry>=0){
    p.tunnel=entry;
    if(!track.legacyBirds)duckFromBird(p,track);else p.eagle=-1;
    p.x=Math.max(p.x,track.tunnels[entry][0]);
    delete p.cat;delete p.catAt;delete p.catFrom;delete p.catSide;return;
   }
-  if(p.cat==null&&catZoneAt(p,track)<0&&shelterNear(p,track)){
-   p.hidden=true;duckFromBird(p,track);return;
+  if(i.down&&spot!==null&&shelterNear(p,track)){
+   enterShelter(p,track,-1,null);return;
   }
  }
  if(p.tunnel>=0){
@@ -619,7 +658,7 @@ function idealTime(level,courseLength,fur='Flocke'){
   const pace=HAMSTERS[skinFor(p.fur)].pace;
   const cover=!p.hidden&&p.y===0&&(catCoverAt(p,track)>=0||p.eagle>=0&&shelterNear(p,track)&&birdAhead(p,track));
   const right=!edge&&!cover&&safeForBirds(p,track,pace)&&safeForBridge(p,track,pace);
-  advance(p,step,{right,up:true,down:edge||entry||cover||sandReady(p,track)},track);
+  advance(p,step,{right,up:!cover&&availableShelter(p,track)===null,down:edge||entry||cover||sandReady(p,track)},track);
  }
  return p.finished;
 }
@@ -692,7 +731,7 @@ function sharedPlayerProfiles(list,own,legacy){
  return out;
 }
 const sharedPlayerChoices=(...args)=>sharedPlayerProfiles(...args).map(p=>p.name);
-if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,PREDATOR_READ_TIME,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,SAND_PAUSE,SAND_ROLLS,FLAX_PAUSE,flaxPauseFor,obstaclePhase,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
+if(typeof module!=='undefined')module.exports={TRACKS,racer,advance,bot,raceBot,stickDirection,prefersStick,raceStandings,duelResult,sharedPlayerChoices,sharedPlayerProfiles,validFigureId,respectDifficultyFloor,collectRacePoint,racePointGain,restoreRacePoints,validResume,restoreRacer,TARGETS,difficultyFor,targetTime,meetsTarget,migratePoints,emptyProgress,applyFinish,idealTime,courseTrack,LENGTHS,lengthFor,HAMSTERS,HAMSTER_UNLOCKS,unlockedHamsters,preserveOldRoster,skinFor,bridgePhase,raftPose,BRIDGE_PERIOD,BRIDGE_OPEN,WHEEL_TAP_GAP,birdFlight,DIVE_TIME,EAGLE_EXIT_TIME,CAT_POUNCE,CAT_LEAP,CAT_EXIT_TIME,PREDATOR_READ_TIME,SHELTER_REACH,SHELTER_PEEK,shelterAt,shelterDanger,availableShelter,WATER_RECOVERY_TIME,WATER_SPLASH_END,WATER_RING_DROP,WATER_GRIP,WATER_CLIMB_END,WATER_SOUND_CUES,catPose,predatorSetDownAt,SAND_PAUSE,SAND_ROLLS,FLAX_PAUSE,flaxPauseFor,obstaclePhase,setCourse(i,courseLength){TRACK=courseTrack(i,courseLength)}};
 if(typeof document!=='undefined') {
 const $=id=>document.getElementById(id);
 const offlineDownloadUrl=new URL('download/hamsterrennen.html',document.baseURI);
@@ -816,12 +855,12 @@ const words={
  speciesInside:['Dazu gehören ein bodenloses Mehrkammernhaus, mehrere Verstecke, ein Sandbad und ein Laufrad mit geschlossener Lauffläche. Der Rücken soll beim Laufen gerade bleiben. Frag die Pflegestelle, was zu deinem Hamster passt.','Provide a bottomless multi-chamber house, several hiding places, a sand bath and a wheel with a solid running surface. The hamster should be able to run with a straight back. Ask the foster carers what suits your hamster.'],
  speciesSources:['Vermittlungsbedingungen: Lucy-Seelenhamster','Adoption requirements: Lucy-Seelenhamster'],fieldSource:['Mehr zum Feldhamster beim BfN','More about the European hamster from BfN'],
  andyWater:['Am Ufer anhalten und aufs Floß warten. Echte Hamster gehören nicht ins Wasser.','Stop at the bank and wait for the raft. Never put a real hamster in water.'],
- catWarning:['Katze! ↓ ins Versteck oder in den Tunnel','Cat! ↓ Duck into a hideout or tunnel'],
+ catWarning:['Katze! ↑ Versteck · ↓ Tunnel','Cat! ↑ Hideout · ↓ tunnel'],
  catWaiting:['Warten, bis die Katze abdreht …','Wait for the cat to turn away …'],
  catClear:['Katze weg · mit → weiter','Cat has turned away · → to continue'],
  catPouncing:['Die Katze springt!','The cat pounces!'],catCarries:['Die Katze bringt dich zurück zum Start.','The cat takes you back to the start.'],catCaught:['Von der Katze erwischt','Caught by the cat'],
- andyCat:['Bei der Katze nicht auf der Strecke bleiben: Drück ↓ am Tunneleingang oder an der grünen Nische. Im Versteck wartest du, bis die Katze abdreht.','Do not stay out on the track with the cat around. Press ↓ at a tunnel or green shelter, then wait in the shelter until the cat turns away.'],
- andyEagle:['Achte auf den Schatten. Drück ↓ an einer grünen Schutznische, bevor der Adler zugreift. Echte Feldhamster können in ihren Bau flüchten.','Watch the shadow. Press ↓ at a green shelter before the eagle grabs you. Real European hamsters can rush into their burrows.'],
+ andyCat:['Bei der Katze nicht auf der Strecke bleiben: Drück ↑ am Versteck oder ↓ am Tunneleingang. Mit → schaut dein Hamster hinaus und läuft erst weiter, wenn die Katze weg ist.','Do not stay out on the track with the cat around. Press ↑ at a hideout or ↓ at a tunnel. With → your hamster peeks out and only moves on once the cat is gone.'],
+ andyEagle:['Achte auf den Schatten. Drück ↑ direkt am Versteck, bevor der Adler zugreift. Echte Feldhamster können in ihren Bau flüchten.','Watch the shadow. Press ↑ at a hideout before the eagle grabs you. Real European hamsters can rush into their burrows.'],
  roborovski:['Roborowski-Zwerghamster','Roborovski dwarf hamster'],djungarian:['Dsungarischer Zwerghamster','Djungarian dwarf hamster'],syrian:['Goldhamster','Syrian hamster'],
  weightInfo:['Die Waage zeigt das Gewicht der Spielfigur. Der Vergleichswert ist die mittlere Hälfte der Erwachsenengewichte aus einer britischen Tierarztstudie, kein Idealgewicht.','The scale shows the character’s fictional weight. The comparison is the middle half of adult weights in a UK veterinary study, not an ideal weight.'],
  measured:['Studienbereich','Range in the study'],weightSource:['Tierarztstudie: Gewichte nach Hamsterart','Veterinary study: weights by species'],
@@ -861,11 +900,11 @@ const words={
  wheelEnter:['↑ Ins Laufrad','↑ Enter the wheel'],wheelRun:['← und → abwechselnd tippen oder → halten','Alternate ← and → or hold →'],
  bridgeWait:['Floß fehlt · am Ufer warten','No raft · wait at the bank'],bridgeReady:['→ Jetzt aufs Floß','→ Board the raft now'],bridgeCross:['Auf dem Floß …','Crossing …'],
  splashing:['Platsch!','Splash!'],waterPaddle:['Strampelt im Wasser und ruft um Hilfe …','Paddling and calling for help …'],waterClimb:['Klettert zurück ans Ufer … mit Rettungsring','Climbing back onto the bank … with the life ring'],waterShake:['Schüttelt sich trocken …','Shaking dry …'],
- owlAhead:['Eule im Anflug · ↓ ins grüne Versteck','Owl approaching · press ↓ at a green shelter'],
- owlDiving:['Die Eule fliegt herab · ↓ ins Versteck!','The owl is swooping down · press ↓ at a shelter!'],
+ owlAhead:['Eule im Anflug · ↑ ins Versteck','Owl approaching · ↑ enter hideout'],
+ owlDiving:['Die Eule fliegt herab · ↑ ins Versteck!','The owl is swooping down · press ↑ at a hideout!'],
  owlCarries:['Die Eule bringt dich zurück zum Start.','The owl takes you back to the start.'],
  carried:['Der Adler bringt dich zurück zum Start.','The eagle takes you back to the start.'],backAtStart:['Verschnauft am Start …','Catching my breath at the start …'],runnerOut:['Lauf beendet','Run ended'],
- fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↓ ins Versteck!','The eagle is diving · press ↓ at a shelter!'],
+ fightOver:['Lauf vorbei','Run over'],diving:['Der Adler stürzt herab · ↑ ins Versteck!','The eagle is diving · press ↑ at a hideout!'],
 
  newTracksHelp:['Im Laufradgarten kommst du mit ↑ ins Laufrad. Tippe ← und → abwechselnd, bis es voll ist. Alternativ kannst du → halten; das dauert etwas länger. Auf der Bachwiese musst du vor dem Ufer anhalten, wenn der Steg fehlt. Geh erst mit → weiter, wenn der Steg angelegt hat. Ohne Steg fällt der Hamster ins Wasser. Auf dem Abenteuerpfad treffen beide Aufgaben auf Tunnel, Kisten und Greifvögel.','In the Wheel garden, press ↑ to enter the wheel. Alternate ← and → until it fills. You can also hold →; it takes a little longer. In Brook meadow, stop before the bank if the bridge is absent. Move with → only when it has docked. Without the bridge your hamster falls in. Adventure trail combines both challenges with tunnels, crates and birds of prey.'],
 
@@ -876,15 +915,15 @@ const words={
  raceKeys:['← ↑ ↓ → oder WASD','← ↑ ↓ → or WASD'],
  cameraLeft:['Kamera links','Camera left'],cameraRight:['Kamera rechts','Camera right'],
  raceNativeFullscreen:['Browser-Vollbild wieder öffnen','Restore browser fullscreen'],
- stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern oder ins Laufrad, nach unten zum Absteigen, Buddeln oder Verstecken. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
+ stickHelp:['Finger im Kreis nach links oder rechts ziehen zum Laufen. Nach oben zum Klettern, ins Laufrad oder ins Versteck. Nach unten zum Absteigen oder Buddeln. Loslassen stoppt die Eingabe. Tastaturpfeile bleiben aktiv. Für die normale Ansicht tippe auf das Verkleinern-Symbol.','Drag left or right to run. Up climbs or enters the wheel, down drops, digs or hides. Release to stop input. Keyboard arrows still work. Use the shrink button to return to the standard view.'],
  sound:['Ton','Sound'],soundOn:['Ton an','Sound on'],soundOff:['Ton aus','Sound off'],
  difficulty:['Schwierigkeit','Difficulty'],easy:['Leicht','Easy'],normal:['Mittel','Medium'],hard:['Schwer','Hard'],extreme:['Extrem','Extreme'],
  ideal:['Idealzeit','Ideal time'],about:['ca.','about'],idealHelp:['Die Idealzeit ist eine simulierte Richtzeit ohne Reaktionspausen, mit sicheren Sprüngen und frühen Tunneleinstiegen. Sie ist keine Zeitvorgabe.','The ideal time is a simulated reference with no reaction delays, using safe hops and early tunnel entries. It is not a time limit.'],target:['Zielzeit','Target time'],best:['Bestzeit','Personal best'],goalHit:['Zielzeit geschafft','Target met'],goalMiss:['Zielzeit verpasst','Target missed'],
  nextCourse:['Nächste Strecke','Next course'],
  unlockTime:['Die nächste Strecke wird frei, wenn du die Zielzeit schaffst.','Meet the target time to unlock the next course.'],
  goalHelp:['Wähle Leicht, Mittel, Schwer oder Extrem. Die Schwierigkeit verändert die Zielzeit und, im Rennen gegen den Computer, sein Tempo und seine Reaktion an Kisten und Laufrädern. Dein Hamster bleibt unverändert. Erreichst du die Zielzeit, kannst du direkt zur nächsten Strecke. Freigeschaltete Strecken findest du auch später in der Auswahl.','Choose Easy, Medium, Hard or Extreme. Difficulty changes the target time and, in races against the computer, its speed and reaction at crates and wheels. Your hamster stays the same. Meet the target and you can go straight to the next course. Unlocked courses are also available from the setup screen.'],
- climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Im Versteck · → zum Weiterlaufen','In hiding · → to continue'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte wähle für jeden Platz einen anderen Spielernamen.','Please choose a different player name for each seat.'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
- runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen, Kiesel und Ähre laufen freiwillig um die Wette. Ähre ist ein Feldhamster.','Flocke, Pünktchen, Kiesel and Ähre love to race. Ähre is a European hamster.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Bei einer grünen Schutznische bringt ↓ dich ins Versteck, mit → läufst du weiter.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. At a green shelter, press ↓ to hide and → to carry on.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
+ climbing:['Zieht sich hoch …','Climbing …'],descending:['Springt vorsichtig runter …','Hopping down …'],tumbling:['Purzelt …','Tumbling …'],hiddenSpot:['Sicher im Versteck · → zum Rausschauen','Safe in the hideout · → to peek'], shelterEnter:['↑ Ins Versteck','↑ Enter hideout'], shelterWaiting:['Vorsicht, noch nicht frei!','Careful, not clear yet!'], shelterClear:['Alles frei · → halten zum Weiterlaufen','All clear · hold → to run on'],name:['Spielername','Player name'],name2:['Name von Spieler 2','Player 2 name'],course:['Strecke','Course'],course1:['Wiesenrunde','Meadow loop'],course2:['Tunnelpfad','Burrow trail'],course3:['Wurzelwald','Root woods'],points:['Punkte','points'],unlock:['Nächste Strecke ab','Next course at'],allOpen:['Alle Strecken freigeschaltet.','All courses unlocked.'],different:['Bitte wähle für jeden Platz einen anderen Spielernamen.','Please choose a different player name for each seat.'],bird:['Adler im Anflug · ↓ ins grüne Versteck','Eagle approaching · press ↓ at a green shelter'],
+ runner2:['Hamster von Spieler 2','Player 2 hamster'],title:['Hamsterrennen','Hamster Race'],intro:['Flocke, Pünktchen, Kiesel und Ähre laufen freiwillig um die Wette. Ähre ist ein Feldhamster.','Flocke, Pünktchen, Kiesel and Ähre love to race. Ähre is a European hamster.'],mode:['Spielmodus','Game mode'],runner:['Dein Hamster','Your hamster'],solo:['Zeitrennen','Time trial'],cpu:['Gegen den Computer','Race the computer'],duo:['2 bis 8 am selben Gerät','2 to 8 on one device'],start:['Rennen starten','Start race'],end:['Beenden','Exit'],history:['Verlauf','History'],pause:['Pause','Pause'],resume:['Fortsetzen','Resume'],again:['Nochmal','Race again'],side:['2D · Seite','2D · Side'],top:['2D · Oben','2D · Top'],three:['3D','3D'],left:['Zurück','Back'],right:['Rennen','Run'],up:['Klettern','Climb'],down:['Runter','Down'],settings:['Einstellungen','Settings'],help:['Hilfe','Help'],download:['Offline herunterladen','Download offline'],full:['Vollbild','Fullscreen'],exitFull:['Vollbild beenden','Exit fullscreen'],share:['Teilen','Share'],close:['Schließen','Close'],cancel:['Abbrechen','Cancel'],confirm:['Rennen beenden? Der aktuelle Lauf wird verworfen.','Exit the race? This run will be discarded.'],copy:['Link kopieren','Copy link'],copied:['Link kopiert.','Link copied.'],theme:['Farbschema','Theme'],auto:['Wie dein Gerät','Device default'],light:['Hell','Light'],dark:['Dunkel','Dark'],downloadText:['Diese HTML-Datei enthält das Spiel samt Ansichten und lokalem Mehrspieler. Speichere sie und öffne sie im Browser, auch ohne Internet.','This HTML file includes the game, its views and local multiplayer. Save it and open it in a browser, even without internet.'],downloadNow:['Jetzt herunterladen','Download now'],downFail:['Download gerade nicht verfügbar.','Download unavailable right now.'],fullFail:['Vollbild wird hier nicht unterstützt.','Fullscreen is not supported here.'],helpText:['Halte → zum Rennen. Vor einer Holzkiste steht der Hamster von selbst: Tippe einmal ↑. Der Hamster springt an die Kiste und zieht sich hoch. Tippe an der Kante einmal ↓ für einen sicheren kleinen Sprung nach unten. Wer einfach weiterläuft, purzelt und verliert kurz Tempo. Über einem Tunneleingang bringt ↓ dich auf die schnellere Strecke unter der Erde. Im Wurzelwald warnt dich der Schatten des Adlers. Später kehren Adler um und auf manchen Strecken jagen mehrere. Drücke ↑ direkt am Versteck. Tippe → zum Rausschauen und halte → zum Weiterlaufen.','Hold → to run. At a crate the hamster stops: tap ↑ once to grab the crate and climb onto it. Tap ↓ once at the edge for a safe little hop down. Running off the edge causes a harmless tumble that slows you down. Press ↓ over a tunnel entrance to take the faster underground route. In Root woods, watch the eagle’s shadow. On later tracks eagles turn back and some tracks have several patrols. Press ↑ at a hideout. Tap → to peek, then hold → to continue.'],keys:['Handy: Benutze die Tasten unter der Strecke. Auf der Tastatur gehen Pfeiltasten oder WASD. Bei mehreren Spielern am selben Gerät lauft ihr nacheinander. Die Ansicht kannst du jederzeit wechseln.','Phone: use the buttons below the track. On a keyboard use arrows or WASD. On the same device, players take turns. Switch views at any time.'],soloKeys:['Pfeiltasten am Computer, sichtbare Steuerung am Handy.','Arrow keys on a computer, onscreen controls on a phone.'],duoKeys:['Ihr lauft nacheinander und gebt das Handy weiter. Alle verwenden dieselben Tasten. Im zweiten Feld seht ihr die früheren Läufe.','Take turns and pass the device. Everyone uses the same controls. The second panel shows earlier runs.'],empty:['Noch kein Rennen abgeschlossen.','No races completed yet.'],finished:['Im Ziel','Finished'],wins:['gewinnt!','wins!'],tie:['Gleichstand!','Tie!'],paused:['Pausiert','Paused'],run:['Auf der Strecke','Racing'],tunnel:['Im Tunnel!','In the tunnel!'],wall:['↑ Einmal tippen zum Klettern','↑ Tap once to climb'],edge:['↓ Einmal tippen zum Landen','↓ Tap once to land safely'],stumble:['Gepurzelt, kurz langsamer','Tumbled, briefly slowed'],ground:['Rennstrecke mit Hamstern, Hindernissen und Tunneln','Racecourse with hamsters, obstacles and tunnels'],view:['Ansicht','View'],downloadOffline:['Diese Datei ist bereits offline spielbar.','This file is already playable offline.']
 };
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('rennen4m3:'+k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem('rennen4m3:'+k,JSON.stringify(v))}catch{}};
@@ -1589,7 +1628,7 @@ function refresh(){
  players.forEach((p,i)=>{
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
-  const k=p.caught?failureText:p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.butterflyUntil!=null?'butterflyWatch':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.22?'flaxReaching':obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.36?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.hidden?'hiddenSpot':p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
+  const k=p.caught?failureText:p.hidden?(p.shelterPeekUntil>p.elapsed?(shelterDanger(p,TRACK)?'shelterWaiting':'shelterClear'):'hiddenSpot'):p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.butterflyUntil!=null?'butterflyWatch':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.22?'flaxReaching':obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.36?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':availableShelter(p,TRACK)!==null?'shelterEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
   const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
   if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
  });

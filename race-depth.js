@@ -587,6 +587,38 @@ const RaceDepth=(()=>{
    c.restore();
   }
  }
+ // The hollow opens towards the visible bank; the near rim has an actual
+ // opening rather than a dark painted patch on a solid background.
+ function shelter(c,cam,x,z,coco,peek=null){
+  const sc=cam.project,front=z-17,back=z+22,radius=coco?28:27,height=coco?32:38;
+  if(offscreen(sc,x-31,x+33,front-4,back,0,height))return;
+  blob(c,sc,x,z,.4,32,25,.45);
+  const outside=(j,depth)=>[x+radius*Math.cos(j*PI/12),depth,2+height*Math.sin(j*PI/12)];
+  const inside=(j,depth)=>[x+5+16*Math.cos(j*PI/12),depth,2+25*Math.sin(j*PI/12)];
+  const arc=(f,depth)=>Array.from({length:13},(_,j)=>f(j,depth));
+  const shell=coco?['#875038','#9e6544','#b98455','#c18b5d','#b37951','#946042']:['#235777','#327c9b','#50a9bd','#79cbcf','#5caeb9','#32768c'];
+  worldPoly(c,sc,arc(outside,back),shell[0]);
+  for(let n=0;n<12;n++){
+   const j=cam.eye[0]<x?11-n:n,k=j+1,paint=shell[Math.min(5,Math.floor(j/2))];
+   worldPoly(c,sc,[outside(j,front),outside(k,front),outside(k,back),outside(j,back)],paint,paint,.7);
+  }
+  worldPoly(c,sc,arc(inside,front-.3),'#2b2428');
+  if(peek){
+   const opening=projected(sc,arc(inside,front-.55));
+   if(opening.length>=3){
+    c.save();c.beginPath();opening.forEach(([a,b],j)=>j?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
+    hamster(c,cam,{...peek,x:x-5,y:-1,face:1,moving:false},front+1,{small:true,phase:'peek'});
+    c.restore();
+   }
+  }
+  const rim=coco?'#efc189':'#afe7de';
+  for(let j=0;j<12;j++)worldPoly(c,sc,[outside(j,front-.7),outside(j+1,front-.7),inside(j+1,front-.7),inside(j,front-.7)],j%3===0?rim:shell[1]);
+  // Thin coconut fibres or painted dots distinguish the two shelters.
+  for(let j=2;j<=10;j+=2){
+   const [wx,,wy]=outside(j,front);
+   worldLine(c,sc,coco?'#69412a':'#d6f1d8',coco?1:.85,[wx,front+4,wy+.6],[wx,front+(coco?15:7),wy+.6]);
+  }
+ }
  function tunnel(c,cam,a,b,z,hide=false){
   const sc=cam.project,depth=cam.depth;
   if(offscreen(sc,a-21,b+21,z-19,z+19,hide?0:-64,18))return;
@@ -726,7 +758,7 @@ const RaceDepth=(()=>{
   if(dist<cam.near||cutX<-125||cutX>cam.width+125||cutY<-145||cutY>cam.height+145)return;
   const fur=palette[p.onlineLook]||palette[p.fur]||palette.Flocke;
   const sand=phase==='sand',hungry=phase==='flax',paddle=phase==='paddle',dry=phase==='dry',carry=phase==='carry',out=phase==='climbOut',tunnel=phase==='tunnel';
-  const size=(p.fur==='Ähre'?1.18:p.fur==='Kiesel'?1.09:1)*(small?.76:1)*(tunnel?.69:1)*(carry?.84:1);
+  const size=(p.fur==='Ähre'?1.18:p.fur==='Kiesel'?1.09:1)*(small?.76:1)*(tunnel?.69:1)*(carry?.84:1)*(phase==='peek'?.65:1);
   const climbing=!!ledge&&phase==='climb',pose=climbing?hamsterClimbPose(p,ledge,size,reduced):null;
   const moving=!climbing&&(p.moving||tunnel)&&!reduced,t=(p.step||0)*.183*turn,gait=moving?Math.sin(t):0;
   const hold=reduced?0:Math.sin(amount*(dry?35:carry?25:22));
@@ -751,7 +783,8 @@ const RaceDepth=(()=>{
    shape(cx,cz,cy,Math.hypot(run,rise)*.5+width*.50,width,width,color,false,null,
     (x,z,y)=>[cx+x*ca-y*sa,cz+z,cy+x*sa+y*ca]);
   };
-  if(pose)for(const paw of pose.paws){
+  if(phase==='peek'){/* Rim clips the neck; no legs belong in the opening. */}
+  else if(pose)for(const paw of pose.paws){
    const {side,front}=paw,hipX=front?15:-18,hipY=front?18:16;
    const hx=(paw.x-worldX+pose.back)/size,hy=(paw.y-y)/size-17;
    let px=hx*cos+hy*sin,py=17-hx*sin+hy*cos;
@@ -779,8 +812,10 @@ const RaceDepth=(()=>{
   const belly=(x,z,y)=>tint(base,cream,clamp((-.20-y)*2.1,0,1));
   const rumpMark=(x,z,y)=>p.fur==='Pünktchen'?tint(belly(x,z,y),[92,76,101],clamp((y-.57)*3,0,.62)):belly(x,z,y);
   const stretch=moving?.65*gait:0;
-  shape(-33,0,13,5.2,4.1,4.0,tint(base,cream,.3));
-  shape(-12,0,21,24.5+stretch,17.8,20.0,base,true,rumpMark);
+  if(phase!=='peek'){
+   shape(-33,0,13,5.2,4.1,4.0,tint(base,cream,.3));
+   shape(-12,0,21,24.5+stretch,17.8,20.0,base,true,rumpMark);
+  }
   shape(12,0,26,20,16.9,18.3,base,true,belly);
   const earLift=moving?gait*.8:0;
   for(const side of [-1,1]){
@@ -807,6 +842,6 @@ const RaceDepth=(()=>{
   }
   if(crush!==null){const pt=sc(...world(21,-18.5,30.4));c.font='bold '+Math.max(9,12*cam.scaleAt(worldX,z,y))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e96187';c.fillText('♥',...pt);c.textAlign='left';c.textBaseline='alphabetic';}
  }
- return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,streamOutline,flaxRig,sandPose,sandSpray,terrain,forest,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
+ return {camera,cameraYaw,yawLimit,hamsterStride,hamsterClimbPose,streamOutline,flaxRig,sandPose,sandSpray,terrain,forest,marker,crate,water,raft,box,wheel,blob,hamster,ring,ripple,particles,tunnel,shelter,sand,flax,bird,cat,butterfly,worldPoly,worldLine};
 })();
 if(typeof module!=='undefined')module.exports=RaceDepth;
