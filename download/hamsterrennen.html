@@ -856,6 +856,21 @@ body:has(#game[data-race-focus]:not([hidden])) > :is(.bar,.game-dock){display:no
  }
 }
 
+
+/* Live values must not change the height available to the course canvas. */
+#runners .runner-card{min-inline-size:0}
+#runners .runner-card > p,
+#runners .runner-status .runner-state{
+ min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#runners .runner-status{
+ min-inline-size:0;display:grid;grid-template-columns:minmax(0,1fr) max-content;
+ align-items:center;gap:.45em;line-height:1.4;
+}
+#runners .runner-status .runner-value{
+ min-inline-size:6ch;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;
+}
+
 </style>
 <!-- 4M3:share-preview -->
 <meta name="description" content="Renne mit deinem Hamster, klettere über Hindernisse und entdecke Abkürzungen. Direkt im Browser, allein oder mit Mitspielern.">
@@ -5069,7 +5084,8 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
   if(duel&&index!==duel.turn)return;
   const box=el('div',null,'runner-card');box.style.setProperty('--player',colors[index]);
   const header=el('p');header.append(el('strong',p.name+(p.cpu?' · CPU':'')));
-  const stat=el('small');box.append(header,stat);
+  const stat=el('small',null,'runner-status'), label=el('span',null,'runner-state'), value=el('span',null,'runner-value');
+  stat.append(label,value);box.append(header,stat);
   if(!p.cpu){const controls=el('div',null,'runner-control');
    for(const action of ['left','up','down','right']){
     const b=el('button',names[action]);b.type='button';b.dataset.drive=action;b.dataset.player=index;b.append(el('span'));
@@ -5081,7 +5097,7 @@ ui=[];$('runners').replaceChildren();players.forEach((p,index)=>{
    }
    if(index===(duel?.turn??0))controls.append(makeCameraButton(-1),makeCameraButton(1));
    box.append(controls);
-  }$('runners').append(box);ui[index]=stat;
+  } $('runners').append(box);ui[index]={label,value};
  });
 }
 function updateBoardPlayers(done,handoff){
@@ -5117,8 +5133,12 @@ function refresh(){
   const crossing=TRACK.bridges?.findIndex(([a])=>between(p.x,a-120,a-WALL_DISTANCE+.05))??-1;
   const failureText=failureKey(p);
   const k=p.caught?failureText:p.hidden?(p.shelterPeekUntil>p.elapsed?(shelterDanger(p,TRACK)?'shelterWaiting':'shelterClear'):'hiddenSpot'):p.effect==='water'?(p.effectTime<WATER_SPLASH_END?'splashing':p.effectTime<WATER_GRIP?'waterPaddle':p.effectTime<WATER_CLIMB_END?'waterClimb':'waterShake'):p.effect==='eagle'||p.effect==='cat'?p.effectTime>=predatorSetDownAt(p.effect)?'backAtStart':p.effect==='eagle'?(TRACK.night?'owlCarries':'carried'):'catCarries':p.cat>=0?(p.elapsed-p.catAt>=CAT_POUNCE-CAT_LEAP?'catPouncing':'catWarning'):p.catCover>=0?(p.elapsed<p.catHideUntil?'catWaiting':'catClear'):p.eagle>=0?(TRACK.night?'owlDiving':'diving'):p.wheel>=0?'wheelRun':p.bridge>=0?'bridgeCross':p.butterflyUntil!=null?'butterflyWatch':p.flaxUntil!=null?(obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.22?'flaxReaching':obstaclePhase(p,'flaxUntil',flaxPauseFor(TRACK))<.36?'flaxPulling':'flaxNibbling'):p.sandUntil!=null?'sandRolling':TRACK.wheels?.some(a=>atGate(p.x,a))?'wheelEnter':crossing>=0?(raftPose(p.elapsed,crossing,...TRACK.bridges[crossing]).left?'bridgeReady':'bridgeWait'):p.finished!==null?'finished':p.tunnel>=0?'tunnel':!p.sandBathed&&Math.abs(p.x-TRACK.sand)<=SAND_REACH?'sandEnter':availableShelter(p,TRACK)!==null?'shelterEnter':p.slow?'stumble':birdAhead(p)?(TRACK.night?'owlAhead':'bird'):p.climb>=0?'climbing':p.drop>=0?(p.safe?'descending':'tumbling'):p.ledge<0&&TRACK.ledges.some(([a])=>Math.abs(p.x-(a-WALL_DISTANCE))<.06)?'wall':p.ledge>=0&&p.x>=TRACK.ledges[p.ledge][1]-EDGE_DISTANCE?'edge':'run';
-  const s=t(k)+' · '+(k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+' s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+' %');
-  if(ui[i]&&ui[i].textContent!==s)ui[i].textContent=s;
+  if(ui[i]){
+   const {label,value}=ui[i], state=t(k);
+   const reading=k==='waterShake'?Math.max(1,Math.ceil(WATER_RECOVERY_TIME-p.effectTime))+'\u00a0s':p.finished!==null?fmt(p.finished):(p.wheel>=0?Math.floor(p.wheelCharge*100):Math.floor(p.x/TRACK.finish*100))+'\u00a0%';
+   if(label.textContent!==state){label.textContent=state;label.title=state;}
+   if(value.textContent!==reading)value.textContent=reading;
+  }
  });
  if(mode==='online'){
   const p=players[0],done=terminal(p);

@@ -839,3 +839,18 @@ body:has(#game[data-race-focus]:not([hidden])) > :is(.bar,.game-dock){display:no
   padding-inline:1px 9px;
  }
 }
+
+
+/* Live values must not change the height available to the course canvas. */
+#runners .runner-card{min-inline-size:0}
+#runners .runner-card > p,
+#runners .runner-status .runner-state{
+ min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#runners .runner-status{
+ min-inline-size:0;display:grid;grid-template-columns:minmax(0,1fr) max-content;
+ align-items:center;gap:.45em;line-height:1.4;
+}
+#runners .runner-status .runner-value{
+ min-inline-size:6ch;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;
+}
