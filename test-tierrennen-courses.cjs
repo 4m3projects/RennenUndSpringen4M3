@@ -32,7 +32,7 @@ test('open trail has a separate finish, both curve directions and no wrapped col
  a.ok(Math.hypot(s.x-e.x,s.z-e.z)>250);
  a.ok(R.track(20,0,'ridge').curve*R.track(55,0,'ridge').curve<0);
  a.equal(R.relative(4,R.total-4,'ridge'),R.total-8);
- const r=R.create(5,'ridge');a.equal(r.laps,1);
+ const r=R.create(1,'ridge');a.equal(r.laps,1);
  for(let i=0;i<1800&&!r.done;i++)R.step(r,1/60,{gas:1});
  a.ok(r.done);a.equal(r.s,R.total);
 });
@@ -79,10 +79,10 @@ test('a water miss returns to the previous safe location without ending the race
  Object.assign(g,{s:h.gate,lane:-4,time:.9});
  R.step(g,1/60,{jump:true});a.equal(g.feature.phase,'raftJump');
  for(let i=0;i<60&&!R.raftWet(h,g);i++)R.step(g,1/60,{});
- a.ok(R.raftWet(h,g));a.equal(g.feature.phase,'splash');a.equal(R.featureHint(g),'raftSplash');
+ a.ok(R.raftWet(h,g));a.equal(g.feature.phase,'rescue');a.equal(R.featureHint(g),'raftSplash');
  const missed=g.time;
- for(let i=0;i<70&&g.feature;i++)R.step(g,1/60,{});
- a.equal(g.s,h.gate);a.ok(g.time>missed+.85);a.equal(g.done,false);
+ for(let i=0;i<170&&g.feature;i++)R.step(g,1/60,{});
+ a.equal(g.s,h.gate);a.ok(g.time>missed+2.6);a.equal(g.done,false);
  const stages=[];
  for(let i=0;i<2000&&g.s<=h.end;i++){
   R.step(g,1/60,R.botInput(g,[g],1));
@@ -164,7 +164,18 @@ test('after a second-deck miss only the last safe deck is lost as time, not race
  R.step(g,1/60,{jump:true});
  for(let i=0;i<50&&!R.raftWet(h,g);i++)R.step(g,1/60,{});
  a.ok(R.raftWet(h,g));
- for(let i=0;i<70&&g.feature?.phase==='splash';i++)R.step(g,1/60,{});
+ const first=g.time;let turned=false,swam=false,climbed=false,wentBack=false;
+ for(let i=0;i<170&&g.feature?.phase==='rescue';i++){
+  const before={...g};
+  R.step(g,1/60,{jump:true,steer:1,gas:1});
+  const pose=R.raftRescuePose(h,g);
+  turned||=(pose?.turn??0)>3;
+  swam||=!!pose?.swimming;climbed||=!!pose?.climbing;wentBack||=g.s<before.s;
+  a.ok(Math.hypot(g.s-before.s,g.lane-before.lane)<.30,'no teleport at any rescue frame');
+  a.equal(g.jumpTime,0,'jump inputs during the rescue are not buffered');
+ }
+ a.ok(turned&&swam&&climbed&&wentBack);
+ a.ok(g.time-first>=2.67);
  a.equal(g.feature?.raft,0);a.equal(g.feature?.phase,'ride');a.equal(g.s,deck.s);
  a.ok(R.platformAt(h,g.s,g.lane,g.time,.60));
 });
@@ -177,6 +188,53 @@ test('a best-time ghost can preserve a raft water retry without using the legacy
   R.step(g,1/60,inp);G.record(rec,g);
  }
  a.ok(forced&&g.done&&g.hitSerial>0);
- a.ok(G.save(storage,rec,g.time));a.ok(G.load(storage,1,g.time,id));
- a.ok([...map.keys()].every(k=>k.endsWith('rafts:v2:1')));
+ a.ok(G.save(storage,rec,g.time));const ghost=G.load(storage,1,g.time,id);a.ok(ghost);
+ const samples=Array.from({length:Math.floor(ghost.time*20)},(_,i)=>G.at(ghost,i/20));
+ a.ok(samples.some(p=>R.raftRescuePose(h,p)?.swimming));
+ a.ok(samples.some(p=>R.raftRescuePose(h,p)?.climbing));
+ a.ok([...map.keys()].every(k=>k.endsWith('rafts:v3:1')));
+});
+
+test('all point-to-point races support five connected passes without a reset',()=>{
+ for(const course of R.courses.filter(c=>c.open)){
+  for(let n=1;n<5;n++){
+   const a0=R.track(R.total*n-.001,1,course.id),b=R.track(R.total*n+.001,1,course.id);
+   a.ok(Math.hypot(a0.x-b.x,a0.z-b.z)<.01,'connected center and lane at '+course.id);
+   a.ok(Math.abs(a0.a-b.a)<.001,'continuous heading at '+course.id);
+  }
+  const g=R.create(5,course.id);const visited=new Set(),boards=new Set();
+  for(let i=0;i<18000&&!g.done;i++){
+   const before=g.s;R.step(g,1/60,R.botInput(g,[g],1));
+   a.ok(Math.abs(g.s-before)<.55,'continuous race position');
+   const lap=Math.floor(g.s/R.total);
+   if(lap<5)visited.add(lap);
+   if(g.feature?.phase==='ride')boards.add(lap);
+   if(lap<5)a.ok(!g.done);
+  }
+  a.equal(g.laps,5);a.equal(g.s,5*R.total);a.ok(g.done,course.id);
+  a.deepEqual([...visited],[0,1,2,3,4]);
+  if(['ferry','rafts'].includes(course.id))a.deepEqual([...boards],[0,1,2,3,4]);
+ }
+});
+test('second-pass raft returns use the second moving deck set and fit online packets',()=>{
+ const Online=require('./tier-online.js'),t=2.2,h=R.featureAt('rafts',R.total),deck=R.raftPose(h,t,0);
+ const a0=Object.assign(R.create(5,'rafts'),{s:deck.s,lane:deck.lane,time:t,feature:{phase:'ride',raft:0}});
+ const b=R.create(5,'rafts');
+ R.step(a0,1/60,{jump:true});
+ for(let i=0;i<96;i++)R.step(a0,1/60,{});
+ const wire=Online.encodePack([a0,b]),decoded=Online.decodePack(wire,R,[a0,b]);
+ a.ok(decoded&&R.raftRescuePose(h,decoded[0])?.swimming);
+ a.ok(Online.decodePack([[...wire[0].slice(0,10),99999],wire[1]],R,[a0,b])===null);
+ for(let i=0;i<180&&a0.recoveryTime!=null;i++)R.step(a0,1/60,{});
+ a.equal(a0.s,deck.s);a.equal(a0.feature.raft,0);
+ a.ok(R.platformAt(h,a0.s,a0.lane,a0.time,.60));
+});
+
+test('the forest runout goes beyond the finish only on screen',()=>{
+ const g=Object.assign(R.create(3,'ridge'),{s:3*R.total,time:70.25,done:true,stride:195});
+ const start=R.finishView(g,0),middle=R.finishView(g,.28),end=R.finishView(g,.64);
+ a.equal(start.s,g.s);a.ok(middle.s>g.s&&end.s>middle.s);
+ a.ok(start.speed>middle.speed&&end.speed===0);
+ a.equal(end.time,g.time);a.equal(g.s,3*R.total);
+ a.equal(R.raceProgress(g).percent,100);
 });

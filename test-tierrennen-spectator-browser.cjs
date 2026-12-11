@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   a.match(await result.innerText(),/Platz 1\/4 · Alle im Ziel/);
   a.equal(await p.locator('#standings button:visible').count(),0);
   for(const time of await p.locator('#standings .racerStatus').allTextContents())a.match(time,/\d+:\d\d,\d\d/);
-  await p.evaluate(()=>{window._fixtureLast=true;});await p.locator('#again').click();await p.clock.runFor(3580);
+  await p.evaluate(()=>{window._fixtureLast=true;});await p.locator('#again').click();await p.clock.runFor(4120);
   a.match(await result.innerText(),/Platz 4\/4 · Alle im Ziel/);
   a.equal(await p.locator('#standings button:visible').count(),0);
   a.deepEqual(errors,[]);await c.close();console.log(w+'×'+h+': live progress, camera change, stable own result and automatic final return');

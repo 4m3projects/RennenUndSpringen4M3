@@ -5,7 +5,7 @@ const Race=require('./tier-rules.js');
 globalThis.Game4M3Invite=require('./online/game4m3-invite.js');
 const {create,createCipher,rtcConfig,encodePack}=require('./tier-online.js');
 const Live=require('./game4m3-live.js');
-function network({direct=false,capable=true,legacyGuest=false}={}){
+function network({direct=false,capable=true,legacyGuest=false,course='oval',laps=1}={}){
  let time=0,count=0,sequence=0,finish=0;
  const id='1000009999',joinKey='ae'.repeat(32);
  const href='https://example.test/rennen-und-springen/tierrennen.html';
@@ -76,7 +76,7 @@ function network({direct=false,capable=true,legacyGuest=false}={}){
   assert.ok(pred(),JSON.stringify([host.view(),guest.view(),time]).slice(0,1200));
  }
  async function enter(){
-  const a=await host.createRoom({animal:'cat',laps:1});await guest.joinRoom(guest.parseInvite(a.invite),{animal:'hare'});
+  const a=await host.createRoom({animal:'cat',laps,course});await guest.joinRoom(guest.parseInvite(a.invite),{animal:'hare'});
  }
  async function start(){
   await waitFor(()=>host.view().canStart);
@@ -172,4 +172,35 @@ test('collision cue is optional, bounded and fits encrypted Live frames',async()
  const payload=await cipher.seal('TRL1:',1,sample);
  assert.ok(payload&&Buffer.byteLength(payload)<=512);
  assert.deepEqual(await cipher.open('TRL1:',1,payload),sample);
+});
+
+test('two full online raft passes replay a genuine second-pass miss on the remote device',async()=>{
+ const n=network({course:'rafts',laps:2});
+ await n.enter();
+ const invite=n.guest.parseInvite(n.host.view().invite);
+ assert.deepEqual(invite.rules,[3,2,'rafts']);
+ await n.start();
+ assert.equal(n.guest.view().laps,2);
+ let missed=false,back=false,climb=false,remoteSwim=false,lastS=0;
+ for(let i=0;i<3200&&!n.host.view().finishAck;i++){
+  const host=n.host.view().racers,guest=n.guest.view().racers;
+  if(!host?.length){await n.step(50);continue;}
+  const lead=host[0],h=Race.featureAt('rafts',lead.s);
+  const local=Race.botInput(lead,host,1),remote=Race.botInput(host[1],host,2);
+  if(!missed&&lead.s>Race.total&&lead.feature?.phase==='ride'&&lead.feature.raft===0&&Race.featureHint(lead)==='raftWait'){
+   local.jump=true;local.steer=0;missed=true;
+  }
+  if(missed&&lead.s>Race.total&&lead.recoveryTime!=null){
+   back||=lead.s<lastS;climb||=Race.raftRescuePose(h,lead)?.climbing;
+  }
+  const g=guest?.[0];
+  if(g?.s>Race.total&&Race.raftRescuePose(Race.featureAt('rafts',g.s),g)?.swimming)remoteSwim=true;
+  lastS=lead.s;
+  await n.step(50,[local,remote]);
+ }
+ assert.ok(missed&&back&&climb&&remoteSwim);
+ assert.equal(n.host.view().racers[0].s,2*Race.total);
+ assert.equal(n.guest.view().phase,'done');
+ assert.ok(n.host.view().finishAck);
+ await n.host.close();
 });
