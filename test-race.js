@@ -949,3 +949,45 @@ test('new flax timings leave legacy online clocks and result bonuses unchanged',
  assert.equal(api.racePointGain(finisher,6,'normal','short',true,false),2);
  assert.equal(api.racePointGain(finisher,6,'normal','short',true,true),4);
 });
+
+test('↑ enters a visible shelter on either side of the entrance; a tap only peeks',()=>{
+ const {availableShelter}=require('./race.js');
+ const t={finish:400,speed:188,hides:[152],ledges:[],tunnels:[],birds:[]};
+ for(const x of [128,152,176]){
+  const p={...racer('Flocke'),x};assert.equal(availableShelter(p,t),152);
+  advance(p,.01,{up:true},t);assert.ok(p.hidden);assert.equal(p.x,152);
+  advance(p,.01,{pulseRight:true},t);assert.ok(p.shelterPeekUntil>p.elapsed);
+  for(let n=0;n<45;n++)advance(p,.01,{},t);
+  assert.ok(p.hidden);assert.equal(p.x,152);
+  for(let n=0;n<70;n++)advance(p,.01,{right:true},t);
+  assert.ok(!p.hidden&&p.x>152);
+ }
+ const gap={...racer('Flocke'),x:177};advance(gap,.01,{up:true},t);assert.equal(gap.hidden,false);
+});
+
+test('peek stays inside during a cat wait or active owl shadow',()=>{
+ const {shelterDanger,courseTrack,birdFlight}=require('./race.js');
+ const cat=courseTrack(12),p={...racer('Flocke'),x:cat.cats[0][2]};
+ advance(p,.01,{up:true},cat);
+ for(let i=0;i<48;i++)advance(p,.01,{right:true},cat);
+ assert.ok(p.hidden&&p.shelterPeekUntil>p.elapsed&&shelterDanger(p,cat)&&!p.effect);
+ const owl={finish:700,speed:188,night:true,hides:[300],ledges:[],tunnels:[],birds:[[230,400,'return']]};
+ const q={...racer('Flocke'),x:300};
+ for(let i=0;i<2500;i++){const t=i/240,f=birdFlight(t,0,...owl.birds[0]);if(Math.abs(f.x-q.x)<3){q.elapsed=t;break;}}
+ assert.ok(q.elapsed>0);
+ advance(q,.01,{},owl);assert.equal(q.eagle,0);
+ advance(q,.01,{up:true},owl);assert.ok(q.hidden&&q.eagleRetreat);
+ for(let i=0;i<60;i++)advance(q,.01,{right:true},owl);
+ assert.ok(q.hidden&&q.shelterPeekUntil>q.elapsed&&!q.effect);
+ for(let i=0;i<600&&q.hidden;i++)advance(q,.01,{right:true},owl);
+ assert.ok(!q.hidden&&q.x>300&&!q.effect);
+});
+
+test('↑ and ↓ distinguish a hideout from a co-located tunnel, and ↑ still climbs a crate',()=>{
+ const t={finish:450,speed:188,hides:[150],ledges:[],tunnels:[[150,280]],birds:[]};
+ const a={...racer('Flocke'),x:150},b={...racer('Flocke'),x:150};
+ advance(a,.01,{up:true},t);advance(b,.01,{down:true},t);
+ assert.ok(a.hidden&&a.tunnel<0);assert.ok(!b.hidden&&b.tunnel===0);
+ const edge={...t,tunnels:[],ledges:[[172,210,48]]},c={...racer('Flocke'),x:154};
+ advance(c,.01,{up:true},edge);assert.ok(!c.hidden&&c.climb===0);
+});
