@@ -229,3 +229,12 @@ test('second-pass raft returns use the second moving deck set and fit online pac
  a.equal(a0.s,deck.s);a.equal(a0.feature.raft,0);
  a.ok(R.platformAt(h,a0.s,a0.lane,a0.time,.60));
 });
+
+test('the forest runout goes beyond the finish only on screen',()=>{
+ const g=Object.assign(R.create(3,'ridge'),{s:3*R.total,time:70.25,done:true,stride:195});
+ const start=R.finishView(g,0),middle=R.finishView(g,.28),end=R.finishView(g,.64);
+ a.equal(start.s,g.s);a.ok(middle.s>g.s&&end.s>middle.s);
+ a.ok(start.speed>middle.speed&&end.speed===0);
+ a.equal(end.time,g.time);a.equal(g.s,3*R.total);
+ a.equal(R.raceProgress(g).percent,100);
+});

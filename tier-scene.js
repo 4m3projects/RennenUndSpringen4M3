@@ -770,7 +770,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  const loop=Math.floor(g.s/R.total),propGroups=open?[]:[roundProps];
  if(open){
   const pool=woodland?autumnProps:openProps;
-  for(let i=Math.max(0,loop-1);i<=Math.min(g.laps-1,loop+1);i++){
+  for(let i=Math.max(0,loop-1);i<=Math.min(g.laps,loop+1);i++){
    if(!pool[i])pool[i]=makeProps(woodland?'squirrels':'ridge',i);
    propGroups.push(pool[i]);
   }

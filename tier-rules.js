@@ -455,6 +455,13 @@ function botInput(g,states,i){
   },20):clearance(g.lane);
   return {steer:clamp((wanted-g.lane)*.84,-.83,.83),gas:front>2.65?clamp((top-g.speed)*.72,0,1):0,brake:false,jump};
 }
+const finishRunoutTime=.64;
+function finishView(g,seconds){
+ if(!g.done||!Number.isFinite(seconds)||seconds<0)return g;
+ const u=clamp(seconds/finishRunoutTime,0,1),extra=4.2*(1-(1-u)*(1-u));
+ // Display only; g.s, ranking, replay and official time never advance past the line.
+ return {...g,s:g.s+extra,stride:g.stride+extra*.61,speed:13.12*(1-u)};
+}
 function raceProgress(g){
   const length=g.laps*total,remaining=Math.max(0,length-g.s);
   return g.done?{percent:100,left:0}:{percent:clamp(Math.floor(g.s*100/length),0,99),left:Math.max(1,Math.ceil(remaining))};
@@ -483,6 +490,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

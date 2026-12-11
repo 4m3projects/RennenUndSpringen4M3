@@ -7,6 +7,9 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   const c=await b.newContext({viewport:{width:320,height:480},hasTouch:true,isMobile:true});
   await c.addInitScript(()=>{
    let rules,seen=new WeakSet();
+   // This suite tests orientation/viewport layout; the visible CSS race is used
+   // even when a phone refuses the native Fullscreen API.
+   Element.prototype.requestFullscreen=undefined;
    Object.defineProperty(window,'TierRace',{get:()=>rules,set(r){
     rules=r;const step=r.step,stepPack=r.stepPack;
     r.stepPack=(g,dt,input)=>{
@@ -38,7 +41,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   }));
   a.ok(await fit());await p.locator('#start').click();
   for(const name of ['Baumstammpfad','Seeufer','Grabenrunde','Höhenpfad','Floßfähre','Floßsprünge','Adlerrampe','Eichhörnchenwald']){
-   await p.clock.runFor(3850);
+   await p.clock.runFor(4050);
    a.match(await p.locator('#unlockNote').innerText(),new RegExp(name));
    await p.locator('#nextCourse').click();
   }
@@ -58,7 +61,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
   a.equal(await p.locator('#animal option:enabled').count(),7);
   a.equal(await p.locator('#variant').inputValue(),'cpu');
   await p.clock.install();await p.evaluate(()=>window.tierThreePasses=true);
-  await p.locator('#start').click();await p.clock.runFor(3850);
+  await p.locator('#start').click();await p.clock.runFor(4050);
   a.match(await p.locator('#lap').textContent(),/2\/3/);
   a.equal(await p.locator('#result').isVisible(),false);
   await p.locator('#leave').click();

@@ -23,7 +23,7 @@ animalPick.addEventListener('change',()=>{
 });
 const courseCopy={
  de:{
-  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',
+  course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',passes:'Durchläufe',pass:'Durchlauf',
   oval:['Waldoval','Vier Linkskurven, keine Hindernisse.'],
   logs:['Baumstammpfad','Spring über die Stämme oder lauf seitlich vorbei.'],
   pond:['Seeufer','Weiche dem Wasser auf dem trockenen Teil des Weges aus.'],
@@ -43,7 +43,7 @@ const courseCopy={
   courseHelp:'Sobald du ins Ziel kommst, schaltest du die nächste Strecke frei. Baumstämme und Wasser bremsen dich, aber dein Tier läuft weiter. Bestzeiten und Geister bleiben pro Strecke und Rundenzahl getrennt.'
  },
  en:{
-  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',
+  course:'Course',nextCourse:'Next course',unlock:'Unlocked',locked:'Locked',finishPrevious:'Finish',pointToPoint:'Start to finish',passes:'Passes',pass:'Pass',
   oval:['Forest Oval','Four left turns, no obstacles.'],
   logs:['Timber Trail','Jump over logs or run around them.'],
   pond:['Lakeside','Stay on the dry side of the trail to avoid the water.'],
@@ -75,6 +75,7 @@ const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v3':
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}
+let runoutAt=null;
 let raceMode='trial',pack=[],localIndex=0,ghost=null,recorder=null,savedGhost=false,watchIndex=-1,standingsKey='',watchOptionsKey='',nextProgress=0;
 const standingNodes=new Map();
 const initialMode=read('mode','trial');
@@ -135,7 +136,7 @@ function setupInfo(){
  (record?t('bestGhost')+': '+t(record.animal)+' ('+time(record.time)+')':Number.isFinite(best)?t('ghostMissing'):t('firstGhost'));
 }
 function beginRace(mode,states,index=0,seconds=3){
- resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
+ runoutAt=null;resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
  ghost=mode==='trial'?(G?.load(storage(),g.laps,undefined,g.course)||null):null;
  recorder=mode==='trial'?G?.create(g.laps,animalId,g.course):null;
  if(recorder)G.record(recorder,g);
@@ -243,6 +244,10 @@ function updateUnlock(){
  const badge=$('unlockNote');badge.hidden=phase!=='done'||!unlockedNow;
  $('nextCourse').hidden=phase!=='done'||!unlockedNow||raceMode==='online';
  if(unlockedNow)badge.textContent=t('unlock')+': '+titleOf(unlockedNow)+(animalUnlockedNow?' · '+t('unlockedAnimal')+': '+t(animalUnlockedNow):'');
+}
+function finishAfterLine(){
+ if(runoutAt===null){runoutAt=frame;resetInput();$('toast').hidden=true;}
+ return matchMedia('(prefers-reduced-motion: reduce)').matches||frame-runoutAt>=R.finishRunoutTime;
 }
 function finished(){
  if(raceMode==='trial'){
@@ -567,7 +572,7 @@ function tick(now){
    if(phase==='run'){
     $('jump').classList.toggle('airborne',g.jumpTime>0);
     if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}
-    if(g.done){finished();syncOnlineResult();}
+    if(g.done&&finishAfterLine()){finished();syncOnlineResult();}
    }
    if(phase==='done'&&(now>=nextProgress||view.phase==='closed'&&watchIndex>=0)){
     if(view.phase==='closed'&&watchIndex>=0)showResults(false);
@@ -582,7 +587,7 @@ function tick(now){
  else if(raceMode!=='online'&&!modal&&!document.hidden&&phase==='run'){let v=getInput(dt);steer=v.steer;
  if(raceMode==='cpu')R.stepPack(pack,dt,pack.map((r,i)=>i===localIndex?v:R.botInput(r,pack,i)));
  else{R.step(g,dt,v);if(recorder)G.record(recorder,g);}
- $('jump').classList.toggle('airborne',g.jumpTime>0);let lap=1+Math.floor(g.s/R.total);if(!g.done&&lap>shownLap){shownLap=lap;go=1.1;$('toast').textContent=t('lap')+' '+lap+'/'+g.laps;$('toast').hidden=false;}if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}if(g.done)finished();}
+ $('jump').classList.toggle('airborne',g.jumpTime>0);let lap=1+Math.floor(g.s/R.total);if(!g.done&&lap>shownLap){shownLap=lap;go=1.1;$('toast').textContent=t(R.course(g.course).open?'pass':'lap')+' '+lap+'/'+g.laps;$('toast').hidden=false;}if(go>0){go-=dt;if(go<=0)$('toast').hidden=true;}if(g.done&&finishAfterLine())finished();}
  if(phase==='done'&&raceMode==='cpu'&&!document.hidden&&pack.some((_,i)=>stillRunning(i))){
   R.stepPack(pack,dt,pack.map((r,i)=>R.botInput(r,pack,i)));
   if(now>=nextProgress||!pack.some((_,i)=>stillRunning(i))){updateStandings();syncSpectator();nextProgress=now+180;}
@@ -591,7 +596,9 @@ function tick(now){
  if(now-lastPaint>29){const replay=raceMode==='trial'&&ghost&&(phase==='run'||phase==='count')?G.at(ghost,g.time):null;
  const focusIndex=phase==='done'&&watchIndex>=0?watchIndex:localIndex,camera=phase==='done'&&watchIndex>=0?pack[focusIndex]:g;
  const rivals=phase==='run'||phase==='count'||watchIndex>=0?(raceMode!=='trial'?pack.filter((_,i)=>i!==focusIndex):replay?[{...replay,ghost:true}]:[]):[];
- draw(camera,frame,steer,camera.animal||activeAnimal(),rivals);if(phase==='run')status();lastPaint=now;}
+ const drawn=camera===g&&runoutAt!==null&&!matchMedia('(prefers-reduced-motion: reduce)').matches?
+  R.finishView(camera,frame-runoutAt):camera;
+ draw(drawn,frame,steer,camera.animal||activeAnimal(),rivals);if(phase==='run')status();lastPaint=now;}
  requestAnimationFrame(tick);
 }
 if(offline)$('crumb').href=base;translate();phaseTo('setup');if(invite)showLobby();preview.preview(activeAnimal());if(window.ResizeObserver)new ResizeObserver(()=>preview.preview(activeAnimal())).observe($('animalPreview'));requestAnimationFrame(tick);

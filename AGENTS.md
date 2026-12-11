@@ -127,3 +127,8 @@ stoppt nur das getroffene Tier kurz: Es dreht sich um, meldet sich mit
 Eichhörnchen springen dabei ab. Ausweichen bleibt möglich.
 Der Bestzeit-Geist wird nie getroffen. Im Online-Modus bestimmt der Gastgeber
 den Rennzustand, die Darstellung bleibt im bestehenden Datenlimit von 512 Byte.
+
+Hinter der letzten Ziellinie läuft das Tier sichtbar ein paar Meter aus.
+Weg, Waldränder und Bäume bleiben hinter dem Ziel sichtbar. Der Auslauf ist
+nur Darstellung; Zeit, Rang, Bestzeit und Aufzeichnung enden an der Linie.
+Bei reduzierter Bewegung das Ergebnis sofort zeigen.
