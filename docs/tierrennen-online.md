@@ -31,3 +31,12 @@ Im heruntergeladenen Spiel bleibt der Online-Modus deaktiviert.
   `TIER_NATIVE_RTC=1` verwendet echtes WebRTC, sofern die Umgebung es unterstützt.
   `TIER_ACTUAL_RELAY=1` verwendet den öffentlichen Spieleserver zum Test mit
   flüchtigem, anonymen Spielraum; nur bewusst ausführen.
+
+## Strecken ab Version 17
+
+Die ersten vier Strecken sind Rundkurse, der Höhenpfad führt einmal vom Start
+zum eigenen Ziel. Die Host-Auswahl bestimmt Strecke und Rundenzahl für den
+Raum, auch beim Wiederholen. Gäste brauchen die Strecke nicht freigeschaltet
+zu haben. Das Waldoval verwendet weiterhin die alten Regeln `[1, Runden]`;
+neue Strecken ergänzen eine stabile Strecken-ID. Die Angabe wird beim Start
+zwischen den beiden Geräten abgeglichen. Der Servertransport bleibt gleich.

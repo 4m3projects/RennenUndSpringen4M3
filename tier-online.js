@@ -5,7 +5,15 @@
 'use strict';
 const animals=new Set(['fox','hare','dog','cat','wildcat','deer','boar']);
 const animal=v=>animals.has(v)?v:'fox';
-const rules=v=>Array.isArray(v)&&v.length===2&&v[0]===1&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5?[1,v[1]]:null;
+const rules=v=>{
+ if(!Array.isArray(v)||v[0]!==1||!Number.isInteger(v[1])||v[1]<1||v[1]>5)return null;
+ if(v.length===2)return [1,v[1]];
+ const c=root.TierRace?.course(v[2]);
+ return v.length===3&&c&&c.id===v[2]&&c.id!=='oval'&&(!c.open||v[1]===1)?[1,v[1],c.id]:null;
+};
+const roomRules=(laps,id)=>id&&id!=='oval'?[1,laps,id]:[1,laps];
+const onCourse=(a,n,id)=>id==='oval'?a.length===n:a.length===n+1&&a[n]===id;
+const withCourse=(a,id)=>id==='oval'?a:[...a,id];
 const codec=()=>root.Game4M3Invite?.create({prefix:'tier-online',rules});
 const prefix='TRD1:',LIVE_TAG='TRL1:',CONTROL_TAG='TRC1:',PART=850,PARTS=5;
 const FREE_STUN='stun:stun.cloudflare.com:3478';
@@ -256,14 +264,14 @@ function create(options={}){
  }
  function saved(){
   const s=relay?.getSession(),p=s?.gameState;
-  return !!(s&&p?.type==='tier-online-v1'&&rules([1,p.laps])&&/^[A-Za-z0-9_-]{43}$/.test(p.secret)&&animals.has(p.animal)&&s.playerId<=2);
+  return !!(s&&p?.type==='tier-online-v1'&&rules(roomRules(p.laps,p.course))&&/^[A-Za-z0-9_-]{43}$/.test(p.secret)&&animals.has(p.animal)&&s.playerId<=2);
  }
  function relayState(){
-  return {type:'tier-online-v1',laps:room.laps,secret:room.secret,animal:room.animal};
+  return {type:'tier-online-v1',laps:room.laps,course:room.course,secret:room.secret,animal:room.animal};
  }
  function view(){
   if(!room)return null;
-  return {phase:room.phase,laps:room.laps,index:room.seat-1,seat:room.seat,joined:room.joined,invite:room.invite,
+  return {phase:room.phase,laps:room.laps,course:room.course,index:room.seat-1,seat:room.seat,joined:room.joined,invite:room.invite,
    canStart:room.seat===1&&(room.phase==='lobby'||room.phase==='done'&&finishAck)&&room.open&&!!room.other&&clockReady&&readyAck&&(directFresh()||liveFresh())&&clock()-remoteAt<3300,
    waitingForPeer:room.joined<2,connected:room.open,peerAnimal:room.other,error:room.error,
    connection:route(),
@@ -303,14 +311,14 @@ function create(options={}){
  }
  function createStates(ids){
   if(!race?.createGrid||!race?.stepPack)throw Error('missing_race_rules');
-  const states=race.createGrid(room.laps,ids);
+  const states=race.createGrid(room.laps,ids,room.course);
   if(!Array.isArray(states)||states.length!==2)throw Error('invalid_race_grid');
-  return states.map((g,i)=>Object.assign(g,{laps:room.laps,animal:ids[i],seat:i+1}));
+  return states.map((g,i)=>Object.assign(g,{laps:room.laps,course:room.course,animal:ids[i],seat:i+1}));
  }
  function sync(){
   const t=clock(),z=room.transport;
   if(t-helloAt>=800&&room.phase==='lobby'){
-   if(z.send(['hello',room.animal,room.laps]))helloAt=t;
+   if(z.send(withCourse(['hello',room.animal,room.laps],room.course)))helloAt=t;
    if(room.seat===2&&room.other&&pings.size<12&&t-remoteAt<2500&&!startConfirmed){
     const id=++pingN;pings.set(id,t);z.send(['ping',id]);
    }
@@ -336,10 +344,10 @@ function create(options={}){
   if(source==='control'&&(!['start','start-ack','final','finish-ack','activate-live'].includes(kind)||
     round!==room.round+(kind==='start'?1:0)))return;
   if(kind==='activate-live'&&source==='control'&&a.length===1){room.preferLive=true;return;}
-  if(kind==='idle'&&a.length===1&&room.phase==='done'){touch();}else if(kind==='hello'&&a.length===3&&animals.has(p)&&q===room.laps){
+  if(kind==='idle'&&a.length===1&&room.phase==='done'){touch();}else if(kind==='hello'&&onCourse(a,3,room.course)&&animals.has(p)&&q===room.laps){
    if(room.other&&room.other!==p)return;
    touch();
-   if(!room.other){room.other=p;z.send(['hello',room.animal,room.laps]);emit();}
+   if(!room.other){room.other=p;z.send(withCourse(['hello',room.animal,room.laps],room.course));emit();}
   }else if(kind==='ping'&&a.length===2&&room.seat===1&&Number.isInteger(p)&&p>0&&p<1000&&room.phase==='lobby'){
    touch();z.send(['pong',p,t]);
   }else if(kind==='pong'&&a.length===3&&room.seat===2&&pings.has(p)&&finite(q,0,7*86400000)&&room.phase==='lobby'){
@@ -349,7 +357,7 @@ function create(options={}){
    if(bestRTT<Infinity&&pingN>=2){clockReady=true;z.send(['ready']);emit();}
   }else if(kind==='ready'&&a.length===1&&room.seat===1&&room.other&&room.phase==='lobby'){
    touch();clockReady=true;readyAck=true;emit();
-  }else if(kind==='start'&&a.length===3&&room.seat===2&&['lobby','done'].includes(room.phase)&&room.other&&clockReady&&finite(p,0,7*86400000)&&q===room.laps){
+  }else if(kind==='start'&&onCourse(a,3,room.course)&&room.seat===2&&['lobby','done'].includes(room.phase)&&room.other&&clockReady&&finite(p,0,7*86400000)&&q===room.laps){
    touch();const startAt=p-offset,nextRound=room.round+1,viaLive=source==='control';
    if(startAt<t+(viaLive?800:2300)||startAt>t+(viaLive?LIVE_START_LEAD+1500:4600)){issue('clock_unreliable',true);return;}
    if(!(viaLive?enqueue(['start-ack',p],nextRound):z.send(['start-ack',p]))){issue('direct_lost',true);return;}
@@ -391,8 +399,8 @@ function create(options={}){
   const ids=[room.animal,room.other];let grid;
   try{grid=createStates(ids);}
   catch{issue('invalid_race_grid',true);return false;}
-  if(direct&&!room.transport.send(['start',startAt,room.laps])){direct=false;startAt=clock()+LIVE_START_LEAD;}
-  if(!direct&&(!liveFresh()||!enqueue(['start',startAt,room.laps],round)))return false;
+  if(direct&&!room.transport.send(withCourse(['start',startAt,room.laps],room.course))){direct=false;startAt=clock()+LIVE_START_LEAD;}
+  if(!direct&&(!liveFresh()||!enqueue(withCourse(['start',startAt,room.laps],room.course),round)))return false;
   racers=newRound(ids,grid);room.round=round;room.startAt=startAt;room.phase='count';emit();onStart(view());return true;
  }
  function paintGuest(t){
@@ -510,8 +518,8 @@ function create(options={}){
  }
  function install(s,p){
   resetRace();
-  room={seat:s.playerId,gameId:s.gameId,secret:p.secret,animal:p.animal,laps:p.laps,joined:s.joined,
-   invite:s.playerId===1?c.link(s,p.secret,[1,p.laps],href):null,
+  room={seat:s.playerId,gameId:s.gameId,secret:p.secret,animal:p.animal,laps:p.laps,course:p.course||'oval',joined:s.joined,
+   invite:s.playerId===1?c.link(s,p.secret,roomRules(p.laps,p.course),href):null,
    open:false,error:null,phase:'lobby',startAt:0,other:null,startedHandshake:false,transport:null,
    stun:p.stun===true,round:0,joinedAt:Infinity,directOpen:false,directFailed:false,preferLive:false,lastDirect:-Infinity,
    probes:false,probeAt:-Infinity,probeId:0,lastProbe:0,lastEcho:0,lastDirectAck:-Infinity,
@@ -531,8 +539,9 @@ function create(options={}){
   try{
    if(which==='join'&&(!invite||!rules(invite.rules)||!root.Game4M3Invite.gameIdOk(invite.gameId)||
       !root.Game4M3Invite.joinKeyOk(invite.joinKey)||!root.Game4M3Invite.roomKeyOk(invite.roomKey)))throw Error('invalid_invite');
-   const p={type:'tier-online-v1',secret:invite?.roomKey??b64(crypto.getRandomValues(new Uint8Array(32))),
-    animal:animal(settings.animal),laps:invite?.rules[1]??Math.round(clamp(settings.laps||1,1,5)),stun:settings.stun===true};
+   const courseId=which==='join'?(invite?.rules[2]||'oval'):(race.course?.(settings.course).id??'oval');
+   const p={type:'tier-online-v1',course:courseId,secret:invite?.roomKey??b64(crypto.getRandomValues(new Uint8Array(32))),
+    animal:animal(settings.animal),laps:invite?.rules[1]??(race.lapCount?.(settings.laps,courseId)??Math.round(clamp(settings.laps||1,1,5))),stun:settings.stun===true};
    const s=which==='join'?await relay.join(invite.gameId,invite.joinKey,p):await relay.create(2,p);
    return install(s,p);
   }finally{opening=false;}

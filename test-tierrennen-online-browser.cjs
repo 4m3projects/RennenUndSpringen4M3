@@ -2,6 +2,7 @@ const decodeQR=require('jsqr');
 const {chromium}=require('playwright'),a=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
 const dist=process.env.TIER_DIST||__dirname,resolved=path.resolve(dist);
 const response=(res,code,obj)=>{res.statusCode=code;res.setHeader('content-type','application/json');res.end(JSON.stringify(obj));};
+const course=process.env.TIER_COURSE||'oval',courseTitle={oval:'Waldoval',ridge:'Höhenpfad',logs:'Baumstammpfad'}[course];
 const fallback=process.env.TIER_LIVE_FALLBACK==='1';
 const state={create:0,join:0,close:0,send:0,control:0,live:0,rooms:new Map()};
 const {spawn}=require('node:child_process');let actualTestRoom=null;
@@ -123,7 +124,8 @@ const server=http.createServer(async(req,res)=>{
    }
   }
   for(const p of [h,g])p.on('pageerror',e=>{errors.push(e.message);if(process.env.TRACE_NET)console.log('page error',e.message);});
-  await h.goto(testURL);if(process.env.TRACE_NET)console.log('host ready');await h.locator('#variant').selectOption('online');await h.locator('#start').click();
+  if(course!=='oval')await c1.addInitScript(()=>localStorage.setItem('rennen4m3:tierrennen:unlocked','5'));
+  await h.goto(testURL);await h.locator('#course').selectOption(course);if(process.env.TRACE_NET)console.log('host ready');await h.locator('#variant').selectOption('online');await h.locator('#start').click();
   a.equal(state.create,0);a.equal(await h.locator('#onlineCreate').isDisabled(),true);
   a.equal(await h.locator('#onlineStun').isChecked(),false);
   await h.locator('#onlineConsent').check();await h.locator('#onlineCreate').click();
@@ -133,7 +135,7 @@ const server=http.createServer(async(req,res)=>{
   const pixels=await h.locator('#onlineQrImage').evaluate(e=>({w:e.width,h:e.height,data:Array.from(e.getContext('2d').getImageData(0,0,e.width,e.height).data)}));
   const decoded=decodeQR(Uint8ClampedArray.from(pixels.data),pixels.w,pixels.h)?.data;a.equal(decoded,link);
   await g.goto(decoded);if(process.env.TRACE_NET)console.log('guest invitation loaded');await g.locator('#onlineLobby').waitFor();
-  a.equal(new URL(g.url()).hash,'');a.equal(state.join,0);a.equal(await g.locator('#onlineJoin').isDisabled(),true);
+  a.match(await g.locator('#roomCourse').textContent(),new RegExp(courseTitle));a.equal(new URL(g.url()).hash,'');a.equal(state.join,0);a.equal(await g.locator('#onlineJoin').isDisabled(),true);
   a.equal(await g.locator('#onlineStun').isChecked(),false);
   await g.locator('#onlineAnimal').selectOption('boar');await g.locator('#onlineConsent').check();await g.locator('#onlineJoin').click();
   try{await h.waitForFunction(()=>!document.getElementById('onlineStart').disabled,{},{timeout:58000});}catch(e){console.error('Host:',await h.locator('#onlineStatus').textContent(),'Guest:',await g.locator('#onlineStatus').textContent());throw e;}
@@ -143,6 +145,8 @@ const server=http.createServer(async(req,res)=>{
    await h.waitForFunction(()=>!document.getElementById('again').disabled,{},{timeout:10000});
    a.match(await h.locator('#standings').innerText(),/Wildschwein/);a.match(await g.locator('#standings').innerText(),/Fuchs/);
    a.match(await h.locator('#resultText').innerText(),/Platz 1\/2/);
+   a.match(await h.locator('#resultText').innerText(),new RegExp(courseTitle));
+   a.match(await g.locator('#resultText').innerText(),new RegExp(courseTitle));
    a.match(await g.locator('#resultText').innerText(),/Platz 2\/2/);
   };
   await h.locator('#onlineStart').click();

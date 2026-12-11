@@ -10,7 +10,7 @@
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps){return prefix+laps;}
+ function key(laps,id){return prefix+(id==='oval'?laps:id+':'+laps);}
  function put(out,offset,s,lane,speed,stride,jump){
   const u=q(s,20,65535),v=q(stride,40,65535);
   out[offset]=u&255;out[offset+1]=u>>>8;
@@ -28,12 +28,13 @@
   for(let i=0;i<a.length;i++)a[i]=raw.charCodeAt(i);
   return a;
  }
- function create(laps,animal){
+ function create(laps,animal,id='oval'){
+  id=R.course(id).id;
   laps=Number(laps);
-  if(!validLaps(laps)||!animals.has(animal))return null;
+  if(!validLaps(laps)||laps!==R.lapCount(laps,id)||!animals.has(animal))return null;
   const data=new Uint8Array((maxSamples+1)*bytes);
   put(data,0,0,0,0,0,0);
-  return {laps,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0}};
+  return {laps,id,animal,data,count:1,period:basePeriod,valid:true,previous:{time:0,s:0,lane:0,speed:0,stride:0,jumpTime:0}};
  }
  function shrink(rec){
   for(let i=2;i<rec.count;i+=2)rec.data.copyWithin((i/2)*bytes,i*bytes,(i+1)*bytes);
@@ -74,19 +75,20 @@
   try{
    const p=rec.previous;
    put(rec.data,rec.count*bytes,p.s,p.lane,p.speed,p.stride,p.jumpTime);
-   storage.setItem(key(rec.laps),JSON.stringify({course,laps:rec.laps,animal:rec.animal,
+   storage.setItem(key(rec.laps,rec.id),JSON.stringify({course,...(rec.id==='oval'?{}:{layout:rec.id}),laps:rec.laps,animal:rec.animal,
     time:Math.round(time*1000),period:rec.period,frames:encode(rec.data.subarray(0,(rec.count+1)*bytes))}));
    return true;
   }catch{return false;}
  }
- function load(storage,laps,expectedBestTime){
+ function load(storage,laps,expectedBestTime,id='oval'){
+  id=R.course(id).id;
   laps=Number(laps);
-  if(!validLaps(laps))return null;
+  if(!validLaps(laps)||laps!==R.lapCount(laps,id))return null;
   try{
-   const raw=storage.getItem(key(laps));
+   const raw=storage.getItem(key(laps,id));
    if(typeof raw!=='string'||raw.length>23000)return null;
    const obj=JSON.parse(raw);
-   if(!obj||obj.course!==course||obj.laps!==laps||!animals.has(obj.animal)||
+   if(!obj||obj.course!==course||(obj.layout??'oval')!==id||obj.laps!==laps||!animals.has(obj.animal)||
     !Number.isInteger(obj.time)||obj.time<=0||obj.time>maxTime*1000||
     ![100,200,400,800,1600,maxPeriod].includes(obj.period)||
     typeof obj.frames!=='string'||obj.frames.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(obj.frames)||

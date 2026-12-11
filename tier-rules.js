@@ -2,7 +2,7 @@
 'use strict';
 const rad=23, halfTurn=Math.PI*rad/2, lengths=[73,halfTurn,45,halfTurn,73,halfTurn,45,halfTurn], total=lengths.reduce((a,b)=>a+b,0), maxSpeed=20, width=5.1, jumpDuration=.84;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-function track(s,lane=0){
+function ovalTrack(s,lane=0){
   let z=0,x=0,a=0; s=((s%total)+total)%total;
   for(let i=0;i<8;i++){
     let d=Math.min(lengths[i],s),b=a+(i%2?d/rad:0);
@@ -12,23 +12,83 @@ function track(s,lane=0){
     s-=lengths[i];a=b;
   }
 }
+// Stable IDs are persisted locally and sent in invitations. The open course uses
+// the same distance units and maximum speed, but never wraps at the finish.
+const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
+const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
+const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
+const courses=[
+ {id:'oval',hazards:[]},
+ {id:'logs',hazards:[log(44,-5.1,.55),log(132,-.65,5.1),log(218,-5.1,1.35),log(319,-1.15,5.1)]},
+ {id:'pond',hazards:[log(40,0,5.1),pond(130,-7.2,.8),log(218,-5.1,.4),pond(322,-.7,7.2)]},
+ {id:'ditch',hazards:[log(40,-5.1,.4),ditch(124),pond(213,-6.8,.5),ditch(317)]},
+ {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]}
+].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
+Object.freeze(courses);
+const course=id=>courses.find(c=>c.id===id)||courses[0];
+function nextUnlock(unlocked,id){
+ const n=clamp(Math.trunc(Number(unlocked)||1),1,courses.length),l=course(id).level;
+ return l===n?Math.min(courses.length,n+1):n;
+}
+function lapCount(laps,id){return course(id).open?1:clamp(Math.trunc(Number(laps)||1),1,5);}
+function pathAngle(s){return .67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);}
+const path=[{x:0,z:0}];
+for(let step=1;step<=Math.ceil(total)+115;step++){
+ const a=pathAngle(step-.5),p=path[step-1];path.push({x:p.x-Math.sin(a),z:p.z+Math.cos(a)});
+}
+function track(s,lane=0,id='oval'){
+ if(id!=='ridge')return ovalTrack(s,lane);
+ const u=clamp(s,0,path.length-2),i=Math.floor(u),p=path[i],q=path[i+1];
+ const a=pathAngle(s),curvature=(pathAngle(s+.1)-pathAngle(s-.1))*5;
+ return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
+         z:p.z+(q.z-p.z)*(u-i)+Math.sin(a)*lane+(s<0?s*Math.cos(a):0),a,curve:curvature*rad};
+}
+function upcoming(g,min=-1,max=25){
+ const c=course(g.course);if(!c.hazards.length)return [];
+ const lap=Math.floor(g.s/total),result=[];
+ for(let n=Math.max(0,lap-1);n<=Math.min(g.laps-1,lap+1);n++){
+   c.hazards.forEach((h,i)=>{
+    const at=n*total+h.at,end=at+h.span;
+    if(end>=g.s+min&&at<=g.s+max)result.push({...h,at,end,key:n+':'+i});
+   });
+ }
+ return result;
+}
+// The pond curves outward; the silhouette and collision use the same boundary.
+function edges(h,s){
+ const bulge=h.kind==='pond'?Math.sin(clamp((s-h.at)/h.span,0,1)*Math.PI):1;
+ return h.kind==='pond'?(h.left< -width?[h.left,h.right-1.6*(1-bulge)]:[h.left+1.6*(1-bulge),h.right]):[h.left,h.right];
+}
+const blocks=(h,s,lane,margin=0)=>{
+ const [l,r]=edges(h,s);
+ return lane+margin>=l&&lane-margin<=r;
+};
 const stars=[{at:16,lane:-2.3},{at:30,lane:-2.3},{at:52,lane:2.5},{at:78,lane:1.6},{at:113,lane:0},{at:148,lane:1.5},{at:193,lane:-2.5},{at:231,lane:0},{at:275,lane:2.4},{at:335,lane:-1.6}];
-function create(laps=1){return{laps:clamp(Math.trunc(Number(laps)||1),1,5),s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
+function create(laps=1,id='oval'){const c=course(id);return{course:c.id,laps:lapCount(laps,c.id),strikes:new Set(),impact:0,hit:null,hitSerial:0,s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
 const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
 function motion(g,dt,inp,sideFloor=0){
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
-  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,maxSpeed);
+  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,g.impact>0?g.hit==='log'?9:6:maxSpeed);
   const v=(prevSpeed+speed)/2;
   const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
-  const curve=track(g.s).curve,ds=v*dt/(1+curve*lane/rad);
+  const curve=track(g.s,0,g.course).curve,ds=v*dt/(1+curve*lane/rad);
   return {s:g.s+ds,lane,speed,jumpTime,height};
 }
 function apply(g,m,dt){
-  const old=g.s,ds=Math.max(0,m.s-old),finish=g.laps*total;
-  const curve=track(old).curve;
+  const old=g.s,oldLane=g.lane,ds=Math.max(0,m.s-old),finish=g.laps*total;
+  const curve=track(old,0,g.course).curve;
   g.lane=m.lane;g.speed=m.speed;g.height=m.height;g.jumpTime=m.jumpTime;
+  g.impact=Math.max(0,g.impact-dt);
+  if(ds>0)for(const h of upcoming(g,0,ds)){
+   if(g.strikes.has(h.key))continue;
+   const hitAt=clamp((old+m.s)*.5,h.at,h.end);
+   const ratio=(hitAt-old)/ds,lane=oldLane+(m.lane-oldLane)*ratio;
+   if(!blocks(h,hitAt,lane,.23)||m.height>=h.clear)continue;
+   g.strikes.add(h.key);g.hit=h.kind;g.hitSerial++;g.impact=h.kind==='log'?.75:1.15;
+   g.speed=Math.min(g.speed,h.kind==='log'?6:4);
+  }
   g.s=Math.min(finish,old+ds);
   g.time+=ds>0?dt*Math.min(1,(finish-old)/ds):dt;
   g.stride+=ds*(1+curve*m.lane/rad)*.61;
@@ -38,14 +98,16 @@ function apply(g,m,dt){
 }
 function step(g,dt,inp={}){
   if(g.done)return g;dt=clamp(Number(dt)||0,0,.1);
-  return apply(g,motion(g,dt,inp),dt);
+  const count=course(g.course).hazards.length?Math.max(1,Math.ceil(dt*60)):1;
+  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,dt,n?{...inp,jump:false}:inp),dt/count);
+  return g;
 }
-function relative(a,b){
-  const d=b-a;return d-Math.round(d/total)*total;
+function relative(a,b,id){
+  const d=b-a;return course(id).open?d:d-Math.round(d/total)*total;
 }
-function createGrid(laps,animals){
+function createGrid(laps,animals,id){
   const slots=[0,-2.12,2.12,4.24,-4.24];
-  return animals.slice(0,5).map((animal,i)=>Object.assign(create(laps),{lane:slots[i],animal,id:i}));
+  return animals.slice(0,5).map((animal,i)=>Object.assign(create(laps,id),{lane:slots[i],animal,id:i}));
 }
 function stepPack(states,dt,inputs=[]){
   dt=clamp(Number(dt)||0,0,.1);
@@ -58,7 +120,7 @@ function stepPack(states,dt,inputs=[]){
      // speed, which the contact solver limits to that runner's speed.
      const stuck=g.speed<3.6&&Math.abs(Number(input.steer)||0)>.05&&states.some(other=>{
        if(other===g||other.done||other.left||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
-       const gap=relative(g.s,other.s);return gap>=bodyGap-1e-6&&gap<=bodyGap+.16;
+       const gap=relative(g.s,other.s,g.course);return gap>=bodyGap-1e-6&&gap<=bodyGap+.16;
      });
      return motion(g,part,input,stuck?1.65:0);
     });
@@ -66,7 +128,7 @@ function stepPack(states,dt,inputs=[]){
       let changed=false;
       for(let a=0;a<states.length;a++)for(let b=a+1;b<states.length;b++){
         const ma=next[a],mb=next[b],ga=states[a],gb=states[b];if(!ma||!mb)continue;
-        const oldGap=relative(ga.s,gb.s),delta=oldGap+(mb.s-gb.s)-(ma.s-ga.s);
+        const oldGap=relative(ga.s,gb.s,ga.course),delta=oldGap+(mb.s-gb.s)-(ma.s-ga.s);
         if(Math.abs(delta)>=bodyGap-1e-8||Math.abs(mb.lane-ma.lane)>=bodyWidth-1e-8)continue;
         changed=true;
         if(Math.abs(oldGap)>=bodyGap-1e-8){
@@ -88,7 +150,7 @@ function stepPack(states,dt,inputs=[]){
     let overlap=false;
     for(let a=0;a<next.length;a++)for(let b=a+1;b<next.length;b++){
       const x=next[a],y=next[b];
-      if(x&&y&&Math.abs(relative(x.s,y.s))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
+      if(x&&y&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
     }
     if(overlap)next.forEach((m,k)=>{if(m){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
     for(let k=0;k<states.length;k++)if(next[k])apply(states[k],next[k],part);
@@ -106,7 +168,7 @@ function botInput(g,states,i){
   if(g.done||g.time<delay)return {};
   let wanted=lane+.48*Math.sin(g.s*.028+i*1.6);
   const clearance=x=>states.reduce((m,p)=>{
-    if(p===g||p.done||p.left)return m;const d=relative(g.s,p.s);
+    if(p===g||p.done||p.left)return m;const d=relative(g.s,p.s,g.course);
     return d>-2.4&&d<14&&Math.abs(p.lane-x)<bodyWidth+.33?Math.min(m,d):m;
   },20);
   if(clearance(wanted)<13){
@@ -116,8 +178,19 @@ function botInput(g,states,i){
       if(score>best){best=score;wanted=test;}
     }
   }
+  let jump=false;
+  const hazard=upcoming(g,0,21).find(h=>h.at>=g.s-1);
+  if(hazard?.kind==='ditch'){
+   const lead=hazard.at-g.s;
+   jump=g.jumpTime<=0&&lead<=Math.max(1.05,g.speed*.29)&&lead>=-.2;
+  }else if(hazard&&(blocks(hazard,hazard.at+hazard.span*.5,wanted,.48)||
+                      blocks(hazard,hazard.at+hazard.span*.5,g.lane,.48))){
+   const [l,r]=edges(hazard,hazard.at+hazard.span*.5);
+   const options=[l-.82,r+.82].filter(x=>Math.abs(x)<=laneEdge);
+   if(options.length)wanted=options.sort((a,b)=>(Math.abs(a-g.lane)-(clearance(a)*.12))-(Math.abs(b-g.lane)-(clearance(b)*.12)))[0];
+  }
   const front=clearance(g.lane);
-  return {steer:clamp((wanted-g.lane)*.84,-.83,.83),gas:front>2.65?clamp((top-g.speed)*.72,0,1):0,brake:false};
+  return {steer:clamp((wanted-g.lane)*.84,-.83,.83),gas:front>2.65?clamp((top-g.speed)*.72,0,1):0,brake:false,jump};
 }
 function raceProgress(g){
   const length=g.laps*total,remaining=Math.max(0,length-g.s);
@@ -147,6 +220,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,course,lapCount,nextUnlock,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
