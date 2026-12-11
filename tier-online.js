@@ -152,14 +152,31 @@ function createTransport({gameId,seat,secret,rtc,clock,onOpen,onClose,onData}){
  return {begin,accept,send,close,next:()=>out[0]??null,shift:()=>out.shift()};
 }
 const STATE_FIELDS=['s','lane','speed','time','stars','stride','height','jumpTime'];
-const encodePack=states=>states.map(g=>[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true]);
+const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch'], CUE_LIMIT=[750,1150,1150];
+function encodePack(states,withCue=false){
+ return states.map(g=>{
+  const a=[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true];
+  if(withCue&&!g.done){
+   const kind=CUE_KINDS.indexOf(g.hit),ms=Math.round(g.impact*1000);
+   if(kind>=0&&Number.isInteger(ms)&&ms>0&&ms<=CUE_LIMIT[kind])a.push(kind*CUE_STEP+ms);
+  }
+  return a;
+ });
+}
 function decodePack(raw,r,current){
  if(!Array.isArray(raw)||raw.length!==2)return null;
  const limits=[[-12,r.total*5+.02],[-r.width-.1,r.width+.1],[0,r.maxSpeed+.02],[0,3600],[0,1000],[0,24000],[0,2],[0,r.jumpDuration+.001]];
  const out=[];
  for(const a of raw){
-  if(!Array.isArray(a)||a.length!==9||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
-  out.push({...Object.fromEntries(STATE_FIELDS.map((k,i)=>[k,a[i]])),done:a[8]});
+  if(!Array.isArray(a)||![9,10].includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
+  let impact=0,hit=null;
+  if(a.length===10){
+   if(a[8]||!Number.isSafeInteger(a[9])||a[9]<1)return null;
+   const kind=Math.floor(a[9]/CUE_STEP),ms=a[9]%CUE_STEP;
+   if(kind>=CUE_KINDS.length||ms<1||ms>CUE_LIMIT[kind])return null;
+   hit=CUE_KINDS[kind];impact=ms/1000;
+  }
+  out.push({...Object.fromEntries(STATE_FIELDS.map((k,i)=>[k,a[i]])),done:a[8],impact,hit});
  }
  if(out.some((p,i)=>p.time<current[i].time-.10||p.s>current[i].laps*r.total+.02))return null;
  return out;
@@ -225,7 +242,7 @@ function create(options={}){
    enabled:true,
    write:async()=>{
     if(room!==r||!useLive(clock()))return undefined;
-    const packet=['count','run'].includes(r.phase)?r.latest:null;
+    const packet=['count','run'].includes(r.phase)?r.latest:r.seat===2&&r.course!=='oval'?[CUE_TAG]:null;
     return r.cipher.seal(LIVE_TAG,r.seat,[r.round,++r.liveSeq,Math.round(clock()),r.animal,
      r.seat===2&&!!r.other&&clockReady?1:0,packet]);
    },
@@ -253,8 +270,8 @@ function create(options={}){
       }
       if(r.seat===1&&ready===1){clockReady=true;readyAck=true;}
      }
-     if(Array.isArray(packet)&&((r.seat===1&&packet[0]==='input')||(r.seat===2&&packet[0]==='state')))
-      data(JSON.stringify(packet),'live',round);
+     if(Array.isArray(packet)&&((r.seat===1&&['input',CUE_TAG].includes(packet[0]))||(r.seat===2&&packet[0]==='state')))
+      data(JSON.stringify(packet),'live',round,age+Math.min(150,Math.max(0,Number(transit)||0)));
     }
     if(!wasOpen||!hadOther||wasClock!==clockReady||wasAck!==readyAck)emit();
    }
@@ -329,7 +346,7 @@ function create(options={}){
   official=order?order.map(i=>official[i-1]):official.sort((a,b)=>a.time-b.time||a.seat-b.seat);
   room.phase='done';emit();onFinish(official);
  }
- function data(raw,source='direct',round=room.round){
+ function data(raw,source='direct',round=room.round,sampleAge=0){
   let a;try{a=JSON.parse(raw);}catch{return;}
   if(!Array.isArray(a)||typeof a[0]!=='string')return;
   const [kind,p,q]=a,t=clock(),z=room.transport;
@@ -343,6 +360,8 @@ function create(options={}){
   }
   if(source==='control'&&(!['start','start-ack','final','finish-ack','activate-live'].includes(kind)||
     round!==room.round+(kind==='start'?1:0)))return;
+  // An old build ignores this advertisement and keeps receiving the old tuple.
+  if(kind===CUE_TAG&&a.length===1&&room.seat===1&&source!=='control'){room.peerCue=true;return;}
   if(kind==='activate-live'&&source==='control'&&a.length===1){room.preferLive=true;return;}
   if(kind==='idle'&&a.length===1&&room.phase==='done'){touch();}else if(kind==='hello'&&onCourse(a,3,room.course)&&animals.has(p)&&q===room.laps){
    if(room.other&&room.other!==p)return;
@@ -354,7 +373,7 @@ function create(options={}){
    touch();const began=pings.get(p);pings.delete(p);
    const rtt=t-began;
    if(rtt>=0&&rtt<=550&&rtt<bestRTT){bestRTT=rtt;offset=q-(t+began)/2;}
-   if(bestRTT<Infinity&&pingN>=2){clockReady=true;z.send(['ready']);emit();}
+   if(bestRTT<Infinity&&pingN>=2){clockReady=true;if(room.course!=='oval')z.send([CUE_TAG]);z.send(['ready']);emit();}
   }else if(kind==='ready'&&a.length===1&&room.seat===1&&room.other&&room.phase==='lobby'){
    touch();clockReady=true;readyAck=true;emit();
   }else if(kind==='start'&&onCourse(a,3,room.course)&&room.seat===2&&['lobby','done'].includes(room.phase)&&room.other&&clockReady&&finite(p,0,7*86400000)&&q===room.laps){
@@ -378,7 +397,7 @@ function create(options={}){
    touch();guestSequence=Math.max(guestSequence,p);
    if(room.phase!=='done'){
     // Start from the actually shown position when switching sources.
-    previous=rendered??lis??racers;lis=pack.map((g,i)=>({...racers[i],...g}));snapshotAt=t;
+    previous=rendered??lis??racers;lis=pack.map((g,i)=>({...racers[i],...g,impact:Math.max(0,g.impact-sampleAge/1000)}));snapshotAt=t;
     room.paintWindow=source==='live'?285:105;
     if(lis.every(g=>g.done)&&source!=='live'){
      racers=lis;rendered=lis;updateOfficial(order);
@@ -407,7 +426,7 @@ function create(options={}){
   if(!lis)return;
   const mix=clamp((t-snapshotAt)/(room.paintWindow||105),0,1);
   rendered=lis.map((g,i)=>{
-   const a=previous[i],value={...g};
+   const a=previous[i],value={...g,impact:Math.max(0,g.impact-(t-snapshotAt)/1000)};
    for(const k of ['s','lane','speed','stride','height','jumpTime'])value[k]=a[k]+(g[k]-a[k])*mix;
    return value;
   });
@@ -442,7 +461,7 @@ function create(options={}){
     if(racers.every(g=>g.done))updateOfficial();
    }
    if(t-lastPaintPacket>=95&&(room.phase!=='done'||!finishAck)){
-    const state=['state',++guestSequence,encodePack(racers),official?.map(g=>g.seat)??null];
+    const state=['state',++guestSequence,encodePack(racers,room.peerCue&&room.phase==='run'),official?.map(g=>g.seat)??null];
     if(room.phase==='done'&&!directFresh(t)&&!room.finishSent)room.finishSent=enqueue(['final',...state.slice(1)]);
     if(movement(state))lastPaintPacket=t;
    }
@@ -524,7 +543,7 @@ function create(options={}){
    stun:p.stun===true,round:0,joinedAt:Infinity,directOpen:false,directFailed:false,preferLive:false,lastDirect:-Infinity,
    probes:false,probeAt:-Infinity,probeId:0,lastProbe:0,lastEcho:0,lastDirectAck:-Infinity,
    cipher:createCipher(p.secret,s.gameId),controls:[],latest:null,liveSeq:0,liveReceived:0,liveAttempt:-Infinity,
-   lastLive:-Infinity,liveUnavailable:false,liveOffset:-Infinity,clockSamples:0,paintWindow:105,live:null,wasHidden:false,lastTick:clock(),recoverUntil:0};
+   lastLive:-Infinity,liveUnavailable:false,liveOffset:-Infinity,clockSamples:0,peerCue:false,paintWindow:105,live:null,wasHidden:false,lastTick:clock(),recoverUntil:0};
   room.live=roomLiveClient(room);room.transport=transport(room);
   pumpDeadline=Infinity;pollAt=0;retry=0;emit();automate();return view();
  }

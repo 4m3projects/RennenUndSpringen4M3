@@ -2,7 +2,8 @@ const decodeQR=require('jsqr');
 const {chromium}=require('playwright'),a=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
 const dist=process.env.TIER_DIST||__dirname,resolved=path.resolve(dist);
 const response=(res,code,obj)=>{res.statusCode=code;res.setHeader('content-type','application/json');res.end(JSON.stringify(obj));};
-const course=process.env.TIER_COURSE||'oval',courseTitle={oval:'Waldoval',ridge:'Höhenpfad',logs:'Baumstammpfad'}[course];
+const course=process.env.TIER_COURSE||'oval',courseTitle={oval:'Waldoval',ridge:'Höhenpfad',logs:'Baumstammpfad',ditch:'Grabenrunde'}[course];
+const cue=process.env.TIER_CHECK_CUE==='1',legacy=process.env.TIER_LEGACY_GUEST||'';
 const fallback=process.env.TIER_LIVE_FALLBACK==='1';
 const state={create:0,join:0,close:0,send:0,control:0,live:0,rooms:new Map()};
 const {spawn}=require('node:child_process');let actualTestRoom=null;
@@ -80,12 +81,24 @@ const server=http.createServer(async(req,res)=>{
  try{
   const c1=await b.newContext({viewport:{width:950,height:660}}),c2=await b.newContext({viewport:{width:390,height:744},hasTouch:true,isMobile:true});
   // Start close to the finish, but still execute actual authoritative physics over WebRTC.
-  await c1.addInitScript(()=>{let rules;Object.defineProperty(window,'TierRace',{get:()=>rules,set(r){rules=r;const create=r.createGrid;r.createGrid=(...args)=>{
+  await c1.addInitScript(check=>{let rules;const advanced=new WeakSet();Object.defineProperty(window,'TierRace',{get:()=>rules,set(r){rules=r;const create=r.createGrid,stepPack=r.stepPack;r.createGrid=(...args)=>{
    const g=create(...args),finish=g[0].laps*r.total;
-   g[0].s=finish-19;g[1].s=finish-34;g.forEach(x=>{x.speed=8;});
+   if(check){
+    const first=r.course(g[0].course).hazards.find(h=>h.kind===(g[0].course==='logs'?'log':'ditch'));
+    g[0].s=first.at-1;g[1].s=first.at-4;
+    g[0].lane=g[1].lane=-2;
+   }else{g[0].s=finish-19;g[1].s=finish-34;}
+   g.forEach(x=>{x.speed=8;});
    return g;
-  };}});});
+  };r.stepPack=(g,dt,inp)=>{
+   if(check&&!advanced.has(g)&&g[1].time>3){
+    advanced.add(g);const finish=g[0].laps*r.total;
+    g[0].s=finish-2;g[1].s=finish-9;g.forEach(x=>{x.speed=8;});
+   }
+   return stepPack(g,dt,inp);
+  };}});},cue);
   const h=await c1.newPage(),g=await c2.newPage(),errors=[];
+  if(legacy)await g.route('**/tier-online.js?*',route=>route.fulfill({path:legacy,contentType:'text/javascript'}));
   if(fallback){
    const disable=()=>{window.RTCPeerConnection=class {constructor(){throw Error('direct unavailable for test');}};};
    await h.addInitScript(disable);await g.addInitScript(disable);
@@ -141,6 +154,15 @@ const server=http.createServer(async(req,res)=>{
   try{await h.waitForFunction(()=>!document.getElementById('onlineStart').disabled,{},{timeout:58000});}catch(e){console.error('Host:',await h.locator('#onlineStatus').textContent(),'Guest:',await g.locator('#onlineStatus').textContent());throw e;}
   console.log((fallback?'mock HTTP Live':process.env.TIER_NATIVE_RTC?'real WebRTC':'simulated peer transport')+' connected, verified encrypted relay traffic, consent, link and QR rendering');
   const results=async()=>{
+   if(cue){
+    const expected=course==='logs'?/Gestrauchelt/:/Platsch/;
+    const match=async p=>{
+     const hint=p.locator('#obstacleHint[data-hit="true"]').filter({hasText:expected});
+     await hint.waitFor({timeout:20000});await hint.waitFor({state:'hidden',timeout:4500});
+    };
+    await Promise.all(legacy?[match(h)]:[match(h),match(g)]);
+    if(legacy)a.equal(await g.locator('#obstacleHint[data-hit="true"]').count(),0);
+   }
    await Promise.all([h.locator('#result').waitFor({timeout:26000}),g.locator('#result').waitFor({timeout:26000})]);
    await h.waitForFunction(()=>!document.getElementById('again').disabled,{},{timeout:10000});
    a.match(await h.locator('#standings').innerText(),/Wildschwein/);a.match(await g.locator('#standings').innerText(),/Fuchs/);

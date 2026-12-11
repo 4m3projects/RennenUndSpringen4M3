@@ -152,3 +152,24 @@ test('STUN is opt-in only, and the largest routine live sample fits encrypted',a
  assert.equal(await a.open('TRL1:',2,wire),null);
  assert.equal(await a.open('TRC1:',1,wire),null);
 });
+
+test('collision cue is optional, bounded and fits encrypted Live frames',async()=>{
+ const {decodePack}=require('./tier-online.js');
+ const g=Race.createGrid(5,['cat','hare'],'ditch');
+ const d=Race.course('ditch').hazards.find(h=>h.kind==='ditch');
+ g[1].s=d.at-.04;g[1].speed=8;g[1].lane=1;
+ Race.step(g[1],1/60,{gas:1});
+ assert.equal(g[1].hit,'ditch');assert.equal(g[1].speed,4);
+ const old=encodePack(g),modern=encodePack(g,true);
+ assert.equal(old[1].length,9);assert.equal(modern[0].length,9);assert.equal(modern[1].length,10);
+ assert.deepEqual(decodePack(old,Race,g).map(x=>[x.speed,x.impact,x.hit]),[[0,0,null],[4,0,null]]);
+ assert.deepEqual(decodePack(modern,Race,g).map(x=>[x.speed,x.impact,x.hit]),[[0,0,null],[4,1.15,'ditch']]);
+ for(const malformed of [0,751,2048,8193,'750',750.5]){
+  const copy=structuredClone(modern);copy[1][9]=malformed;assert.equal(decodePack(copy,Race,g),null);
+ }
+ const maxPacked=g.map(x=>({...x,s:1555.555,lane:-5.123,speed:19.999,time:3599.999,stars:999,stride:23999.999,height:1.999,jumpTime:.699,impact:1.15,hit:'ditch'}));
+ const cipher=createCipher('A'.repeat(43),'1000009999'),sample=[100000,10000000,604799999,'wildcat',1,['state',10000000,encodePack(maxPacked,true),null]];
+ const payload=await cipher.seal('TRL1:',1,sample);
+ assert.ok(payload&&Buffer.byteLength(payload)<=512);
+ assert.deepEqual(await cipher.open('TRL1:',1,payload),sample);
+});
