@@ -152,7 +152,7 @@ function createTransport({gameId,seat,secret,rtc,clock,onOpen,onClose,onData}){
  return {begin,accept,send,close,next:()=>out[0]??null,shift:()=>out.shift()};
 }
 const STATE_FIELDS=['s','lane','speed','time','stars','stride','height','jumpTime'];
-const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch','nut'], CUE_LIMIT=[750,1150,1150,820];
+const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch','nut'], CUE_LIMIT=[750,1150,1150,1800];
 // The new course has no legacy rooms. Pack its visual timers in one optional
 // integer (10 ms units), without changing existing tracks or the relay API.
 const RIDE_RADIX=64,RIDE_OFF=480,RIDE_MAX=542,NUT_MAX=52;

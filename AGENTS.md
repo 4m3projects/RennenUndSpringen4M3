@@ -120,7 +120,9 @@ Standfläche. Tastatur und Touchsteuerung in beiden Handy-Formaten prüfen.
 
 Im Eichhörnchenwald nimmt jedes Tier beim nahen Vorbeilaufen ein
 Eichhörnchen mit. Es wirft höchstens zwei Nüsse automatisch auf nahe
-vorauslaufende Konkurrenten und springt nach kurzer Zeit wieder ab. Nüsse
-bremsen nur vorübergehend, vorbeirennen oder ausweichen bleibt möglich.
+vorauslaufende Konkurrenten und springt nach kurzer Zeit wieder ab. Ein Treffer
+stoppt nur das getroffene Tier kurz: Es dreht sich um, meldet sich mit
+„Aua!“ und „Lass das!“ und kann danach wieder beschleunigen. Mitfahrende
+Eichhörnchen springen dabei ab. Ausweichen bleibt möglich.
 Der Bestzeit-Geist wird nie getroffen. Im Online-Modus bestimmt der Gastgeber
 den Rennzustand, die Darstellung bleibt im bestehenden Datenlimit von 512 Byte.

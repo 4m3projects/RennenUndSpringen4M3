@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
    if(process.env.TIER_SQUIRREL_SHOT)await p.screenshot({path:process.env.TIER_SQUIRREL_SHOT+'/'+language+'-ride.png'});
    for(let i=0;i<38&&!await p.evaluate(()=>squirrelRun.depart>0);i++)await p.clock.runFor(140);
    a.ok(await p.evaluate(()=>squirrelRun.depart>0));a.equal(await p.evaluate(()=>squirrelRun.ride),0);
+   await p.clock.runFor(90);
    a.match(await p.locator('#obstacleHint').innerText(),/hüpft ab|hops off/);
    if(process.env.TIER_SQUIRREL_SHOT)await p.screenshot({path:process.env.TIER_SQUIRREL_SHOT+'/'+language+'-hop.png'});
    a.deepEqual(errors,[]);

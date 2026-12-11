@@ -85,7 +85,7 @@ const server=http.createServer(async(req,res)=>{
   await c1.addInitScript(({check,crossing,squirrelRace})=>{let rules;const advanced=new WeakSet();Object.defineProperty(window,'TierRace',{get:()=>rules,set(r){rules=r;const create=r.createGrid,stepPack=r.stepPack;r.createGrid=(...args)=>{
    const g=create(...args),finish=g[0].laps*r.total;
    if(crossing){const h=r.featureAt(g[0].course);g[0].s=h.at-3;g[1].s=h.at-9;}
-   else if(squirrelRace){g[0].s=37;g[1].s=32.4;g[0].lane=g[1].lane=0;}
+   else if(squirrelRace){Object.assign(g[0],{s:37,lane:0,squirrelRide:4.8,nuts:2,nutCooldown:4});g[1].s=32.4;g[1].lane=0;}
    else if(check){
     const first=r.course(g[0].course).hazards.find(h=>h.kind===(g[0].course==='logs'?'log':'ditch'));
     g[0].s=first.at-1;g[1].s=first.at-4;
@@ -98,7 +98,9 @@ const server=http.createServer(async(req,res)=>{
     advanced.add(g);const finish=g[0].laps*r.total;
     g[0].s=finish-2;g[1].s=finish-9;g.forEach(x=>{x.speed=8;});
    }
-   return stepPack(g,dt,crossing?g.map((p,i)=>r.botInput(p,g,i+1)):squirrelRace?[{gas:1},{gas:1}]:inp);
+   const result=stepPack(g,dt,crossing?g.map((p,i)=>r.botInput(p,g,i+1)):squirrelRace?[{gas:1},{gas:1}]:inp);
+   if(squirrelRace&&g[0].hit==='nut'&&g[0].squirrelOff>0)window.tierNutDismount=true;
+   return result;
   };}});},{check:cue,crossing:useCrossing,squirrelRace});
   const h=await c1.newPage(),g=await c2.newPage(),errors=[];
   if(legacy)await g.route('**/tier-online.js?*',route=>route.fulfill({path:legacy,contentType:'text/javascript'}));
@@ -159,8 +161,11 @@ const server=http.createServer(async(req,res)=>{
   console.log((fallback?'mock HTTP Live':process.env.TIER_NATIVE_RTC?'real WebRTC':'simulated peer transport')+' connected, verified encrypted relay traffic, consent, link and QR rendering');
   const results=async()=>{
    if(squirrelRace){
-    await Promise.all([h.locator('#obstacleHint[data-hit="true"]').filter({hasText:/Nuss bremst/}).waitFor({timeout:17000}),
+    await Promise.all([h.locator('#obstacleHint[data-hit="true"]').filter({hasText:/Aua!/}).waitFor({timeout:17000}),
       g.locator('#obstacleHint').filter({hasText:/Nuss unterwegs/}).waitFor({timeout:17000})]);
+    a.match(await h.locator('#speed').innerText(),/Tempo 0 %/);
+    a.ok(await h.evaluate(()=>window.tierNutDismount===true));
+    await h.locator('#obstacleHint[data-hit="true"]').filter({hasText:/Lass das!/}).waitFor({timeout:3500});
    }
    if(cue){
     const expected=course==='logs'?/Gestrauchelt/:/Platsch/;

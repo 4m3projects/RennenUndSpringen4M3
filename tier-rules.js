@@ -41,7 +41,7 @@ function nextUnlock(unlocked,id){
 // The pickup remains available to each racer independently. No animal species gets
 // a wider pickup radius, stronger shot, or a longer ride.
 const squirrelSpots=Object.freeze([[33,0],[95,-2.1],[148,2.2],[207,0],[276,-2.4],[346,2.25]].map(([s,lane])=>Object.freeze({s,lane})));
-const squirrelRide=4.8,squirrelOff=.62,nutAir=.52,nutImpact=.82;
+const squirrelRide=4.8,squirrelOff=.62,nutAir=.52,nutImpact=1.8;
 function squirrelSpotsNear(g){return g.course==='squirrels'?squirrelSpots:[];}
 function squirrelHint(g){
  if(g.course!=='squirrels')return '';
@@ -61,7 +61,8 @@ function squirrelStep(states,g,oldS,oldLane,dt){
   const rival=states[g.nutTarget];
   if(rival&&!rival.done&&!rival.left&&!rival.ghost&&!rival.impact&&rival.s>=g.s+1&&rival.s-g.s<=18&&
      Math.abs(rival.lane-g.nutLane)<=1.18&&rival.height<=.65){
-   rival.hit='nut';rival.hitSerial++;rival.impact=nutImpact;rival.speed=Math.min(rival.speed,11.8);
+   rival.hit='nut';rival.hitSerial++;rival.impact=nutImpact;rival.speed=0;rival.height=0;rival.jumpTime=0;
+   if(rival.squirrelRide>0){rival.squirrelRide=0;rival.squirrelOff=squirrelOff;rival.nuts=0;}
   }
   g.nutTarget=-1;
  }
@@ -238,10 +239,11 @@ function scripted(g,h,dt,inp){
 function motion(g,dt,inp,sideFloor=0){
   const h=featureAt(g.course),special=h&&scripted(g,h,dt,inp);
   if(special)return special;
+  if(g.hit==='nut'&&g.impact>0)return {s:g.s,lane:g.lane,speed:0,height:0,jumpTime:0};
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
-  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,g.impact>0?g.hit==='nut'?11.8:g.hit==='log'?9:6:maxSpeed);
+  const speed=clamp(prevSpeed+(inp.brake?-16:7*clamp(Number(inp.gas)||0,0,1))*dt,0,g.impact>0?g.hit==='log'?9:6:maxSpeed);
   const v=(prevSpeed+speed)/2;
   const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
   const curve=track(g.s,0,g.course).curve,ds=v*dt/(1+curve*lane/rad);
@@ -385,7 +387,11 @@ function botInput(g,states,i){
    const options=[l-.82,r+.82].filter(x=>Math.abs(x)<=laneEdge);
    if(options.length)wanted=options.sort((a,b)=>(Math.abs(a-g.lane)-(clearance(a)*.12))-(Math.abs(b-g.lane)-(clearance(b)*.12)))[0];
   }
-  const front=clearance(g.lane);
+  // A racer behind may make a lane change unsafe, but should not prevent
+  // a bot that has just recovered from a nut from accelerating again.
+  const front=g.course==='squirrels'?states.reduce((m,p)=>{
+   const gap=p.s-g.s;return p!==g&&!p.done&&!p.left&&gap>0&&Math.abs(p.lane-g.lane)<bodyWidth+.33?Math.min(m,gap):m;
+  },20):clearance(g.lane);
   return {steer:clamp((wanted-g.lane)*.84,-.83,.83),gas:front>2.65?clamp((top-g.speed)*.72,0,1):0,brake:false,jump};
 }
 function raceProgress(g){

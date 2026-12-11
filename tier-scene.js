@@ -212,7 +212,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
  const blend=inLeap?Math.min(1,progress*8,(1-progress)*8):0;
  const pitch=(pose?.[0]??0)*blend+run[0]*(1-blend);
  const drop=(pose?.[1]??0)*blend+run[1]*(1-blend);
- const aa=player.a-steer*.17,ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
+ const aa=player.a-steer*.17+(footing?.turn??0),ss=Math.sin(aa),cc=Math.cos(aa),pc=Math.cos(pitch),ps=Math.sin(pitch);
  const px=player.x,pz=player.z,xx=sx*cc,xz=sx*ss,zx=-sz*ss,zz=sz*cc;
  const worldPoint=(x,y,z)=>proj(px+x*xx+z*zx,y*sy+lift,pz+x*xz+z*zz);
  const point=(x,y,z)=>worldPoint(x,.60+(y-.60)*pc+z*ps+drop,z*pc-(y-.60)*ps);
@@ -384,6 +384,25 @@ function nutArt(o){
  if(o.tail)line(o.tail,p,'#ffe09b99',Math.max(1,k*.41));
  oval(p.x,p.y,k,k*.73,'#60391d');oval(p.x-k*.13,p.y-k*.13,k*.71,k*.52,'#dca95e');
 }
+function nutReaction(g,support){
+ if(g.hit!=='nut'||!(g.impact>0)||g.ghost)return;
+ const elapsed=R.clamp(R.nutImpact-g.impact,0,R.nutImpact);
+ support.turn=2.58*smoothTurn(elapsed/.24)*smoothTurn(g.impact/.28);
+}
+function smoothTurn(x){const t=R.clamp(x,0,1);return t*t*(3-2*t);}
+function nutBubble(g,support,id){
+ if(g.hit!=='nut'||!(g.impact>0)||g.ghost)return;
+ const p=vertex(g.s,g.lane,support.lift+(animals[id]?.size?.[1]??1)*1.62);if(!p)return;
+ const en=document.documentElement.lang==='en',early=g.impact>R.nutImpact-.65;
+ const caption=early?(en?'Ouch!':'Aua!'):(en?'Cut it out!':'Lass das!');
+ const font=R.clamp(p.k*.28,9,18);
+ c.save();c.font='800 '+font+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+ const w=c.measureText(caption).width+14,h=font+9,x=R.clamp(p.x+8,w/2+2,W-w/2-2),y=Math.max(h/2+4,p.y-4);
+ c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,7);c.fillStyle='#ffedcd';c.fill();
+ poly([{x:x-5,y:y+h/2-2},{x:x+2,y:y+h/2+5},{x:x+2,y:y+h/2-2}],'#ffedcd');
+ c.fillStyle='#3f2820';c.fillText(caption,x,y);c.restore();
+}
+
 function slab(a,b,l1,r1,l2,r2,color,y=.018){
  poly([vertex(a,l1,y),vertex(a,r1,y),vertex(b,r2,y),vertex(b,l2,y)],color);
 }
@@ -638,17 +657,20 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   } else if(o.kind==='log')logArt(o.h);
   else if(o.kind==='eagle')eagleArt(o,frame);
   else if(o.kind==='star')star(p,frame,o.i);
+  else if(o.kind==='squirrel')squirrelMarker(o,frame);
+  else if(o.kind==='nut')nutArt(o);
   else if(o.kind==='rival'){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
    const support=landingRender(special,r,worldClock);
+   nutReaction(r,support);
    animal(o.pos,r.stride,r.speed>.1,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
-   if(courseId==='squirrels')squirrelRider(r,r.animal,support,frame);
+   if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame);nutBubble(r,support,r.animal);}
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
-   if(courseId==='squirrels')squirrelRider(g,id,support,frame);
+  else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1,steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
+   if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
   }
   else if(o.kind==='gate'){
    let a=road(o.at,-R.width-.18),b=road(o.at,R.width+.18);

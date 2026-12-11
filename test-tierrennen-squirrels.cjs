@@ -25,15 +25,22 @@ function pack(){
  Object.assign(players[2],{s:25,lane:0,speed:16});
  return players;
 }
-test('squirrel throws at the closest racer ahead and only briefly slows the target',()=>{
+test('a nut stops only the contacted racer, dislodges its rider, and requires accelerating again',()=>{
  const group=pack(),[shooter,target,behind]=group;
  tick(group,33,[{gas:1},{gas:1},{gas:1}]);
  a.equal(shooter.nutTarget,1);a.ok(shooter.nutTime>0);a.equal(shooter.nuts,1);
+ Object.assign(target,{squirrelRide:3,nuts:1,nutCooldown:4});
  tick(group,30,[{gas:1},{gas:1},{gas:1}]);
- a.equal(target.hit,'nut');a.ok(target.impact>0);a.ok(target.speed<=11.8);
+ a.equal(target.hit,'nut');a.ok(target.impact>1.5);a.equal(target.speed,0);
+ a.equal(target.squirrelRide,0);a.ok(target.squirrelOff>0);a.equal(target.nuts,0);
  a.notEqual(shooter.hit,'nut');a.notEqual(behind.hit,'nut');
  a.ok(target.s>38);a.ok(!target.done);
- tick(group,220,[{gas:1,steer:.1},{gas:1,steer:.1},{gas:1,steer:.1}]);a.equal(target.impact,0);
+ const stopped=target.s;
+ tick(group,35,[{gas:1,steer:1},{gas:1,steer:.8,jump:true},{gas:1,steer:1}]);
+ a.equal(target.s,stopped);a.equal(target.speed,0);
+ tick(group,100,[{gas:1,steer:1},{},{gas:1,steer:1}]);a.equal(target.impact,0);a.equal(target.speed,0);
+ a.equal(target.s,stopped);
+ tick(group,12,[{},{gas:1},{}]);a.ok(target.s>stopped);
 });
 test('a rival can dodge and a ghost is never targeted',()=>{
  let group=pack(),[shooter,target]=group;
@@ -57,12 +64,12 @@ test('two nuts at most and an early animated hop off after the last throw',()=>{
 test('squirrel riding, dismount and nut impact remain bounded in encrypted Live packets',async()=>{
  const group=pack().slice(0,2);
  Object.assign(group[0],{squirrelRide:3.18,nutTime:.47,nutTarget:1});
- Object.assign(group[1],{squirrelOff:.39,hit:'nut',impact:.619});
+ Object.assign(group[1],{squirrelOff:.39,hit:'nut',impact:1.75});
  const raw=O.encodePack(group,true);
  const remote=O.decodePack(raw,R,group);
  a.equal(remote[0].squirrelRide,3.18);a.equal(remote[0].nutTime,.47);a.equal(remote[0].nutTarget,1);
  a.equal(remote[1].squirrelOff,.39);a.equal(remote[1].hit,'nut');
- a.equal(remote[1].impact,.619);
+ a.equal(remote[1].impact,1.75);
  a.equal(O.decodePack(raw,R,R.createGrid(1,['fox','hare'],'eagle')),null);
  for(const malformed of [0,-5,64*543,64*482+53,'250',250.5]){
   const over=structuredClone(raw);over[0][10]=malformed;
