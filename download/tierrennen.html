@@ -24,7 +24,7 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 #animalPreview{float:right;width:84px;height:53px;margin:0 0 4px 8px;border:1px solid #6f896d;border-radius:10px}
 #setup .launch{clear:both;gap:6px}#setup .species{flex:1.15;min-width:0}#setup .species select{width:100%;padding-inline:6px}
 @media(max-height:360px) and (orientation:landscape){#animalPreview{width:76px;height:45px}.cardbox h1{font-size:30px}}
-#unlockNote{color:var(--muted);font-size:.82rem}#obstacleHint{position:absolute;top:7px;left:50%;transform:translateX(-50%);max-width:55%;padding:3px 7px;border-radius:8px;background:#172a20ee;color:#fff4ce;text-align:center;pointer-events:none;font-size:.8rem}#obstacleHint[data-hit="true"]{background:#713e25}
+#unlockNote{color:var(--muted);font-size:.82rem}#obstacleHint{position:absolute;top:7px;left:50%;transform:translateX(-50%);max-width:55%;padding:3px 7px;border-radius:8px;background:#172a20ee;color:#fff4ce;text-align:center;pointer-events:none;font-size:.8rem}#obstacleHint[data-hit="true"]{background:#713e25}@media(max-width:480px){#obstacleHint{top:43px;left:8px;transform:none;max-width:calc(100% - 118px)}}
 .variantRow{clear:both;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:end;gap:8px;margin:6px 0 7px}.variantRow label{min-width:0;display:grid;gap:3px}.variantRow select{width:100%;padding-inline:6px}.variantRow small{font-size:.77rem;line-height:1.25;color:var(--muted);padding-bottom:3px}.variantRow small{grid-column:1/-1}.variantRow small+small{margin-top:-4px}#standings{padding-left:22px;margin:4px 0 12px;font-size:.86rem}#standings li+li{margin-top:3px}
 @media(max-height:460px) and (orientation:landscape){#setup .cardbox{padding-block:8px}#setup .eyebrow{display:none}#setup h1{margin-top:0;font-size:25px}#setup .variantRow{margin-block:4px}#setup .cardbox p{margin-block:4px}#setup [data-t=intro],#setup h1,#setup #animalPreview{display:none}#setup .variantRow{gap:4px 8px}#setup .variantRow small{padding:0}#animalPreview{margin-bottom:0}}
 #standings li{padding-left:3px;min-height:44px}#standings li::marker{font-weight:750;color:#efcf85}.racerLabels{display:inline-grid;vertical-align:middle;line-height:1.2;gap:3px;margin:6px 4px 6px 0}.racerStatus{color:var(--muted);font-size:.77rem}.raceWatch{float:right;padding-inline:7px}.raceWatch[hidden]{display:none}
@@ -90,15 +90,22 @@ function ovalTrack(s,lane=0){
 const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
 const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
 const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
+const crossing=(kind,at,span)=>({kind,at,span,left:-width,right:width,clear:Infinity});
 const courses=[
  {id:'oval',hazards:[]},
  {id:'logs',hazards:[log(44,-5.1,.55),log(132,-.65,5.1),log(218,-5.1,1.35),log(319,-1.15,5.1)]},
  {id:'pond',hazards:[log(40,0,5.1),pond(130,-7.2,.8),log(218,-5.1,.4),pond(322,-.7,7.2)]},
  {id:'ditch',hazards:[log(40,-5.1,.4),ditch(124),pond(213,-6.8,.5),ditch(317)]},
- {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]}
+ {id:'ridge',open:true,hazards:[log(44,-.45,5.1),pond(104,-7.4,.85),ditch(172),log(224,-5.1,.6),ditch(282),pond(335,-.75,7.3)]},
+ {id:'ferry',open:true,feature:'ferry',hazards:[log(52,-5.1,.5),pond(125,-7.4,.7),crossing('ferry',207,15),log(297,-.75,5.1)]},
+ {id:'rafts',open:true,feature:'rafts',hazards:[pond(55,-7.2,.2),log(150,-.7,5.1),crossing('rafts',207,23),ditch(307)]},
+ {id:'eagle',open:true,feature:'eagle',hazards:[log(54,-5.1,.3),ditch(135),crossing('eagle',207,32),pond(322,-.7,7.2)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
+const animals=Object.freeze(['fox','hare','dog','cat','wildcat','deer','boar']);
+const animalUnlock=Object.freeze(Object.fromEntries(animals.map((a,i)=>[a,i+1])));
+const animalChoices=(unlocked,mode)=>animals.filter(a=>mode==='online'||animalUnlock[a]<=Math.max(1,Number(unlocked)||1));
 function nextUnlock(unlocked,id){
  const n=clamp(Math.trunc(Number(unlocked)||1),1,courses.length),l=course(id).level;
  return l===n?Math.min(courses.length,n+1):n;
@@ -110,7 +117,7 @@ for(let step=1;step<=Math.ceil(total)+115;step++){
  const a=pathAngle(step-.5),p=path[step-1];path.push({x:p.x-Math.sin(a),z:p.z+Math.cos(a)});
 }
 function track(s,lane=0,id='oval'){
- if(id!=='ridge')return ovalTrack(s,lane);
+ if(!course(id).open)return ovalTrack(s,lane);
  const u=clamp(s,0,path.length-2),i=Math.floor(u),p=path[i],q=path[i+1];
  const a=pathAngle(s),curvature=(pathAngle(s+.1)-pathAngle(s-.1))*5;
  return {x:p.x+(q.x-p.x)*(u-i)+Math.cos(a)*lane+(s<0?-s*Math.sin(a):0),
@@ -139,7 +146,77 @@ const blocks=(h,s,lane,margin=0)=>{
 const stars=[{at:16,lane:-2.3},{at:30,lane:-2.3},{at:52,lane:2.5},{at:78,lane:1.6},{at:113,lane:0},{at:148,lane:1.5},{at:193,lane:-2.5},{at:231,lane:0},{at:275,lane:2.4},{at:335,lane:-1.6}];
 function create(laps=1,id='oval'){const c=course(id);return{course:c.id,laps:lapCount(laps,c.id),strikes:new Set(),impact:0,hit:null,hitSerial:0,s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
 const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
+const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
+const ferryCycle=7;
+function ferryPose(h,time){
+ const t=((time%ferryCycle)+ferryCycle)%ferryCycle;
+ const position=t<1.6?0:t<3.75?ease((t-1.6)/2.15):t<4.65?1:1-ease((t-4.65)/2.35);
+ return {s:lerp(h.at+1.55,h.end-1.55,position),lane:0,docked:t<=1.46,arrived:t>=3.75&&t<4.65};
+}
+const raftOffsets=[3.45,11.4,19.35];
+function raftPose(h,time,i){
+ const f=time*(1.15+i*.16)+[0,2.52,4.35][i];
+ return {s:h.at+raftOffsets[i],lane:2.55*Math.sin(f)};
+}
+const features=Object.freeze(Object.fromEntries(courses.filter(c=>c.feature).map(c=>{
+ const h=c.hazards.find(h=>h.kind===c.feature);
+ return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:0)})];
+})));
+const featureAt=id=>Object.hasOwn(features,id)?features[id]:null;
+function featureRise(h,s){
+ if(h?.kind!=='eagle'||s<=h.at||s>=h.end)return 0;
+ if(s<=h.gate)return (s-h.at)/9*2.35;
+ const t=(s-h.gate)/(h.end-h.gate);
+ return 2.35*(1-t)+Math.sin(Math.PI*t)*4.7;
+}
+function featureHint(g){
+ const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
+ if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
+ if(h.kind==='ferry'){
+  if(g.s<h.at-1)return 'ferryWait';
+  if(g.s>h.at+.1)return 'ferryRide';
+  return ferryPose(h,g.time).docked?'ferryJump':'ferryWait';
+ }
+ if(g.jumpTime>.18&&g.s>h.at+.1)return 'raftAir';
+ let from=g.feature?.raft??-1;
+ if(!g.feature&&g.s>h.at+.1)from=g.s>h.at+16.9?2:g.s>h.at+8?1:0;
+ if(from===2)return 'raftShore';
+ const to=raftPose(h,g.time,from+1);
+ return Math.abs(g.lane-to.lane)<=3.55?'raftJump':'raftWait';
+}
+function scripted(g,h,dt,inp){
+ const f=g.feature,t=g.time+dt;
+ const state=(s,lane,speed,height,jumpTime,feature)=>({s,lane,speed,height,jumpTime,feature,scripted:true});
+ const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,.03,.69,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,...extra});
+ const target=(s,lane,speed)=>state(s,lane,speed,0,0,null);
+ if(f?.phase==='jump'||f?.phase==='eagle'){
+  const elapsed=Math.min(f.duration,f.elapsed+dt),p=elapsed/f.duration;
+  const to=f.phase==='eagle'||f.raft===3?{s:h.end+.55,lane:f.fromLane}:h.kind==='ferry'?
+   {s:f.raft===1?h.end+.55:ferryPose(h,t).s,lane:clamp(f.fromLane,-2.8,2.8)}:raftPose(h,t,f.raft);
+  if(p>=1){
+   if(f.phase==='eagle'||f.raft===3||(h.kind==='ferry'&&f.raft===1))return target(to.s,to.lane,9);
+   return state(h.kind==='ferry'?Math.max(g.s,to.s):to.s,to.lane,0,0,0,{phase:'ride',raft:f.raft});
+  }
+  return state(h.kind==='ferry'?Math.max(g.s,lerp(f.fromS,to.s,ease(p))):lerp(f.fromS,to.s,ease(p)),lerp(f.fromLane,to.lane,ease(p)),0,
+   f.phase==='eagle'?0:Math.sin(Math.PI*p)*1.12,Math.max(0,.69-(elapsed/f.duration)*.55),{...f,elapsed});
+ }
+ if(f?.phase==='ride'){
+  const deck=h.kind==='ferry'?ferryPose(h,t):raftPose(h,t,f.raft);
+  if(h.kind==='ferry')return deck.arrived?launch('jump',.48,{raft:1}):state(Math.max(deck.s,g.s),g.lane,0,0,0,f);
+  const next=f.raft+1,tgt=next===3?deck:raftPose(h,t,next);
+  if(inp.jump&&Math.abs(deck.lane-tgt.lane)<=3.55)return launch('jump',.64,{raft:next});
+  return state(g.s,deck.lane,0,0,0,f);
+ }
+ if(g.s<h.gate-1e-5||g.s>h.end)return null;
+ if(h.kind==='eagle'&&inp.jump)return launch('eagle',2.45);
+ if(h.kind==='ferry'&&inp.jump&&ferryPose(h,t).docked)return launch('jump',.53,{raft:0});
+ if(h.kind==='rafts'&&inp.jump&&Math.abs(g.lane-raftPose(h,t,0).lane)<=3.55)return launch('jump',.60,{raft:0});
+ const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*4*dt,-width+.42,width-.42);
+ return state(h.gate,lane,0,0,0,null);
+}
 function motion(g,dt,inp,sideFloor=0){
+  const h=featureAt(g.course),special=h&&scripted(g,h,dt,inp);
+  if(special)return special;
   const prevSpeed=g.speed;
   let jumpTime=Math.max(0,(inp.jump&&g.jumpTime<=0?jumpDuration:g.jumpTime)-dt);
   const air=clamp((jumpDuration-jumpTime-.15)/.55,0,1),height=4*air*(1-air)*1.12;
@@ -147,24 +224,29 @@ function motion(g,dt,inp,sideFloor=0){
   const v=(prevSpeed+speed)/2;
   const lane=clamp(g.lane+clamp(Number(inp.steer)||0,-1,1)*dt*Math.max(sideFloor,Math.min(v*.46,9)),-laneEdge,laneEdge);
   const curve=track(g.s,0,g.course).curve,ds=v*dt/(1+curve*lane/rad);
-  return {s:g.s+ds,lane,speed,jumpTime,height};
+  if(h&&g.s<h.gate&&g.s+ds>=h.gate){
+   if(h.kind==='eagle'&&jumpTime>.34)return scripted({...g,s:h.gate,lane},h,dt,{jump:true});
+   return {s:h.gate,lane,speed:0,jumpTime:0,height:0};
+  }
+  return {s:g.s+ds,lane,speed,jumpTime,height,clearDock:!!(h&&g.s>h.end&&g.s<h.end+8)};
 }
 function apply(g,m,dt){
   const old=g.s,oldLane=g.lane,ds=Math.max(0,m.s-old),finish=g.laps*total;
   const curve=track(old,0,g.course).curve;
   g.lane=m.lane;g.speed=m.speed;g.height=m.height;g.jumpTime=m.jumpTime;
   g.impact=Math.max(0,g.impact-dt);
+  if(m.scripted)g.feature=m.feature;
   if(ds>0)for(const h of upcoming(g,0,ds)){
-   if(g.strikes.has(h.key))continue;
+   if(g.strikes.has(h.key)||['ferry','rafts','eagle'].includes(h.kind))continue;
    const hitAt=clamp((old+m.s)*.5,h.at,h.end);
    const ratio=(hitAt-old)/ds,lane=oldLane+(m.lane-oldLane)*ratio;
    if(!blocks(h,hitAt,lane,.23)||m.height>=h.clear)continue;
    g.strikes.add(h.key);g.hit=h.kind;g.hitSerial++;g.impact=h.kind==='log'?.75:1.15;
    g.speed=Math.min(g.speed,h.kind==='log'?6:4);
   }
-  g.s=Math.min(finish,old+ds);
+  g.s=Math.min(finish,m.scripted?m.s:old+ds);
   g.time+=ds>0?dt*Math.min(1,(finish-old)/ds):dt;
-  g.stride+=ds*(1+curve*m.lane/rad)*.61;
+  if(!m.scripted)g.stride+=ds*(1+curve*m.lane/rad)*.61;
   for(let j=0;j<stars.length;j++){let st=stars[j],l=Math.floor((old+1.2)/total);for(let n=Math.max(0,l-1);n<=Math.min(g.laps-1,l+1);n++){let at=n*total+st.at,key=n+':'+j;if(old<=at+1.2&&g.s>=at-1.2&&Math.abs(g.lane-st.lane)<=1.18&&!g.seen.has(key)){g.seen.add(key);g.stars++;}}}
   if(g.s>=finish){g.done=true;g.speed=0;g.height=0;g.jumpTime=0;}
   return g;
@@ -172,7 +254,7 @@ function apply(g,m,dt){
 function step(g,dt,inp={}){
   if(g.done)return g;dt=clamp(Number(dt)||0,0,.1);
   const count=course(g.course).hazards.length?Math.max(1,Math.ceil(dt*60)):1;
-  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,dt,n?{...inp,jump:false}:inp),dt/count);
+  for(let n=0;n<count&&!g.done;n++)apply(g,motion(g,course(g.course).feature?dt/count:dt,n?{...inp,jump:false}:inp),dt/count);
   return g;
 }
 function relative(a,b,id){
@@ -192,7 +274,7 @@ function stepPack(states,dt,inputs=[]){
      // Steering out of a standstill behind a runner must not depend on forward
      // speed, which the contact solver limits to that runner's speed.
      const stuck=g.speed<3.6&&Math.abs(Number(input.steer)||0)>.05&&states.some(other=>{
-       if(other===g||other.done||other.left||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
+       if(other===g||other.done||other.left||other.feature||Math.abs(other.lane-g.lane)>=bodyWidth)return false;
        const gap=relative(g.s,other.s,g.course);return gap>=bodyGap-1e-6&&gap<=bodyGap+.16;
      });
      return motion(g,part,input,stuck?1.65:0);
@@ -200,7 +282,7 @@ function stepPack(states,dt,inputs=[]){
     for(let pass=0;pass<states.length*2;pass++){
       let changed=false;
       for(let a=0;a<states.length;a++)for(let b=a+1;b<states.length;b++){
-        const ma=next[a],mb=next[b],ga=states[a],gb=states[b];if(!ma||!mb)continue;
+        const ma=next[a],mb=next[b],ga=states[a],gb=states[b];if(!ma||!mb||ma.scripted||mb.scripted||ma.clearDock||mb.clearDock)continue;
         const oldGap=relative(ga.s,gb.s,ga.course),delta=oldGap+(mb.s-gb.s)-(ma.s-ga.s);
         if(Math.abs(delta)>=bodyGap-1e-8||Math.abs(mb.lane-ma.lane)>=bodyWidth-1e-8)continue;
         changed=true;
@@ -223,9 +305,9 @@ function stepPack(states,dt,inputs=[]){
     let overlap=false;
     for(let a=0;a<next.length;a++)for(let b=a+1;b<next.length;b++){
       const x=next[a],y=next[b];
-      if(x&&y&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
+      if(x&&y&&!x.scripted&&!y.scripted&&!x.clearDock&&!y.clearDock&&Math.abs(relative(x.s,y.s,states[a].course))<bodyGap-1e-6&&Math.abs(x.lane-y.lane)<bodyWidth-1e-6)overlap=true;
     }
-    if(overlap)next.forEach((m,k)=>{if(m){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
+    if(overlap)next.forEach((m,k)=>{if(m&&!m.scripted){m.s=states[k].s;m.lane=states[k].lane;m.speed=Math.min(m.speed,states[k].speed);}});
     for(let k=0;k<states.length;k++)if(next[k])apply(states[k],next[k],part);
   }
   return states;
@@ -241,7 +323,7 @@ function botInput(g,states,i){
   if(g.done||g.time<delay)return {};
   let wanted=lane+.48*Math.sin(g.s*.028+i*1.6);
   const clearance=x=>states.reduce((m,p)=>{
-    if(p===g||p.done||p.left)return m;const d=relative(g.s,p.s,g.course);
+    if(p===g||p.done||p.left||p.feature)return m;const d=relative(g.s,p.s,g.course);
     return d>-2.4&&d<14&&Math.abs(p.lane-x)<bodyWidth+.33?Math.min(m,d):m;
   },20);
   if(clearance(wanted)<13){
@@ -252,6 +334,12 @@ function botInput(g,states,i){
     }
   }
   let jump=false;
+  const crossing=featureAt(g.course);
+  if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
+   const f=g.feature,lane=crossing.kind==='rafts'&&!f?raftPose(crossing,g.time+.5,0).lane:0;
+   return {gas:1,brake:false,steer:f?0:clamp((lane-g.lane)*.78,-1,1),
+    jump:(crossing.kind==='eagle'?g.s>=crossing.gate-.1:g.s>=crossing.at-.01)&&!g.jumpTime};
+  }
   const hazard=upcoming(g,0,21).find(h=>h.at>=g.s-1);
   if(hazard?.kind==='ditch'){
    const lead=hazard.at-g.s;
@@ -293,7 +381,7 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,course,lapCount,nextUnlock,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,ferryPose,raftPose,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
 
@@ -633,10 +721,59 @@ function logArt(h){
  faces.push([rings[0],'#d49c60'],[rings[1],'#d49c60']);
  faces.filter(f=>f[0].every(Boolean)).sort((a,b)=>b[0].reduce((r,x)=>r+x.z,0)/b[0].length-a[0].reduce((r,x)=>r+x.z,0)/a[0].length).forEach(f=>poly(...f));
 }
+function raftArt(o){
+ const {s,lane}=o.deck,w=o.ferry?4.05:2.73,d=1.55,y=.22;
+ const a=s-d,b=s+d,l=lane-w,r=lane+w;
+ slab(a,b,l-.10,r+.10,l-.10,r+.10,'#233c41',.035);
+ poly([vertex(a,l,.03),vertex(a,r,.03),vertex(a,r,y),vertex(a,l,y)],'#643d2a');
+ for(let i=0;i<8;i++){
+  const n=l+(r-l)*i/8,m=l+(r-l)*(i+1)/8;
+  slab(a+.03,b-.03,n+.025,m-.025,n+.025,m-.025,i%2?'#a46b38':'#bf8c52',y);
+ }
+ for(const x of [a+.24,b-.24])line(vertex(x,l,y+.02),vertex(x,r,y+.02),'#f2cd88',2);
+ for(const side of [l+.18,r-.18]){
+  line(vertex(a+.15,side,y+.025),vertex(b-.15,side,y+.025),'#5f432c',2);
+  for(const x of [a+.36,b-.36])line(vertex(x,side,y),vertex(x,side,y+.37),'#e2af62',3);
+ }
+}
+function rampArt(h){
+ const y=R.featureRise(h,h.gate);
+ poly([vertex(h.gate,-R.width,0),vertex(h.gate,R.width,0),vertex(h.gate,R.width,y),vertex(h.gate,-R.width,y)],'#865132');
+ for(let b=h.gate;b>h.at;b-=.70){
+  const a=Math.max(h.at,b-.70),p=R.featureRise(h,a),q=R.featureRise(h,b),w=R.width;
+  poly([vertex(a,-w,p),vertex(a,w,p),vertex(b,w,q),vertex(b,-w,q)],Math.round((a-h.at)/.70)%2?'#a66132':'#c48647');
+  line(vertex(a,-w,p+.015),vertex(b,-w,q+.015),'#f7d484',2.4);
+  line(vertex(a,w,p+.015),vertex(b,w,q+.015),'#f7d484',2.4);
+  if(Math.round((a-h.at)/.70)%3===1){
+   line(vertex(a,-w,0),vertex(a,-w,p),'#663f2c',2.7);line(vertex(a,w,0),vertex(a,w,p),'#663f2c',2.7);
+  }
+ }
+ line(vertex(h.gate,-R.width,y),vertex(h.gate,R.width,y),'#ffe9a7',3.2);
+}
+function eagleArt(o,frame){
+ const {s,lane,y,p}=o,k=p.k,flap=Math.sin(frame*7.4+o.offset);
+ const P=(u,v,w)=>vertex(s+w,lane+u,y+v);
+ poly([P(-.30,0,-.55),P(.31,0,-.55),P(.24,.38,.51),P(-.24,.38,.51)],'#4b301d');
+ for(const sign of [-1,1]){
+  const h=.63+flap*.38,tip=.37+flap*1.03;
+  poly([P(sign*.14,.16,.29),P(sign*1.35,h,.15),P(sign*2.78,tip,-.91),P(sign*1.76,h*.87,-.57),P(sign*.23,.08,-.29)],'#71482b');
+  poly([P(sign*.19,.22,.33),P(sign*1.35,h+.04,.2),P(sign*2.78,tip,-.91),P(sign*1.55,h*.94,-.06)],'#b28048');
+  for(let i=0;i<5;i++){
+   const x=1.68+i*.20;
+   poly([P(sign*x,h+(tip-h)*i*.25,-.28-i*.07),P(sign*(x+.18),h+(tip-h)*(i+1)*.25,-.31-i*.07),P(sign*(x-.16),h+(tip-h)*i*.25,-.69-i*.09)],'#4b3324');
+  }
+ }
+ poly([P(-.14,.20,-.35),P(.14,.20,-.35),P(.35,.15,-.79),P(-.35,.15,-.79)],'#94805f');
+ const head=P(0,.35,.55);
+ if(head){oval(head.x,head.y,head.k*.23,head.k*.22,'#f3dbb1');const bill=P(.03,.31,.78);if(bill)oval(bill.x,bill.y,Math.max(1,k*.12),Math.max(1,k*.085),'#eab23e');}
+}
+function animalHeight(h,g){
+ return g.height+(h?.kind==='eagle'?R.featureRise(h,g.s):(h&&g.s>h.at&&g.s<h.end ? .21 : 0));
+}
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  if(courseId!==g.course){courseId=g.course||'oval';lastFrame=-1;}
- const open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
+ const special=R.featureAt(courseId),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
  if(lastFrame<0||dt<0||g.s<lastDistance){renderBend=0;lastLane=g.lane;}
  else if(dt>0){
@@ -646,7 +783,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   renderBend=easeTurn(renderBend,target,dt);
  }
  lastLane=g.lane;lastDistance=g.s;lastFrame=frame;
- const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22;CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
+ const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22+(special?.kind==='eagle'?R.featureRise(special,g.s)*.88:0);CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cadabb');bg.addColorStop(.22,'#f7dfa1');bg.addColorStop(.47,'#9b9f5d');bg.addColorStop(1,'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const sun=c.createRadialGradient(W*.66,H*.12,0,W*.66,H*.12,H*.59);sun.addColorStop(0,'#ffecb67e');sun.addColorStop(1,'#ffe9a000');c.fillStyle=sun;c.fillRect(0,0,W,H*.59);
  let start=Math.floor(g.s/2)*2;
@@ -659,17 +796,32 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   }
  }
  const hazards=R.upcoming(g,-8,94);
- for(const h of hazards)if(h.kind!=='log')water(h,frame,g.s);
+ for(const h of hazards)if(h.kind!=='log'){
+  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt(special);}
+  else water(h,frame,g.s);
+ }
  const end=open?(g.s<22?0:R.total):Math.round((g.s+22)/R.total)*R.total;
  if(end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
  const objects=[];
+ if(special&&special.end>=g.s-10&&special.at<=g.s+94){
+  const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
+  if(ferry||rafts){
+   const decks=ferry?[R.ferryPose(special,g.time)]:[0,1,2].map(i=>R.raftPose(special,g.time,i));
+   for(const deck of decks){const p=vertex(deck.s,deck.lane,.22);if(p)objects.push({kind:'raft',p,deck,ferry});}
+  }else{
+   const riders=[g,...rivals].filter(r=>r&&!r.ghost&&r.s>special.gate+.08&&r.s<special.end);
+   const birds=riders.length?riders.map((r,i)=>({s:r.s+.28,lane:r.lane,y:R.featureRise(special,r.s)+1.62,offset:i*.45})):
+    [{s:special.gate+4+Math.sin(frame*.85)*3.3,lane:Math.sin(frame*1.17)*3.15,y:4.7+Math.sin(frame*1.85)*.35,offset:0}];
+   for(const bird of birds){const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});}
+  }
+ }
  for(const h of hazards)if(h.kind==='log'){
   const p=vertex((h.at+h.end)*.5,(h.left+h.right)*.5);if(p)objects.push({kind:'log',p,h});
  }
  if(open&&!openProps)openProps=makeProps('ridge');
  for(const a of open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
  const loop=Math.floor(g.s/R.total);
- for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i))return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
+ for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i)||special&&at>=special.at&&at<=special.end)return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
  if(end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
  for(const rival of rivals){
   if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s,courseId))>86)continue;
@@ -687,15 +839,17 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='log')logArt(o.h);
+  else if(o.kind==='raft')raftArt(o);
+  else if(o.kind==='eagle')eagleArt(o,frame);
   else if(o.kind==='star')star(p,frame,o.i);
   else if(o.kind==='rival'){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
-   animal(o.pos,r.stride,r.speed>.1,0,r.height,r.jumpTime,r.animal,frame,bend,v,r.ghost);
+   animal(o.pos,r.stride,r.speed>.1,0,animalHeight(special,r),r.jumpTime,r.animal,frame,bend,v,r.ghost);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime,id,frame,renderBend,speed);
+  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,animalHeight(special,g),g.jumpTime,id,frame,renderBend,speed);
   else if(o.kind==='gate'){
    let a=road(o.at,-R.width-.18),b=road(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);
@@ -856,7 +1010,15 @@ const animalPick=$('animal'),animalIds=new Set([...animalPick.options].map(o=>o.
 let animalId=read('animal','fox');
 if(!animalIds.has(animalId))animalId='fox';
 animalPick.value=animalId;
-animalPick.addEventListener('change',()=>{if(animalIds.has(animalPick.value)){animalId=animalPick.value;save('animal',animalId);preview.preview(animalId);}});
+let onlineAnimalId=read('onlineAnimal',animalId);
+if(!animalIds.has(onlineAnimalId))onlineAnimalId='fox';
+const activeAnimal=()=>variant.value==='online'?onlineAnimalId:animalId;
+animalPick.addEventListener('change',()=>{
+ if(!R.animalChoices(unlocked,variant.value).includes(animalPick.value))return;
+ if(variant.value==='online'){onlineAnimalId=animalPick.value;save('onlineAnimal',onlineAnimalId);}
+ else{animalId=animalPick.value;save('animal',animalId);}
+ preview.preview(activeAnimal());
+});
 const courseCopy={
  de:{
   course:'Strecke',nextCourse:'Nächste Strecke',unlock:'Freigeschaltet',locked:'Gesperrt',finishPrevious:'Beende',pointToPoint:'Start bis Ziel',
@@ -865,6 +1027,13 @@ const courseCopy={
   pond:['Seeufer','Weiche dem Wasser auf dem trockenen Teil des Weges aus.'],
   ditch:['Grabenrunde','Spring mit Anlauf über Gräben, die den ganzen Weg kreuzen.'],
   ridge:['Höhenpfad','Kurven nach links und rechts, bekannte Hindernisse und ein eigenes Ziel.'],
+  ferry:['Floßfähre','Warte am Ufer, spring auf das Floß und lass dich hinüberbringen.'],
+  rafts:['Floßsprünge','Spring von Floß zu Floß. Warte, bis das nächste nah genug ist.'],
+  eagle:['Adlerrampe','Lauf die Rampe hoch und spring. Der Adler trägt dich sicher hinüber.'],
+  ferryJump:'Floß am Ufer: Jetzt springen!',ferryWait:'Am Ufer aufs Floß warten',ferryRide:'Das Floß bringt dich hinüber',
+  raftJump:'Das nächste Floß ist nah: Spring!',raftWait:'Warte, bis das nächste Floß nah ist',raftAir:'Sprung zum nächsten Floß',raftShore:'Spring ans andere Ufer!',
+  eagleJump:'Rampe hochlaufen und oben springen!',eagleCarry:'Der Adler trägt dich hinüber',
+  unlockedAnimal:'Neues Tier',animalTrial:'Im Zeitrennen und gegen den Computer schaltest du Tiere frei. Online sind sie alle sofort wählbar.',
   warningLog:'Baumstamm: Springen oder ausweichen',warningPond:'Wasser: auf der trockenen Spur bleiben',warningDitch:'Graben: mit Anlauf springen',
   hitLog:'Gestrauchelt!',hitWater:'Platsch! Das Wasser bremst.',
   courseHelp:'Sobald du ins Ziel kommst, schaltest du die nächste Strecke frei. Baumstämme und Wasser bremsen dich, aber dein Tier läuft weiter. Bestzeiten und Geister bleiben pro Strecke und Rundenzahl getrennt.'
@@ -876,19 +1045,26 @@ const courseCopy={
   pond:['Lakeside','Stay on the dry side of the trail to avoid the water.'],
   ditch:['Ditch Circuit','Build up speed and jump the ditches that cross the whole trail.'],
   ridge:['Ridge Run','Left and right turns, familiar obstacles, and a separate finish.'],
+  ferry:['Raft Ferry','Wait at the bank, jump onto the raft and ride to the other side.'],
+  rafts:['Raft Hops','Jump from raft to raft. Wait until the next one is close enough.'],
+  eagle:['Eagle Ramp','Run up the ramp and jump. The eagle carries you safely across.'],
+  ferryJump:'Raft at the bank: jump now!',ferryWait:'Wait for the raft at the bank',ferryRide:'The raft takes you across',
+  raftJump:'The next raft is close: jump!',raftWait:'Wait until the next raft is near',raftAir:'Jumping to the next raft',raftShore:'Jump to the far bank!',
+  eagleJump:'Run up the ramp and jump at the top!',eagleCarry:'The eagle carries you across',
+  unlockedAnimal:'New animal',animalTrial:'Unlock animals in Time Trial and CPU races. All animals are available online.',
   warningLog:'Log: jump or steer around it',warningPond:'Water: stay on the dry side',warningDitch:'Ditch: jump with a run-up',
   hitLog:'You stumbled!',hitWater:'Splash! Water slows you down.',
   courseHelp:'Finish a course to unlock the next one. Logs and water slow you down, but your animal keeps going. Best times and ghosts are separate for each course and lap count.'
  }
 };
 for(const id of ['de','en'])Object.assign(copy[id],courseCopy[id],id==='de'?
- {intro:'Fünf Strecken. Alle Tiere sind gleich schnell.',shareHelp:'Kopiere den Link zum Tierrennen.'}:
- {intro:'Five courses. All animals are equally fast.',shareHelp:'Copy the link to Animal Race.'});
+ {intro:'Acht Strecken. Alle Tiere sind gleich schnell.',shareHelp:'Kopiere den Link zum Tierrennen.'}:
+ {intro:'Eight courses. All animals are equally fast.',shareHelp:'Copy the link to Animal Race.'});
 const coursePick=$('course'),countPick=$('count');
 let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlocked',1)))||1));
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
-let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null;
+let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=null;
 const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
@@ -930,6 +1106,13 @@ function translate(){
 function resetInput(){jumpQueued=false;tiltArrow=null;clearFieldGesture();renderDriveArrows();keys.clear();for(const id of input.keys()){let e=input.get(id).el;try{if(e.hasPointerCapture(id))e.releasePointerCapture(id);}catch{}}input.clear();document.querySelectorAll('.control.on').forEach(e=>e.classList.remove('on'));$('stick').firstElementChild.style.transform='';}
 function phaseTo(v){phase=v;if(v!=='done')clearSpectating();if(v==='setup'||v==='done'){++tiltTry;tiltPending=false;$('steerHint').hidden=true;}const racing=v==='count'||v==='run';$('top').classList.toggle('during',racing);$('brand').hidden=racing;$('leave').hidden=!racing;$('pause').hidden=!racing||raceMode==='online';$('hud').hidden=!racing;$('speed').hidden=!racing;$('controls').hidden=!racing;$('setup').hidden=v!=='setup';$('result').hidden=v!=='done';$('toast').hidden=true;$('dockStart').hidden=v!=='setup';$('again').textContent=t(raceMode==='online'?'onlineAgain':'again');$('menu').textContent=t(raceMode==='online'?'leaveRoom':'menu');$('again').disabled=false;$('again').hidden=false;$('onlineRaceStatus').hidden=raceMode!=='online';syncOnlineRoute(online?.view());modeUI();status();}
 function setupInfo(){
+ const allowed=R.animalChoices(unlocked,variant.value);
+ if(variant.value!=='online'&&!allowed.includes(animalId))animalId='fox';
+ for(const option of animalPick.options){
+  const id=option.value;option.disabled=!allowed.includes(id);
+  option.textContent=t(id)+(option.disabled?' · '+t('finishPrevious')+' '+R.courses[R.animalUnlock[id]-2].level:'');
+ }
+ animalPick.value=activeAnimal();preview.preview(activeAnimal());
  coursePick.replaceChildren(...R.courses.map(c=>{
   const option=document.createElement('option');
   option.value=c.id;option.disabled=c.level>unlocked;
@@ -946,7 +1129,7 @@ function setupInfo(){
  (record?t('bestGhost')+': '+t(record.animal)+' ('+time(record.time)+')':Number.isFinite(best)?t('ghostMissing'):t('firstGhost'));
 }
 function beginRace(mode,states,index=0,seconds=3){
- resetInput();unlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
+ resetInput();unlockedNow=null;animalUnlockedNow=null;updateUnlock();standingsKey='';watchOptionsKey='';standingNodes.clear();$('standings').replaceChildren();raceMode=mode;pack=states;localIndex=index;g=pack[index];shownLap=1;go=0;countdown=seconds;savedGhost=false;
  ghost=mode==='trial'?(G?.load(storage(),g.laps,undefined,g.course)||null):null;
  recorder=mode==='trial'?G?.create(g.laps,animalId,g.course):null;
  if(recorder)G.record(recorder,g);
@@ -962,7 +1145,7 @@ function start(){
  const mode=variant.value;
  if(mode==='online'||online?.view()){showLobby();return;}
  const laps=countPick.value;
- if(R.course(chosen).level>unlocked)return;
+ if(R.course(chosen).level>unlocked||!R.animalChoices(unlocked,mode).includes(animalId))return;
  if(mode==='cpu'){
   const choices=[...animalIds],i=choices.indexOf(animalId);
   beginRace('cpu',R.createGrid(laps,[animalId,...[1,3,5].map(k=>choices[(i+k)%choices.length])],chosen));
@@ -973,8 +1156,9 @@ function status(){
  const open=R.course(g.course).open,p=R.raceProgress(g).percent;
  $('lap').dataset.short=open?p+' %':l+'/'+g.laps;$('lap').textContent=open?p+' %':t('lap')+' '+l+'/'+g.laps;
  const hint=$('obstacleHint'),near=phase==='run'&&R.upcoming(g,0,19).find(h=>h.at>=g.s-.3&&!g.strikes?.has(h.key));
+ const special=phase==='run'&&R.featureHint(g);
  const msg=phase==='run'&&g.impact>0?t(g.hit==='log'?'hitLog':'hitWater'):
-  near?t(near.kind==='log'?'warningLog':near.kind==='pond'?'warningPond':'warningDitch'):'';
+  special?t(special):near?t(near.kind==='log'?'warningLog':near.kind==='pond'?'warningPond':'warningDitch'):'';
  if(hint.textContent!==msg)hint.textContent=msg;hint.hidden=!msg;hint.dataset.hit=String(g.impact>0);
  $('timer').textContent=time(g.time);$('stars').textContent='★ '+g.stars;$('stars').hidden=raceMode!=='trial';
  const place=$('place');place.hidden=raceMode==='trial';if(!place.hidden){place.textContent=(R.ordered(pack).indexOf(localIndex)+1)+'/'+pack.length;place.title=t('place');}
@@ -1051,7 +1235,7 @@ $('watchResults').onclick=()=>showResults();
 function updateUnlock(){
  const badge=$('unlockNote');badge.hidden=phase!=='done'||!unlockedNow;
  $('nextCourse').hidden=phase!=='done'||!unlockedNow||raceMode==='online';
- if(unlockedNow)badge.textContent=t('unlock')+': '+titleOf(unlockedNow);
+ if(unlockedNow)badge.textContent=t('unlock')+': '+titleOf(unlockedNow)+(animalUnlockedNow?' · '+t('unlockedAnimal')+': '+t(animalUnlockedNow):'');
 }
 function finished(){
  if(raceMode==='trial'){
@@ -1059,8 +1243,8 @@ function finished(){
   if(g.time<read(key,Infinity))save(key,g.time);
   if(recorder&&(!ghost||g.time<ghost.time))savedGhost=G.save(storage(),recorder,g.time);
  }
- const value=R.nextUnlock(unlocked,g.course);
- if(value>unlocked){unlocked=value;save('unlocked',value);unlockedNow=R.courses[value-1].id;}
+ const value=raceMode==='online'?unlocked:R.nextUnlock(unlocked,g.course);
+ if(value>unlocked){animalUnlockedNow=R.animals.find(a=>R.animalUnlock[a]===value);unlocked=value;save('unlocked',value);unlockedNow=R.courses[value-1].id;}
  resetInput();phaseTo('done');nextProgress=0;updateStandings();updateUnlock();$('again').focus();
 }
 function mapOnlineError(code){
@@ -1087,7 +1271,7 @@ function syncOnlineResult(){
 }
 function showLobby(){
  if(!online)return;
- if(!$('onlineLobby').open){$('onlineAnimal').value=animalId;$('onlineLobby').showModal();}
+ if(!$('onlineLobby').open){$('onlineAnimal').value=onlineAnimalId;$('onlineLobby').showModal();}
  syncLobby();
 }
 function syncLobby(){
@@ -1120,11 +1304,11 @@ async function enterOnline(kind){
  if(!online||lobbyBusy||!$('onlineConsent').checked)return;
  lobbyError='';
  if(kind==='join'&&!invite){invite=online.parseInvite($('onlinePaste').value.trim());if(!invite){lobbyError='onlineInvalid';syncLobby();return;}}
- animalId=$('onlineAnimal').value;animalPick.value=animalId;save('animal',animalId);preview.preview(animalId);
+ onlineAnimalId=$('onlineAnimal').value;save('onlineAnimal',onlineAnimalId);setupInfo();
  lobbyBusy=true;syncLobby();
  try{
-  if(kind==='create'&&R.course(chosen).level<=unlocked)await online.createRoom({animal:animalId,laps:Number(countPick.value),course:chosen,stun:$('onlineStun').checked});
-  else if(kind==='join')await online.joinRoom(invite,{animal:animalId,stun:$('onlineStun').checked});
+  if(kind==='create'&&R.course(chosen).level<=unlocked)await online.createRoom({animal:onlineAnimalId,laps:Number(countPick.value),course:chosen,stun:$('onlineStun').checked});
+  else if(kind==='join')await online.joinRoom(invite,{animal:onlineAnimalId,stun:$('onlineStun').checked});
   invite=null;
  }catch(e){lobbyError=mapOnlineError(e.code||e.message);}
  finally{lobbyBusy=false;syncLobby();}
@@ -1172,7 +1356,7 @@ function openModal(kind,el){
  if(modal)return;lastFocus=el;resetInput();modal=true;modalKind=kind;$('modalTitle').textContent=t(kind);const b=$('modalBody');b.replaceChildren();
  const p=txt=>{let e=document.createElement('p');e.textContent=txt;b.append(e);return e;};
  const button=(txt,fn)=>{let e=document.createElement('button');e.textContent=txt;e.onclick=fn;b.append(e);return e;};
- if(kind==='help'){p(t('how'));p(t('input'));p(t('options'));p(t('courseHelp'));p(t('ghostDetails'));}
+ if(kind==='help'){p(t('how'));p(t('input'));p(t('options'));p(t('courseHelp'));p(t('animalTrial'));p(t('ghostDetails'));}
  if(kind==='pause'){p(t('input'));button(t('resume'),()=>{$('modal').close();enterFull();}).className='primary';}
  if(kind==='leave'){p(t('quit'));button(t('leave'),()=>{$('modal').close();if(raceMode==='online'){leaveOnline();return;}g=R.create(chosenLaps,chosen);raceMode='trial';pack=[];ghost=null;recorder=null;phaseTo('setup');setupInfo();$('start').focus();});button(t('cancel'),()=>$('modal').close());}
  if(kind==='settings'){
@@ -1400,10 +1584,10 @@ function tick(now){
  if(now-lastPaint>29){const replay=raceMode==='trial'&&ghost&&(phase==='run'||phase==='count')?G.at(ghost,g.time):null;
  const focusIndex=phase==='done'&&watchIndex>=0?watchIndex:localIndex,camera=phase==='done'&&watchIndex>=0?pack[focusIndex]:g;
  const rivals=phase==='run'||phase==='count'||watchIndex>=0?(raceMode!=='trial'?pack.filter((_,i)=>i!==focusIndex):replay?[{...replay,ghost:true}]:[]):[];
- draw(camera,frame,steer,camera.animal||animalId,rivals);if(phase==='run')status();lastPaint=now;}
+ draw(camera,frame,steer,camera.animal||activeAnimal(),rivals);if(phase==='run')status();lastPaint=now;}
  requestAnimationFrame(tick);
 }
-if(offline)$('crumb').href=base;translate();phaseTo('setup');if(invite)showLobby();preview.preview(animalId);if(window.ResizeObserver)new ResizeObserver(()=>preview.preview(animalId)).observe($('animalPreview'));requestAnimationFrame(tick);
+if(offline)$('crumb').href=base;translate();phaseTo('setup');if(invite)showLobby();preview.preview(activeAnimal());if(window.ResizeObserver)new ResizeObserver(()=>preview.preview(activeAnimal())).observe($('animalPreview'));requestAnimationFrame(tick);
 })();
 
 </script>

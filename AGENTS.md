@@ -90,3 +90,14 @@ Hindernissen, anderen Verstecken und Ziellinie Abstand lassen. Ist die
 Patrouille durch eine Kiste belegt, Deckung davor anbieten. Alle Strecken und
 Längen prüfen. Alte laufende Spielstände und Online-Räume behalten ihr Layout;
 neue Online-Einladungen kennzeichnen das entzerrte Layout als Regelversion 12.
+
+Tierrennen: Die bestehenden fünf Strecken behalten ihre IDs und Hindernisse.
+In der Floßfähre springt man am Anleger auf das pendelnde Floß und steigt am
+anderen Ufer automatisch ab. Bei den Floßsprüngen ist jeder Sprung zur
+nächsten Plattform oder zum Ufer eine eigene Spielaktion. Die Adlerrampe
+entführt niemanden: Der Adler hilft beim Überqueren und setzt das Tier sicher
+ab. Grafik und Spielregeln verwenden dieselben Positionen; Computer und
+Online-Spiel verwenden dieselben Regeln. Lokale Läufe beginnen mit dem
+Fuchs; nach Level 1 bis 6 folgen die anderen Tiere in der Auswahlliste.
+Online bleiben alle Tiere auswählbar. Kein Online-Beitritt verändert lokalen
+Fortschritt oder die lokale Tierwahl. Bestehende Bestzeiten bleiben getrennt.

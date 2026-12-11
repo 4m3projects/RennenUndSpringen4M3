@@ -333,10 +333,59 @@ function logArt(h){
  faces.push([rings[0],'#d49c60'],[rings[1],'#d49c60']);
  faces.filter(f=>f[0].every(Boolean)).sort((a,b)=>b[0].reduce((r,x)=>r+x.z,0)/b[0].length-a[0].reduce((r,x)=>r+x.z,0)/a[0].length).forEach(f=>poly(...f));
 }
+function raftArt(o){
+ const {s,lane}=o.deck,w=o.ferry?4.05:2.73,d=1.55,y=.22;
+ const a=s-d,b=s+d,l=lane-w,r=lane+w;
+ slab(a,b,l-.10,r+.10,l-.10,r+.10,'#233c41',.035);
+ poly([vertex(a,l,.03),vertex(a,r,.03),vertex(a,r,y),vertex(a,l,y)],'#643d2a');
+ for(let i=0;i<8;i++){
+  const n=l+(r-l)*i/8,m=l+(r-l)*(i+1)/8;
+  slab(a+.03,b-.03,n+.025,m-.025,n+.025,m-.025,i%2?'#a46b38':'#bf8c52',y);
+ }
+ for(const x of [a+.24,b-.24])line(vertex(x,l,y+.02),vertex(x,r,y+.02),'#f2cd88',2);
+ for(const side of [l+.18,r-.18]){
+  line(vertex(a+.15,side,y+.025),vertex(b-.15,side,y+.025),'#5f432c',2);
+  for(const x of [a+.36,b-.36])line(vertex(x,side,y),vertex(x,side,y+.37),'#e2af62',3);
+ }
+}
+function rampArt(h){
+ const y=R.featureRise(h,h.gate);
+ poly([vertex(h.gate,-R.width,0),vertex(h.gate,R.width,0),vertex(h.gate,R.width,y),vertex(h.gate,-R.width,y)],'#865132');
+ for(let b=h.gate;b>h.at;b-=.70){
+  const a=Math.max(h.at,b-.70),p=R.featureRise(h,a),q=R.featureRise(h,b),w=R.width;
+  poly([vertex(a,-w,p),vertex(a,w,p),vertex(b,w,q),vertex(b,-w,q)],Math.round((a-h.at)/.70)%2?'#a66132':'#c48647');
+  line(vertex(a,-w,p+.015),vertex(b,-w,q+.015),'#f7d484',2.4);
+  line(vertex(a,w,p+.015),vertex(b,w,q+.015),'#f7d484',2.4);
+  if(Math.round((a-h.at)/.70)%3===1){
+   line(vertex(a,-w,0),vertex(a,-w,p),'#663f2c',2.7);line(vertex(a,w,0),vertex(a,w,p),'#663f2c',2.7);
+  }
+ }
+ line(vertex(h.gate,-R.width,y),vertex(h.gate,R.width,y),'#ffe9a7',3.2);
+}
+function eagleArt(o,frame){
+ const {s,lane,y,p}=o,k=p.k,flap=Math.sin(frame*7.4+o.offset);
+ const P=(u,v,w)=>vertex(s+w,lane+u,y+v);
+ poly([P(-.30,0,-.55),P(.31,0,-.55),P(.24,.38,.51),P(-.24,.38,.51)],'#4b301d');
+ for(const sign of [-1,1]){
+  const h=.63+flap*.38,tip=.37+flap*1.03;
+  poly([P(sign*.14,.16,.29),P(sign*1.35,h,.15),P(sign*2.78,tip,-.91),P(sign*1.76,h*.87,-.57),P(sign*.23,.08,-.29)],'#71482b');
+  poly([P(sign*.19,.22,.33),P(sign*1.35,h+.04,.2),P(sign*2.78,tip,-.91),P(sign*1.55,h*.94,-.06)],'#b28048');
+  for(let i=0;i<5;i++){
+   const x=1.68+i*.20;
+   poly([P(sign*x,h+(tip-h)*i*.25,-.28-i*.07),P(sign*(x+.18),h+(tip-h)*(i+1)*.25,-.31-i*.07),P(sign*(x-.16),h+(tip-h)*i*.25,-.69-i*.09)],'#4b3324');
+  }
+ }
+ poly([P(-.14,.20,-.35),P(.14,.20,-.35),P(.35,.15,-.79),P(-.35,.15,-.79)],'#94805f');
+ const head=P(0,.35,.55);
+ if(head){oval(head.x,head.y,head.k*.23,head.k*.22,'#f3dbb1');const bill=P(.03,.31,.78);if(bill)oval(bill.x,bill.y,Math.max(1,k*.12),Math.max(1,k*.085),'#eab23e');}
+}
+function animalHeight(h,g){
+ return g.height+(h?.kind==='eagle'?R.featureRise(h,g.s):(h&&g.s>h.at&&g.s<h.end ? .21 : 0));
+}
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  if(courseId!==g.course){courseId=g.course||'oval';lastFrame=-1;}
- const open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
+ const special=R.featureAt(courseId),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
  if(lastFrame<0||dt<0||g.s<lastDistance){renderBend=0;lastLane=g.lane;}
  else if(dt>0){
@@ -346,7 +395,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   renderBend=easeTurn(renderBend,target,dt);
  }
  lastLane=g.lane;lastDistance=g.s;lastFrame=frame;
- const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22;CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
+ const heading=Math.atan2(-(ahead.x-cam.x),ahead.z-cam.z);sn=Math.sin(heading);cs=Math.cos(heading);X=cam.x;Z=cam.z;Y=2.22+(special?.kind==='eagle'?R.featureRise(special,g.s)*.88:0);CX=W*.5;CY=H*.37;F=Math.max(H*.95,Math.min(W*.67,H*1.52));pitchC=racePC;pitchS=racePS;
  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cadabb');bg.addColorStop(.22,'#f7dfa1');bg.addColorStop(.47,'#9b9f5d');bg.addColorStop(1,'#586b35');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const sun=c.createRadialGradient(W*.66,H*.12,0,W*.66,H*.12,H*.59);sun.addColorStop(0,'#ffecb67e');sun.addColorStop(1,'#ffe9a000');c.fillStyle=sun;c.fillRect(0,0,W,H*.59);
  let start=Math.floor(g.s/2)*2;
@@ -359,17 +408,32 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   }
  }
  const hazards=R.upcoming(g,-8,94);
- for(const h of hazards)if(h.kind!=='log')water(h,frame,g.s);
+ for(const h of hazards)if(h.kind!=='log'){
+  if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt(special);}
+  else water(h,frame,g.s);
+ }
  const end=open?(g.s<22?0:R.total):Math.round((g.s+22)/R.total)*R.total;
  if(end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
  const objects=[];
+ if(special&&special.end>=g.s-10&&special.at<=g.s+94){
+  const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
+  if(ferry||rafts){
+   const decks=ferry?[R.ferryPose(special,g.time)]:[0,1,2].map(i=>R.raftPose(special,g.time,i));
+   for(const deck of decks){const p=vertex(deck.s,deck.lane,.22);if(p)objects.push({kind:'raft',p,deck,ferry});}
+  }else{
+   const riders=[g,...rivals].filter(r=>r&&!r.ghost&&r.s>special.gate+.08&&r.s<special.end);
+   const birds=riders.length?riders.map((r,i)=>({s:r.s+.28,lane:r.lane,y:R.featureRise(special,r.s)+1.62,offset:i*.45})):
+    [{s:special.gate+4+Math.sin(frame*.85)*3.3,lane:Math.sin(frame*1.17)*3.15,y:4.7+Math.sin(frame*1.85)*.35,offset:0}];
+   for(const bird of birds){const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});}
+  }
+ }
  for(const h of hazards)if(h.kind==='log'){
   const p=vertex((h.at+h.end)*.5,(h.left+h.right)*.5);if(p)objects.push({kind:'log',p,h});
  }
  if(open&&!openProps)openProps=makeProps('ridge');
  for(const a of open?openProps:roundProps){if(Math.abs(a.x-X)+Math.abs(a.z-Z)>150)continue;const p=proj(a.x,0,a.z);if(p&&p.z<108&&p.x>-p.k*a.h-W*.1&&p.x<W+p.k*a.h+W*.1)objects.push({...a,p});}
  const loop=Math.floor(g.s/R.total);
- for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i))return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
+ for(let l=Math.max(0,loop-1);l<=Math.min(g.laps-1,loop+1);l++)R.stars.forEach((s,i)=>{let at=l*R.total+s.at;if(Math.abs(at-g.s)>95||g.seen.has(l+':'+i)||special&&at>=special.at&&at<=special.end)return;let p=road(at,s.lane),k=proj(p.x,.72+Math.sin(frame*3+i)*.12,p.z);if(k)objects.push({kind:'star',p:k,i});});
  if(end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
  for(const rival of rivals){
   if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s,courseId))>86)continue;
@@ -387,15 +451,17 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   else if(o.kind==='post'){
    let top=proj(o.x,o.h,o.z);line(p,top,'#6b4d2c',Math.max(1,k*.17));if(top)line({x:p.x+k*.047,y:p.y},{x:top.x+k*.047,y:top.y},'#b88b4d',Math.max(.6,k*.058));
   } else if(o.kind==='log')logArt(o.h);
+  else if(o.kind==='raft')raftArt(o);
+  else if(o.kind==='eagle')eagleArt(o,frame);
   else if(o.kind==='star')star(p,frame,o.i);
   else if(o.kind==='rival'){
    const r=o.rival,v=R.clamp(r.speed/R.maxSpeed,0,1),bend=turnTarget(road(r.s-3).a,road(r.s+3).a,0,v);
    // The time-trial shadow has no collision shape and never occludes the player.
    if(r.ghost){c.save();c.globalAlpha=.34;}
-   animal(o.pos,r.stride,r.speed>.1,0,r.height,r.jumpTime,r.animal,frame,bend,v,r.ghost);
+   animal(o.pos,r.stride,r.speed>.1,0,animalHeight(special,r),r.jumpTime,r.animal,frame,bend,v,r.ghost);
    if(r.ghost)c.restore();
   }
-  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,g.height,g.jumpTime,id,frame,renderBend,speed);
+  else if(o.kind==='runner')animal(runner,g.stride,g.speed>.1,steer,animalHeight(special,g),g.jumpTime,id,frame,renderBend,speed);
   else if(o.kind==='gate'){
    let a=road(o.at,-R.width-.18),b=road(o.at,R.width+.18);
    let al=proj(a.x,0,a.z),bl=proj(b.x,0,b.z),ah=proj(a.x,2.7,a.z),bh=proj(b.x,2.7,b.z);

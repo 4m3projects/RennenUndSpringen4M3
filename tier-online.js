@@ -428,6 +428,7 @@ function create(options={}){
   rendered=lis.map((g,i)=>{
    const a=previous[i],value={...g,impact:Math.max(0,g.impact-(t-snapshotAt)/1000)};
    for(const k of ['s','lane','speed','stride','height','jumpTime'])value[k]=a[k]+(g[k]-a[k])*mix;
+   if(race.course?.(room.course).feature&&!g.done)value.time=a.time+(g.time-a.time)*mix;
    return value;
   });
  }
