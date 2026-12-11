@@ -15,25 +15,32 @@ const {chromium}=require('playwright'),a=require('node:assert/strict'),path=requ
      rules=r;const step=r.step;
      r.step=(g,dt,inp)=>{
       if(!seen.has(g)){
-       seen.add(g);const h=r.featureAt(g.course);g.s=h.gate-(id==='eagle'?2:0);g.speed=id==='eagle'?8:0;
+       seen.add(g);const h=r.featureAt(g.course);g.s=id==='eagle'?h.at-4.3:h.gate;g.speed=id==='eagle'?10:0;
        g.time=0;if(id==='rafts')g.lane=r.raftPose(h,0,0).lane;
       }
       const result=step(g,dt,inp);
-      window.tierCrossing={s:g.s,lane:g.lane,time:g.time,phase:g.feature?.phase??null,raft:g.feature?.raft??null,over:g.s>r.featureAt(g.course).end};
+      window.tierCrossing={s:g.s,lane:g.lane,time:g.time,phase:g.feature?.phase??null,deck:r.platformAt(r.featureAt(g.course),g.s,g.lane,g.time,.7)!==null,raft:g.feature?.raft??null,over:g.s>r.featureAt(g.course).end};
       return result;
      };
     }});
    },id);
-   await p.goto(url);await p.clock.install();
+   await p.goto(url);await p.clock.install();if(process.env.TIER_QA_ANIMAL)await p.locator('#animal').selectOption(process.env.TIER_QA_ANIMAL);
    a.equal(await p.locator('#course').inputValue(),id);
    await p.locator('#start').click();await p.clock.runFor(3230);
    a.match(await p.locator('#obstacleHint').innerText(),name);
    if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/'+id+'-bank.png'});
+   if(id==='eagle')await p.clock.runFor(1420);
    for(let n=0;n<count;n++){
     if(n===count-1&&id==='rafts')a.match(await p.locator('#obstacleHint').innerText(),/andere Ufer/);
     const button=p.locator('#jump');await button.tap();
     await p.clock.runFor(id==='eagle'?850:390);
     if(process.env.TIER_COURSE_SHOT&&n===0)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/'+id+'-ride.png'});
+    if(id!=='eagle'&&n===0){
+     await p.clock.runFor(270);
+     const landed=await p.evaluate(()=>tierCrossing);
+     a.equal(landed.phase,'ride');a.equal(landed.deck,true);
+     if(process.env.TIER_COURSE_SHOT)await p.screenshot({path:process.env.TIER_COURSE_SHOT+'/'+id+'-feet.png'});
+    }
     await p.clock.runFor(id==='eagle'?1800:id==='ferry'?3850:430);
     for(let i=0;n<count-1&&i<42&&!/Floß ist nah|andere Ufer/.test(await p.locator('#obstacleHint').innerText());i++)await p.clock.runFor(125);
    }

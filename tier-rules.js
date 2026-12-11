@@ -74,20 +74,22 @@ const stars=[{at:16,lane:-2.3},{at:30,lane:-2.3},{at:52,lane:2.5},{at:78,lane:1.
 function create(laps=1,id='oval'){const c=course(id);return{course:c.id,laps:lapCount(laps,c.id),strikes:new Set(),impact:0,hit:null,hitSerial:0,s:0,lane:0,speed:0,time:0,stars:0,seen:new Set(),done:false,stride:0,jumpTime:0,height:0};}
 const laneEdge=width-.42, bodyWidth=1.30, bodyGap=2.06;
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
-const ferryCycle=7;
+const ferryCycle=7, shoreClearance=.92;
+const deckTop=.34, deckDepth=1.84;
+const boardPose=(s,lane,ferry,index=0)=>({s,lane,y:deckTop,halfDepth:deckDepth,halfWidth:ferry?3.92:2.85,index});
 function ferryPose(h,time){
  const t=((time%ferryCycle)+ferryCycle)%ferryCycle;
  const position=t<1.6?0:t<3.75?ease((t-1.6)/2.15):t<4.65?1:1-ease((t-4.65)/2.35);
- return {s:lerp(h.at+1.55,h.end-1.55,position),lane:0,docked:t<=1.46,arrived:t>=3.75&&t<4.65};
+ return {...boardPose(lerp(h.at+1.65,h.end-1.65,position),0,true),docked:t<=1.46,arrived:t>=3.75&&t<4.65};
 }
 const raftOffsets=[3.45,11.4,19.35];
 function raftPose(h,time,i){
  const f=time*(1.15+i*.16)+[0,2.52,4.35][i];
- return {s:h.at+raftOffsets[i],lane:2.55*Math.sin(f)};
+ return boardPose(h.at+raftOffsets[i],2.55*Math.sin(f),false,i);
 }
 const features=Object.freeze(Object.fromEntries(courses.filter(c=>c.feature).map(c=>{
  const h=c.hazards.find(h=>h.kind===c.feature);
- return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:0)})];
+ return [c.id,Object.freeze({...h,end:h.at+h.span,gate:h.at+(h.kind==='eagle'?9:-shoreClearance)})];
 })));
 const featureAt=id=>Object.hasOwn(features,id)?features[id]:null;
 function featureRise(h,s){
@@ -96,11 +98,29 @@ function featureRise(h,s){
  const t=(s-h.gate)/(h.end-h.gate);
  return 2.35*(1-t)+Math.sin(Math.PI*t)*4.7;
 }
+function platformAt(h,s,lane,time,inset=0){
+ if(!h||h.kind==='eagle')return null;
+ const decks=h.kind==='ferry'?[ferryPose(h,time)]:[0,1,2].map(i=>raftPose(h,time,i));
+ return decks.find(d=>Math.abs(s-d.s)<=d.halfDepth-inset&&Math.abs(lane-d.lane)<=d.halfWidth-inset)??null;
+}
+// Shared dry bank and deck height. The smooth shoreline transition is only
+// a rendering baseline for the airborne arc; it never creates walkable water.
+function crossingSurface(h,s){
+ if(!h)return 0;
+ if(h.kind==='eagle')return featureRise(h,s);
+ return deckTop*ease(clamp((s-h.gate)/(shoreClearance+.7),0,1))*ease(clamp((h.end+shoreClearance-s)/(shoreClearance+.7),0,1));
+}
+function landingPose(h,time,target,lane){
+ if((h.kind==='ferry'&&target===1)||target===3)return {s:h.end+shoreClearance,lane};
+ const deck=h.kind==='ferry'?ferryPose(h,time):raftPose(h,time,target);
+ // Place the widest paws and longest strides well inside the wooden rim.
+ return {s:deck.s,lane:h.kind==='ferry'?clamp(lane,-deck.halfWidth+.95,deck.halfWidth-.95):deck.lane};
+}
 function featureHint(g){
  const h=featureAt(g.course);if(!h||g.s<h.at-20||g.s>h.end+.05)return '';
  if(h.kind==='eagle')return g.s>h.gate+.1?'eagleCarry':'eagleJump';
  if(h.kind==='ferry'){
-  if(g.s<h.at-1)return 'ferryWait';
+  if(g.s<h.gate-.1)return 'ferryWait';
   if(g.s>h.at+.1)return 'ferryRide';
   return ferryPose(h,g.time).docked?'ferryJump':'ferryWait';
  }
@@ -114,22 +134,23 @@ function featureHint(g){
 function scripted(g,h,dt,inp){
  const f=g.feature,t=g.time+dt;
  const state=(s,lane,speed,height,jumpTime,feature)=>({s,lane,speed,height,jumpTime,feature,scripted:true});
- const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,.03,.69,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,...extra});
+ const launch=(phase,duration,extra={})=>state(g.s,g.lane,0,0,jumpDuration,{phase,duration,elapsed:0,fromS:g.s,fromLane:g.lane,
+  ...(phase==='jump'?{landing:landingPose(h,t+duration,extra.raft,g.lane)}:{}),...extra});
  const target=(s,lane,speed)=>state(s,lane,speed,0,0,null);
  if(f?.phase==='jump'||f?.phase==='eagle'){
   const elapsed=Math.min(f.duration,f.elapsed+dt),p=elapsed/f.duration;
-  const to=f.phase==='eagle'||f.raft===3?{s:h.end+.55,lane:f.fromLane}:h.kind==='ferry'?
-   {s:f.raft===1?h.end+.55:ferryPose(h,t).s,lane:clamp(f.fromLane,-2.8,2.8)}:raftPose(h,t,f.raft);
+  const destination=f.phase==='eagle'?{s:h.end+shoreClearance,lane:f.fromLane}:landingPose(h,t,f.raft,f.fromLane);
+  const to=p>=1?destination:(f.landing??destination);
   if(p>=1){
    if(f.phase==='eagle'||f.raft===3||(h.kind==='ferry'&&f.raft===1))return target(to.s,to.lane,9);
-   return state(h.kind==='ferry'?Math.max(g.s,to.s):to.s,to.lane,0,0,0,{phase:'ride',raft:f.raft});
+   return state(to.s,to.lane,0,0,0,{phase:'ride',raft:f.raft});
   }
   return state(h.kind==='ferry'?Math.max(g.s,lerp(f.fromS,to.s,ease(p))):lerp(f.fromS,to.s,ease(p)),lerp(f.fromLane,to.lane,ease(p)),0,
-   f.phase==='eagle'?0:Math.sin(Math.PI*p)*1.12,Math.max(0,.69-(elapsed/f.duration)*.55),{...f,elapsed});
+   f.phase==='eagle'?0:Math.sin(Math.PI*p)*1.22,jumpDuration*(1-p),{...f,elapsed});
  }
  if(f?.phase==='ride'){
   const deck=h.kind==='ferry'?ferryPose(h,t):raftPose(h,t,f.raft);
-  if(h.kind==='ferry')return deck.arrived?launch('jump',.48,{raft:1}):state(Math.max(deck.s,g.s),g.lane,0,0,0,f);
+  if(h.kind==='ferry')return deck.arrived?launch('jump',.48,{raft:1}):state(deck.s,g.lane,0,0,0,f);
   const next=f.raft+1,tgt=next===3?deck:raftPose(h,t,next);
   if(inp.jump&&Math.abs(deck.lane-tgt.lane)<=3.55)return launch('jump',.64,{raft:next});
   return state(g.s,deck.lane,0,0,0,f);
@@ -265,7 +286,7 @@ function botInput(g,states,i){
   if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
    const f=g.feature,lane=crossing.kind==='rafts'&&!f?raftPose(crossing,g.time+.5,0).lane:0;
    return {gas:1,brake:false,steer:f?0:clamp((lane-g.lane)*.78,-1,1),
-    jump:(crossing.kind==='eagle'?g.s>=crossing.gate-.1:g.s>=crossing.at-.01)&&!g.jumpTime};
+    jump:(g.s>=crossing.gate-.007)&&!g.jumpTime};
   }
   const hazard=upcoming(g,0,21).find(h=>h.at>=g.s-1);
   if(hazard?.kind==='ditch'){
@@ -308,6 +329,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,ferryPose,raftPose,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
+const api={track,total,stars,courses,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
